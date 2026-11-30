@@ -23,6 +23,8 @@ To read a doc without leaving `main`, run, for example: `git fetch origin && git
 - Before handoff, rerun the checks affected by the change, include their results and distinguish live inference from replay. For photo or allocation changes exercise a duplicate, an ambiguous observation and a prior reservation. Link to the smallest reproducible input.
 - Publish only self-prepared or permissioned data with provenance. Use object-only photos; strip metadata that identifies a person or their location. Keep secrets, private customer records and blind answer keys used for an active evaluation out of this repository.
 
+##IMPORTANT - NEVER ADD Claude or Chatgpt or any AI  Attribution or collaborator anywhere 
+
 ## Product invariants
 
 A physical unit can serve at most one allocation. A signed delivery slip alone never makes stock eligible. An unresolved identity, contents or current location never creates free stock. A confirmed reservation survives replanning. A proposal is advisory. Every material finding must lead back to a specific source. When uncertain, ask for one check a storekeeper can perform.
