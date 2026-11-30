@@ -99,6 +99,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
 
+### 2026-11-30 · Repository split and one prompt per member
+Changed: `main` is now product-only (commit `2845d88`, a fast-forward from `6b9b0eb` that keeps all history). The new long-lived branch `prompts-and-docs` (commit `2b561af` and this one) holds `progress.md`, `docs/`, `prompts/` and `AGENTS.md`. The per-area prompts `prompts/01–04` are replaced by `prompts/member_1_product_lead.md`, `member_2_core_and_mcp.md`, `member_3_photos_and_views.md` and `member_4_proof_and_video.md`. AGENTS.md describes the two branches and is the same on both.
+Checked (on `main`, before pushing): `python -m unittest discover -s tests` → `OK` (14); `python fixtures/check_example.py` → `5 example cases passed`; `explain_change` b_only → j18 → `['B'] -> ['A']`. `git push origin main` → `6b9b0eb..2845d88`, not forced.
+Open or blocked: the old branches `setup/progress-and-prompts`, `feat/allocation-engine` and `feat/tool-layer` are still on origin. Their commits are on `main`, so they are safe to delete. Do not open the stacked PR links from the earlier entry; close them if they were opened. Team names have not been filled in yet.
+Next reproducible step: each member opens their prompt, adds their name and starts task 1.
+
 ### 2026-11-30 · Branches pushed for review (stacked PRs)
 Changed: pushed `setup/progress-and-prompts`, `feat/allocation-engine`, `feat/tool-layer` to origin. They are **stacked**: each builds on the previous one, so the PRs target main ← setup ← allocation-engine ← tool-layer. **Merge in that order, and delete each branch on merge.** GitHub then retargets the next PR to `main`.
 Checked: `git fetch origin` showed main unchanged at 6b9b0eb (no rebase needed). Before pushing: `python -m unittest discover -s tests` → `Ran 14 tests ... OK`; `python fixtures/check_example.py` → `5 example cases passed`.
