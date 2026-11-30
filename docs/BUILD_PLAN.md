@@ -1,6 +1,6 @@
 # Build gates · 30 November to 6 December 2026
 
-Choose work by gate and dependency. Each gate ends with something another teammate can run or inspect. Record its outcome in [the shared log](../WHATS_HAPPENING.md).
+Choose work by gate and dependency. Each gate ends with something another teammate can run or inspect. Record its outcome in [the shared log](../progress.md).
 
 | Gate / target (IST) | Build | Exit evidence |
 | --- | --- | --- |

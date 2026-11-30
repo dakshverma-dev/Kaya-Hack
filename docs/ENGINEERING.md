@@ -38,4 +38,4 @@ The score illustrates shape. Publish the score definition and observed performan
 - Evaluate the plausible outcomes of each possible check. Prefer a check that changes a relevant feasible plan, using an explicit effort order for ties. A missing receipt is grounds to request verification, not evidence of loss.
 - Resolve every source reference to the underlying row, page or crop. Store input revisions with the result. If reservation writes are implemented later, validate snapshot version atomically before committing, then recompute on conflict.
 
-**Runnable targets once implemented:** one-command project setup, documented external MCP invocation, live phone upload, labelled cached replay and a blind-scoring command. The fixture checker available today is described in [the sample project](../fixtures/README.md).
+**Runnable targets once implemented:** one-command project setup, documented external MCP invocation, live phone upload, labelled cached replay and a blind-scoring command. The fixture checker available today is described in [the sample project](https://github.com/dakshverma-dev/Kaya-Hack/blob/main/fixtures/README.md) on `main`.

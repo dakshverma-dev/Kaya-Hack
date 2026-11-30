@@ -1,51 +1,64 @@
 # Progress
-_Last updated: 2026-11-30 22:05 IST, by Claude (teammate agent)_
+_Last updated: 2026-11-30 22:45 IST, by Claude (teammate agent)_
 
-> This is KitProof's **single team log**. It replaces `WHATS_HAPPENING.md` (now a one-line pointer). Update it **in the same commit** as any meaningful work, decision, failed experiment, or handoff. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
+> This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
-- **Problem statement (one line):** KitProof — the staging agent that will only promise an electrical crew a *complete* material kit when it can prove every unit from evidence, and tells the superintendent the one check that would change its answer.
-- **Status:** **at risk, improving.** The **honest decision core + a callable tool/CLI layer now exist and are tested** (14/14 unit tests; the whole decision path runs end-to-end from the command line with zero dependencies, including the B→A demo flip). Still missing: verified MCP transport, photo/OCR path, SQLite persistence, blind eval, demo assets. 6 days to deadline. Execution remains the binding constraint.
-- **Next gate and deadline:** G1 (external MCP client sees observation + assessment for J17, B-only) — target 30 Nov–1 Dec. Submission 6 Dec 23:45 IST; internal target 19:00 IST.
+- **Problem statement (one line):** KitProof is a staging agent. It promises an electrical crew a *complete* material kit only when it can prove every unit from evidence, and it tells the superintendent the one check that would change its answer.
+- **Status:** **at risk, improving.** The decision core and a tool/command-line layer are built and tested on `main` (14/14 tests), and the B→A switch runs end to end. Still missing: verified MCP transport, data import and persistence, real photos, the printable sheet, the blind evaluation, and the video and deck. Work is now split across four owners (see below).
+- **Next gate and deadline:** G1: an external MCP client sees the observation and assessment for J17 and returns "B only" (target 1 Dec). Judging rules confirmed by 1 Dec 12:00. Core-problem changes close at the end of 1 Dec. Submission: 6 Dec, 23:45 IST official, 19:00 IST internal target.
+
+## Repository layout
+- **`main`** is the product only: `kitproof/`, `tests/`, `fixtures/` (sample data), `README.md` (product and how to run it) and `AGENTS.md`.
+- **`prompts-and-docs`** (this branch) holds `progress.md`, `docs/`, `prompts/` (one prompt per team member), `AGENTS.md`, a docs `README.md` and the `WHATS_HAPPENING.md` pointer.
 
 ## Done
-- Read full spec: PRD, ENGINEERING, EVALUATION, BUILD_PLAN, SUBMISSION, BMC, fixtures. (2026-11-30)
+- Read the full spec: PRD, ENGINEERING, EVALUATION, BUILD_PLAN, SUBMISSION, BMC and fixtures. (2026-11-30)
 - Verified the allocation fixture: `python fixtures/check_example.py` → `5 example cases passed`. (2026-11-30)
-- Strategy review completed; decision recorded: **strengthen, do not pivot** (see Decisions). (2026-11-30)
-- Migrated the team log into this file; `WHATS_HAPPENING.md` reduced to a pointer; `AGENTS.md` and `README.md` updated to point here. (2026-11-30)
-- Created the 4-prompt pack in `prompts/` so any teammate or fresh session can pick up a lane. (2026-11-30)
-- **Built the decision core** (`kitproof/` package): `models.py`, `eligibility.py` (dedup, abstention, newer-event-wins), `allocation.py` (reservation-aware, configurable requirements + priority). (2026-11-30)
-- **Built the tool/CLI layer** (`kitproof/tools.py`): the three tools (`observe_delivery`, `assess_staging`, `explain_change`) as transport-agnostic functions + a zero-dependency CLI, including a `next_useful_check` that simulates each pending check's impact on the plan. Sample snapshots in `fixtures/`. **14/14 `unittest` cases pass**; CLI verified to produce B-only and the B→A flip. Fixture still green. (2026-11-30)
-- **Wrote the MCP binding** (`kitproof/mcp_server.py`) over the same functions — **unverified** (the `mcp` package is not installed here; marked clearly). (2026-11-30)
+- Completed the strategy review; the decision is to **strengthen, not pivot** (see Decisions). (2026-11-30)
+- Moved the team log into this file. (2026-11-30)
+- **Built the decision core** (`kitproof/`: `models.py`, `eligibility.py`, `allocation.py`). (2026-11-30)
+- **Built the tool and command-line layer** (`kitproof/tools.py`): `observe_delivery`, `assess_staging`, `explain_change` and `next_useful_check`. **14/14 tests pass.** The command line shows "B only" and the B→A switch. (2026-11-30)
+- **Wrote the MCP adapter** (`kitproof/mcp_server.py`). It is **unverified** because `mcp` isn't installed. (2026-11-30)
+- **Restructured the repository:** product-only `main`, the `prompts-and-docs` branch, and one prompt per team member. (2026-11-30)
 
 ## In progress (what, who, expected by when)
-- **Verify the MCP transport** — `pip install mcp==2.3.0`, run `python -m kitproof.mcp_server`, call from an external client — needs the package; target 1 Dec.
+Owners and dates come from the member prompts in `prompts/`. Each member writes their name in their prompt and in this section.
+- **Member 1 (product lead):** confirm the judging rules (1 Dec 12:00); write the final pitch (end of 1 Dec).
+- **Member 2 (core and MCP):** verify the MCP server with `mcp==2.3.0` and an external client (1 Dec, G1).
+- **Member 3 (photos and views):** physical labels J17–J19, station cards and the first object-only photos (1 Dec, G1).
+- **Member 4 (proof and video):** design and freeze the blind set (end of 2 Dec, G3).
 
 ## Pending (ordered by impact on winning)
-1. **Verify the MCP server** against `mcp==2.3.0` (`MCPServer`) and document the external-client invocation. The decision logic is done and tested; only the transport binding is unproven.
-3. **Replayed photo → observation path** (OCR/vision configurable, explicit unreadable outcome). Replay-first; live capture is a bonus.
-4. **Synthetic two-hall project seed** + one-command setup so the full chain runs from a clean checkout.
-5. **Printable staging sheet** + phone upload view from the one decision function.
-6. **Blind evaluation harness** + two baselines (single-prompt multimodal; slip-count allocator) + scorecard.
-7. **Demo video (≤5 min), 8–10 slide deck, cold-install check.**
+1. **Verified MCP server** called from an external client (Member 2).
+2. **Real photos → observations**, with an honest "unreadable" result and a labelled replay (Member 3).
+3. **CSV import, SQLite snapshots and one-command seed**, so that every finding resolves to a row (Member 2).
+4. **Blind set frozen before tuning, scoring harness and two baselines** (Member 4).
+5. **Printable staging sheet and phone page** (Member 3).
+6. **Practitioner walkthrough and feedback** (Member 1).
+7. **Video (≤5 min), deck (8–10 slides), cold install, submission** (Members 4, 1 and 2).
 
 ## Decisions and changes (newest first: date, decision, why, what it replaces)
-- **2026-11-30 — Strengthen KitProof, do not pivot.** The problem statement is a strong Track 02 fit; the weak link is that nothing is built. Pivoting with 6 days and no code destroys the spec and buys nothing. Replaces any open question about changing the track/user. *Authorized by the team onboarding prompt, which is the explicit team decision AGENTS.md requires.*
-- **2026-11-30 — Lead the narrative with the "honest agent" hook** ("won't promise a kit it can't prove; names the one check that would change its mind"). Most memorable differentiator and the clearest expression of "Contextual Intelligence." Sharpens the README one-liner; does not change the Round-1 build or user.
-- **2026-11-30 — `progress.md` is the single team log.** Replaces `WHATS_HAPPENING.md` per the onboarding prompt.
+- **2026-11-30: one prompt per team member instead of one per work area.** At the team's request, the four area prompts (`prompts/01–04`) became `prompts/member_1..4_*.md`. Each member gets a full, self-contained brief with dated tasks and named dependencies on the others. This replaces AGENTS.md's "no standing individual assignments": each member now owns their prompt, and anyone may pick up unowned or blocked work after saying so in the log.
+- **2026-11-30: split the repository into a product `main` and a `prompts-and-docs` branch.** The team wants `main` to hold only the product. `docs/`, `prompts/`, `progress.md` and `WHATS_HAPPENING.md` moved here. `AGENTS.md` sits on both branches and now uses absolute links. Product pull requests go into `main`, and docs pull requests go into `prompts-and-docs`. The log rule changed: for product work, the log entry is a commit on this branch in the same session that links the product change. The restructure was pushed directly at the team's explicit instruction; from now on every change goes through a PR. This replaces the single-branch layout and the stacked PRs (`setup/progress-and-prompts` ← `feat/allocation-engine` ← `feat/tool-layer`), whose commits are now on `main`.
+- **2026-11-30: strengthen KitProof; do not pivot.** The problem statement fits Track 02 well; the weak link was that nothing was built. Pivoting with 6 days and no code would throw away the spec and buy nothing. This settles any open question about changing the track or user. *Authorised by the team onboarding prompt, which is the explicit team decision AGENTS.md requires.*
+- **2026-11-30: lead the narrative with the "honest agent" hook:** it won't promise a kit it can't prove, and it names the one check that would change its mind. This is our most memorable differentiator. The Round-1 build and user stay the same.
+- **2026-11-30: `progress.md` is the single team log.** It replaces `WHATS_HAPPENING.md`.
 
 ## Risks and blockers
-- **R1 — No working build (highest).** Mitigation: ship the vertical slice (engine + MCP + replay path) before polish; defer live OCR.
-- **R2 — Demo doesn't land / domain too niche.** Mitigation: one crisp allocation-flip moment, printable sheet as a physical artifact, honest-agent framing, de-jargoned script.
-- **R3 — Live vision fragility.** Mitigation: replay-first and marked as replay on screen; live capture never a dependency.
-- **BLOCKER (info) — Official judging weights unverified.** The Devpost pages (`kaya-ai-grand-challenge.devpost.com` and /rules, /resources, /details/dates) return **HTTP 403** to automated fetch (checked 2026-11-30). We are reasoning from standard hackathon criteria + the existing docs. **A human should open these pages and confirm: exact judging weights, video length cap, team-size/eligibility, and whether MCP is required or merely rewarded.**
+- **R1: The build is incomplete (highest).** The decision core is done; the MCP transport, photos and persistence aren't. Mitigation: Member 2 and Member 3 hit G1 on 1 Dec. Cut live OCR before cutting evidence quality.
+- **R2: The demo doesn't land, or the domain feels too niche.** Mitigation: one clear switch moment, the printed sheet, plain language (Member 1 and Member 4).
+- **R3: Live vision is fragile.** Mitigation: replay first, marked as replay on screen.
+- **R4 (new): Four owners, one log.** The log can fall out of sync, and the owners depend on each other. Mitigation: each prompt names its dependencies. Agree the observation JSON (Members 2 and 3) on 1 Dec. Everyone updates this log at least once a day.
+- **BLOCKER (info): The official judging weights are unverified.** The Devpost pages return **HTTP 403** to automated fetches (checked 2026-11-30). **Member 1** must confirm them in a browser by 1 Dec 12:00.
+- **Team roster and names:** not recorded yet. Each member fills in their prompt.
 
 ## Next steps (the next 3 actions, each one runnable by anyone)
-1. `pip install mcp==2.3.0`; run `python -m kitproof.mcp_server`; call `assess_staging` from an external MCP client; fix the registration API in `kitproof/mcp_server.py` to match the installed SDK; record the verified invocation in README + progress.md.
-2. Add the replayed photo → observation path feeding `observe_delivery` (OCR/vision configurable, explicit `unreadable` outcome). Pillow is installed; Tesseract/pytesseract are not — install or use a cached-text replay.
-3. Build the printable staging sheet + phone upload view from the one decision function (reuse `assess_staging` output).
+1. Each member opens their prompt in `prompts/`, adds their name and posts "started" in *In progress*.
+2. Member 1 reads the four official pages and records the judging criteria and weights here.
+3. Member 2 runs `pip install mcp==2.3.0`, confirms the server API, fixes `kitproof/mcp_server.py` on a branch off `main`, and calls `assess_staging` from an external client.
 
-**Run the current build:** `python -m unittest discover -s tests -v` (expect **14 OK**); `python fixtures/check_example.py` (expect 5 passed); `python -m kitproof.tools assess_staging fixtures/snapshot_b_only.json` (promises B); `python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/snapshot_j18.json` (B→A).
+**Run the product (on `main`):** `python -m unittest discover -s tests -v` (expect **14 OK**); `python fixtures/check_example.py` (expect 5 passed); `python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/snapshot_j18.json` (B→A).
 
 ---
 
