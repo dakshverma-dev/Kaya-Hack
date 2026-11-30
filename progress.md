@@ -99,6 +99,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
 
+### 2026-11-30 · Correction: commit IDs changed (co-author line removed)
+Changed: at the team's request, the `Co-Authored-By: Claude` line was removed from every commit message on `main` and `prompts-and-docs`. That rewrote history and required a force push (`--force-with-lease`). The files in every commit are identical. Commit IDs cited in earlier entries are now stale: main's product-only commit `2845d88` is now `5bc9ae1`, and the docs-branch commit `2b561af` is now `51033af`. The base `6b9b0eb` is unchanged.
+Checked: `git diff` between the old and rewritten branch tips → no changes; `git log --grep='Co-Authored-By'` → no results.
+Open or blocked: anyone who pulled `main` or `prompts-and-docs` before this must run `git fetch origin && git reset --hard origin/<branch>`, after saving any local work. The old branches `setup/progress-and-prompts`, `feat/allocation-engine` and `feat/tool-layer` still carry the line.
+Next reproducible step: delete those three old branches on origin.
+
 ### 2026-11-30 · Repository split and one prompt per member
 Changed: `main` is now product-only (commit `2845d88`, a fast-forward from `6b9b0eb` that keeps all history). The new long-lived branch `prompts-and-docs` (commit `2b561af` and this one) holds `progress.md`, `docs/`, `prompts/` and `AGENTS.md`. The per-area prompts `prompts/01–04` are replaced by `prompts/member_1_product_lead.md`, `member_2_core_and_mcp.md`, `member_3_photos_and_views.md` and `member_4_proof_and_video.md`. AGENTS.md describes the two branches and is the same on both.
 Checked (on `main`, before pushing): `python -m unittest discover -s tests` → `OK` (14); `python fixtures/check_example.py` → `5 example cases passed`; `explain_change` b_only → j18 → `['B'] -> ['A']`. `git push origin main` → `6b9b0eb..2845d88`, not forced.
