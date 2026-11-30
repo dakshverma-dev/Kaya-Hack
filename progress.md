@@ -89,7 +89,7 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ### 2026-11-30 · Branches pushed for review (stacked PRs)
 Changed: pushed `setup/progress-and-prompts`, `feat/allocation-engine`, `feat/tool-layer` to origin. They are **stacked**: each builds on the previous one, so the PRs target main ← setup ← allocation-engine ← tool-layer. **Merge in that order, and delete each branch on merge.** GitHub then retargets the next PR to `main`.
 Checked: `git fetch origin` showed main unchanged at 6b9b0eb (no rebase needed). Before pushing: `python -m unittest discover -s tests` → `Ran 14 tests ... OK`; `python fixtures/check_example.py` → `5 example cases passed`.
-Open or blocked: GitHub CLI (`gh`) is not installed on this machine, so the PRs were opened from pre-filled compare links rather than by command.
+Open or blocked: GitHub CLI (`gh`) is not installed on this machine, so the PRs are opened by hand from pre-filled compare links rather than by command. Install `gh` to script this in future.
 Next reproducible step: review and merge PR 1, then PR 2, then PR 3.
 
 ### 2026-11-30 · Tool/CLI layer + MCP binding (feat/tool-layer)
