@@ -1,11 +1,11 @@
 # Progress
-_Last updated: 2026-11-30 21:40 IST, by Claude (teammate agent)_
+_Last updated: 2026-11-30 22:05 IST, by Claude (teammate agent)_
 
 > This is KitProof's **single team log**. It replaces `WHATS_HAPPENING.md` (now a one-line pointer). Update it **in the same commit** as any meaningful work, decision, failed experiment, or handoff. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
 - **Problem statement (one line):** KitProof — the staging agent that will only promise an electrical crew a *complete* material kit when it can prove every unit from evidence, and tells the superintendent the one check that would change its answer.
-- **Status:** **at risk, improving.** The **honest decision core now exists and is tested** (eligibility + reservation-aware allocation, 10/10 unit tests covering the 8 EVALUATION cases). Still missing: MCP server, photo/OCR path, app, seed, blind eval. 6 days to deadline. Execution remains the binding constraint.
+- **Status:** **at risk, improving.** The **honest decision core + a callable tool/CLI layer now exist and are tested** (14/14 unit tests; the whole decision path runs end-to-end from the command line with zero dependencies, including the B→A demo flip). Still missing: verified MCP transport, photo/OCR path, SQLite persistence, blind eval, demo assets. 6 days to deadline. Execution remains the binding constraint.
 - **Next gate and deadline:** G1 (external MCP client sees observation + assessment for J17, B-only) — target 30 Nov–1 Dec. Submission 6 Dec 23:45 IST; internal target 19:00 IST.
 
 ## Done
@@ -14,13 +14,15 @@ _Last updated: 2026-11-30 21:40 IST, by Claude (teammate agent)_
 - Strategy review completed; decision recorded: **strengthen, do not pivot** (see Decisions). (2026-11-30)
 - Migrated the team log into this file; `WHATS_HAPPENING.md` reduced to a pointer; `AGENTS.md` and `README.md` updated to point here. (2026-11-30)
 - Created the 4-prompt pack in `prompts/` so any teammate or fresh session can pick up a lane. (2026-11-30)
-- **Built the decision core** (`kitproof/` package): `models.py`, `eligibility.py` (dedup, abstention, newer-event-wins), `allocation.py` (reservation-aware, configurable requirements + priority). **10/10 `unittest` cases pass**, covering all 8 EVALUATION scenes. Fixture still green. (2026-11-30)
+- **Built the decision core** (`kitproof/` package): `models.py`, `eligibility.py` (dedup, abstention, newer-event-wins), `allocation.py` (reservation-aware, configurable requirements + priority). (2026-11-30)
+- **Built the tool/CLI layer** (`kitproof/tools.py`): the three tools (`observe_delivery`, `assess_staging`, `explain_change`) as transport-agnostic functions + a zero-dependency CLI, including a `next_useful_check` that simulates each pending check's impact on the plan. Sample snapshots in `fixtures/`. **14/14 `unittest` cases pass**; CLI verified to produce B-only and the B→A flip. Fixture still green. (2026-11-30)
+- **Wrote the MCP binding** (`kitproof/mcp_server.py`) over the same functions — **unverified** (the `mcp` package is not installed here; marked clearly). (2026-11-30)
 
 ## In progress (what, who, expected by when)
-- **MCP server lane** — wrap the decision core in `observe_delivery` / `assess_staging` / `explain_change` on `mcp==2.3.0` — next up, target 1 Dec.
+- **Verify the MCP transport** — `pip install mcp==2.3.0`, run `python -m kitproof.mcp_server`, call from an external client — needs the package; target 1 Dec.
 
 ## Pending (ordered by impact on winning)
-1. **Three MCP tools** (`observe_delivery`, `assess_staging`, `explain_change`) on `mcp==2.3.0` (`MCPServer`), callable from an external client, wrapping the decision core.
+1. **Verify the MCP server** against `mcp==2.3.0` (`MCPServer`) and document the external-client invocation. The decision logic is done and tested; only the transport binding is unproven.
 3. **Replayed photo → observation path** (OCR/vision configurable, explicit unreadable outcome). Replay-first; live capture is a bonus.
 4. **Synthetic two-hall project seed** + one-command setup so the full chain runs from a clean checkout.
 5. **Printable staging sheet** + phone upload view from the one decision function.
@@ -39,11 +41,11 @@ _Last updated: 2026-11-30 21:40 IST, by Claude (teammate agent)_
 - **BLOCKER (info) — Official judging weights unverified.** The Devpost pages (`kaya-ai-grand-challenge.devpost.com` and /rules, /resources, /details/dates) return **HTTP 403** to automated fetch (checked 2026-11-30). We are reasoning from standard hackathon criteria + the existing docs. **A human should open these pages and confirm: exact judging weights, video length cap, team-size/eligibility, and whether MCP is required or merely rewarded.**
 
 ## Next steps (the next 3 actions, each one runnable by anyone)
-1. Add the three MCP tools on `mcp==2.3.0` in `kitproof/mcp_server.py` wrapping `resolve_eligibility` + `allocate`; each response carries schema version, findings, source references, evidence and review requests; document the external-client call in README.
-2. Seed the synthetic two-hall project (SQLite) with a one-command `python -m kitproof.seed`; confirm `assess_staging` returns "B only" with evidence.
-3. Add the replayed photo -> observation path (OCR/vision configurable, explicit `unreadable` outcome) feeding `observe_delivery`.
+1. `pip install mcp==2.3.0`; run `python -m kitproof.mcp_server`; call `assess_staging` from an external MCP client; fix the registration API in `kitproof/mcp_server.py` to match the installed SDK; record the verified invocation in README + progress.md.
+2. Add the replayed photo → observation path feeding `observe_delivery` (OCR/vision configurable, explicit `unreadable` outcome). Pillow is installed; Tesseract/pytesseract are not — install or use a cached-text replay.
+3. Build the printable staging sheet + phone upload view from the one decision function (reuse `assess_staging` output).
 
-**Run the current build:** `python -m unittest discover -s tests -v` (expect 10 OK) and `python fixtures/check_example.py` (expect 5 passed).
+**Run the current build:** `python -m unittest discover -s tests -v` (expect **14 OK**); `python fixtures/check_example.py` (expect 5 passed); `python -m kitproof.tools assess_staging fixtures/snapshot_b_only.json` (promises B); `python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/snapshot_j18.json` (B→A).
 
 ---
 
@@ -83,6 +85,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-11-30 · Tool/CLI layer + MCP binding (feat/tool-layer)
+Changed: added `kitproof/tools.py` (the three tools as pure functions over JSON snapshots + a zero-dependency CLI; `next_useful_check` simulates each pending check's effect on the plan and prefers one that changes it, per ENGINEERING). Added `kitproof/mcp_server.py` (thin MCP adapter, **unverified** — `mcp` not installed). Added `tests/test_tools.py` and sample snapshots `fixtures/snapshot_b_only.json`, `fixtures/snapshot_j18.json`. Documented the run commands in README.
+Checked (real output): `python -m unittest discover -s tests -v` → `Ran 14 tests ... OK`. CLI `assess_staging fixtures/snapshot_b_only.json` → `promised_halls = ['B']`, `eligible = ['J17']`. CLI `explain_change b_only → j18` → `before ['B'], after ['A'], reason "J18 became eligible ...; proposal changed from ['B'] to ['A']"`.
+Open or blocked: MCP transport unverified (needs `pip install mcp==2.3.0`); no photo/OCR path or persistence yet.
+Next reproducible step: verify the MCP server (Next steps #1).
 
 ### 2026-11-30 · Decision core built and tested (feat/allocation-engine)
 Changed: added the `kitproof/` package — `models.py` (typed records), `eligibility.py` (dedup by physical id; abstention for unverified/unreadable/contents-unverified/disputed-location; newer issue/hold wins; stale replay cannot move or revive a unit; requested checks), `allocation.py` (reservation-aware subset allocation, configurable requirements + priority, single-hall alternatives, human-tie flag). Added `tests/test_decision.py`.

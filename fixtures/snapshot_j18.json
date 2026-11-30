@@ -1,0 +1,14 @@
+{
+  "requirements": {"A": 2, "B": 1},
+  "priority": ["A", "B"],
+  "reservations": [],
+  "observations": [
+    {"event_id": "obs-1", "station": "R1", "image_hash": "sha-rack1-j17",
+     "time": 2, "unit_id": "J17", "evidence_quality": "legible",
+     "contents_accepted": true, "source": "photo:rack1#label/J17"},
+    {"event_id": "obs-3", "station": "R2", "image_hash": "sha-rack2-j18",
+     "time": 3, "unit_id": "J18", "evidence_quality": "legible",
+     "contents_accepted": true, "source": "photo:rack2#label/J18"}
+  ],
+  "events": []
+}
