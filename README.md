@@ -1,43 +1,43 @@
 # KitProof
 
-**Which electrical crew can the superintendent promise a complete set of materials to for the next shift?**
+**It promises an electrical crew a complete set of materials for the next shift only when it can prove every unit, and it names the one check that would change its answer.**
 
-KitProof is the team’s entry for **Kaya AI Grand Challenge, Track 02 · Contextual Intelligence**. It will combine photos taken in stores with an accepted-item tally, an approved bill of materials and existing reservations. Amber gets a feasible staging proposal, the proof behind it and the next observation worth requesting.
+KitProof is our entry for the **Kaya AI Grand Challenge, Track 02 · Contextual Intelligence**. It combines object photos from the stores area, the accepted-item tally, the approved bill of materials and existing reservations into a staging proposal for the superintendent. That proposal says which data hall can receive a complete kit, which physical units to pick, the evidence behind each one and, when the evidence falls short, the single check a storekeeper should do next.
 
-## Start here
-
-1. Read the [product brief](docs/PRD.md) for the user, decision and scope.
-2. Walk through the [sample project](fixtures/README.md). Run `python3 fixtures/check_example.py` from this directory with Python 3.8+. No packages or keys are needed.
-3. Open [progress.md](progress.md) for current progress and strategy, then choose an unfinished gate in the [build plan](docs/BUILD_PLAN.md).
-4. Follow [AGENTS.md](AGENTS.md) for updates and handoffs. It applies to humans and coding agents.
-
-| When you need to… | Open |
-| --- | --- |
-| Implement the tool interface and stock rules | [Engineering contract](docs/ENGINEERING.md) |
-| Decide whether a build works on fresh inputs | [Acceptance and evaluation](docs/EVALUATION.md) |
-| Prepare the video, deck, repository and finale | [Demo and submission](docs/SUBMISSION.md) |
-| Discuss buyers, value or a future pilot | [Business Model Canvas](docs/BMC.md) |
-
-## Run the decision core (no packages or keys needed)
-
-The honest staging decision is implemented and tested in the `kitproof/` package.
+## Run it (Python 3.8+, no packages or keys needed)
 
 ```bash
-# 1) Run the test suite (14 cases: the 8 EVALUATION scenes + the tool layer)
+# Run the tests: 14 cases, covering the 8 evaluation scenes and the tool layer
 python -m unittest discover -s tests -v
 
-# 2) Run the original allocation fixture (5 worked cases)
+# Run the original allocation example: 5 worked cases
 python fixtures/check_example.py
 
-# 3) Call the tools from the command line (the same functions the MCP server exposes)
+# Call the tools from the command line (the same functions the MCP server exposes)
 python -m kitproof.tools assess_staging fixtures/snapshot_b_only.json
 python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/snapshot_j18.json
 ```
 
-`assess_staging` on the first snapshot promises **hall B only** (one verified unit, J17, seen twice and deduped). `explain_change` shows the proposal move from **B to A** once a fresh J18 is verified at rack R2 — the demo's key moment.
+On the first snapshot, `assess_staging` promises **hall B only**. There is one verified unit, J17. It was photographed twice and counted once. `explain_change` shows the proposal moving from **B to A** once a fresh J18 is verified at rack R2.
 
-**MCP:** `kitproof/mcp_server.py` binds these same three tools (`observe_delivery`, `assess_staging`, `explain_change`) to the Model Context Protocol. It needs `mcp==2.3.0` (`pip install mcp==2.3.0`) and is **not yet verified against a running SDK** — the CLI above is the proven path until then (see [progress.md](progress.md)).
+**MCP.** `kitproof/mcp_server.py` exposes the same three tools (`observe_delivery`, `assess_staging` and `explain_change`) over the Model Context Protocol. It requires `mcp==2.3.0` and **has not yet been verified against a running SDK**. Until it has, the command line above is the proven path.
 
-**Current deliverable:** team specification, a tested decision core and a callable tool/CLI layer. The photo/OCR pipeline, MCP transport verification, SQLite persistence and the end-user application are the remaining build milestones. Live progress belongs in [progress.md](progress.md).
+## What's in this repository
+
+| Path | What it is |
+| --- | --- |
+| `kitproof/models.py` | Data records: photo sighting, stock event, reservation, requirements, priority policy |
+| `kitproof/eligibility.py` | Decides which units are proven and usable: deduplication, abstention, newer events win |
+| `kitproof/allocation.py` | Chooses which halls can be promised a complete kit, respecting reservations and priority |
+| `kitproof/tools.py` | The three tools as plain functions, plus the command-line runner |
+| `kitproof/mcp_server.py` | MCP adapter for the same three tools (unverified) |
+| `tests/` | Automated tests |
+| `fixtures/` | Sample project data and the original allocation example |
+
+**Not built yet:** verified MCP transport, CSV import and SQLite snapshots, photo label reading, the printable staging sheet and phone page, and the blind evaluation.
+
+## Team documents
+
+The specifications, the team log and each member's prompt live on the **[`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs)** branch. Contributors should read [AGENTS.md](AGENTS.md) first.
 
 [Official challenge](https://kaya-ai-grand-challenge.devpost.com/) · [Rules](https://kaya-ai-grand-challenge.devpost.com/rules) · [Judging](https://kaya-ai-grand-challenge.devpost.com/resources) · [Schedule](https://kaya-ai-grand-challenge.devpost.com/details/dates)

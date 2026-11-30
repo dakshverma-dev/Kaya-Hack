@@ -3,7 +3,7 @@
 Given the set of *eligible* units (already filtered by eligibility.py), confirmed
 reservations, the per-hall requirement and the shift priority, decide which halls
 can each be promised a complete kit at the same time. The rule set (from
-docs/ENGINEERING.md / docs/PRD.md):
+docs/ENGINEERING.md (prompts-and-docs branch) / docs/PRD.md (prompts-and-docs branch)):
 
   * maximise the number of complete halls, then apply the documented priority;
   * a reservation contributes only to its own hall, and survives replanning;

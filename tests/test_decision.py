@@ -1,4 +1,4 @@
-"""Decision-core tests: the eight scene->decision cases in docs/EVALUATION.md.
+"""Decision-core tests: the eight scene->decision cases in docs/EVALUATION.md (prompts-and-docs branch).
 
 Run with:  python -m unittest discover -s tests
 No third-party packages required.

@@ -6,7 +6,7 @@ which halls can be promised a *complete* material kit, with a source for every
 finding and an explicit handoff when the evidence is not good enough.
 
 Pure standard library. No OCR, no MCP, no network here -- those layers wrap this
-core. See docs/ENGINEERING.md for the contract this implements.
+core. See docs/ENGINEERING.md (prompts-and-docs branch) for the contract this implements.
 """
 
 from .models import Observation, StockEvent, Reservation, Requirements, Policy

@@ -1,6 +1,6 @@
 """Typed records for the KitProof decision core.
 
-These mirror the record tables in docs/ENGINEERING.md, trimmed to the fields the
+These mirror the record tables in docs/ENGINEERING.md (prompts-and-docs branch), trimmed to the fields the
 Round-1 decision actually consumes. Times are integer ticks (monotonic within a
 project) so ordering is unambiguous in tests and replay; a real deployment can
 substitute timezone-aware timestamps as long as they compare correctly.

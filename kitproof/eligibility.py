@@ -6,8 +6,8 @@ unreadable label, an unverified tally, a disputed location, or a newer issue/hol
 removes a unit and -- where useful -- produces a specific check a storekeeper can
 perform. Replay is idempotent and a newer valid event always wins.
 
-Implements the stock rules in docs/ENGINEERING.md and the abstention cases in
-docs/EVALUATION.md. Standard library only.
+Implements the stock rules in docs/ENGINEERING.md (prompts-and-docs branch) and the abstention cases in
+docs/EVALUATION.md (prompts-and-docs branch). Standard library only.
 """
 
 from __future__ import annotations

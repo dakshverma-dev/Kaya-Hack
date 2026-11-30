@@ -1,6 +1,6 @@
 """The three KitProof tools as transport-agnostic functions.
 
-These implement the MCP interface described in docs/ENGINEERING.md as plain
+These implement the MCP interface described in docs/ENGINEERING.md (prompts-and-docs branch) as plain
 functions over JSON-shaped inputs, so the decision path is callable today with
 zero third-party dependencies (see the `python -m kitproof.tools` CLI at the
 bottom). `kitproof/mcp_server.py` binds these same functions to the `mcp==2.3.0`
