@@ -86,6 +86,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
 
+### 2026-11-30 · Branches pushed for review (stacked PRs)
+Changed: pushed `setup/progress-and-prompts`, `feat/allocation-engine`, `feat/tool-layer` to origin. They are **stacked**: each builds on the previous one, so the PRs target main ← setup ← allocation-engine ← tool-layer. **Merge in that order, and delete each branch on merge.** GitHub then retargets the next PR to `main`.
+Checked: `git fetch origin` showed main unchanged at 6b9b0eb (no rebase needed). Before pushing: `python -m unittest discover -s tests` → `Ran 14 tests ... OK`; `python fixtures/check_example.py` → `5 example cases passed`.
+Open or blocked: GitHub CLI (`gh`) is not installed on this machine, so the PRs were opened from pre-filled compare links rather than by command.
+Next reproducible step: review and merge PR 1, then PR 2, then PR 3.
+
 ### 2026-11-30 · Tool/CLI layer + MCP binding (feat/tool-layer)
 Changed: added `kitproof/tools.py` (the three tools as pure functions over JSON snapshots + a zero-dependency CLI; `next_useful_check` simulates each pending check's effect on the plan and prefers one that changes it, per ENGINEERING). Added `kitproof/mcp_server.py` (thin MCP adapter, **unverified** — `mcp` not installed). Added `tests/test_tools.py` and sample snapshots `fixtures/snapshot_b_only.json`, `fixtures/snapshot_j18.json`. Documented the run commands in README.
 Checked (real output): `python -m unittest discover -s tests -v` → `Ran 14 tests ... OK`. CLI `assess_staging fixtures/snapshot_b_only.json` → `promised_halls = ['B']`, `eligible = ['J17']`. CLI `explain_change b_only → j18` → `before ['B'], after ['A'], reason "J18 became eligible ...; proposal changed from ['B'] to ['A']"`.
