@@ -1,11 +1,11 @@
 # Progress
-_Last updated: 2026-11-30 21:17 IST, by Claude (teammate agent)_
+_Last updated: 2026-11-30 21:40 IST, by Claude (teammate agent)_
 
 > This is KitProof's **single team log**. It replaces `WHATS_HAPPENING.md` (now a one-line pointer). Update it **in the same commit** as any meaningful work, decision, failed experiment, or handoff. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
 - **Problem statement (one line):** KitProof — the staging agent that will only promise an electrical crew a *complete* material kit when it can prove every unit from evidence, and tells the superintendent the one check that would change its answer.
-- **Status:** **at risk.** The spec is strong and the 5-case fixture passes, but there is **no working product yet** (no MCP server, no OCR, no app, no test suite beyond the fixture). 6 days to deadline. Execution is the binding constraint.
+- **Status:** **at risk, improving.** The **honest decision core now exists and is tested** (eligibility + reservation-aware allocation, 10/10 unit tests covering the 8 EVALUATION cases). Still missing: MCP server, photo/OCR path, app, seed, blind eval. 6 days to deadline. Execution remains the binding constraint.
 - **Next gate and deadline:** G1 (external MCP client sees observation + assessment for J17, B-only) — target 30 Nov–1 Dec. Submission 6 Dec 23:45 IST; internal target 19:00 IST.
 
 ## Done
@@ -14,13 +14,13 @@ _Last updated: 2026-11-30 21:17 IST, by Claude (teammate agent)_
 - Strategy review completed; decision recorded: **strengthen, do not pivot** (see Decisions). (2026-11-30)
 - Migrated the team log into this file; `WHATS_HAPPENING.md` reduced to a pointer; `AGENTS.md` and `README.md` updated to point here. (2026-11-30)
 - Created the 4-prompt pack in `prompts/` so any teammate or fresh session can pick up a lane. (2026-11-30)
+- **Built the decision core** (`kitproof/` package): `models.py`, `eligibility.py` (dedup, abstention, newer-event-wins), `allocation.py` (reservation-aware, configurable requirements + priority). **10/10 `unittest` cases pass**, covering all 8 EVALUATION scenes. Fixture still green. (2026-11-30)
 
 ## In progress (what, who, expected by when)
-- **Build vertical slice** — allocation engine (generalized from fixture) + typed models + test suite — Claude agent, target 1 Dec.
+- **MCP server lane** — wrap the decision core in `observe_delivery` / `assess_staging` / `explain_change` on `mcp==2.3.0` — next up, target 1 Dec.
 
 ## Pending (ordered by impact on winning)
-1. Reservation-aware **allocation engine** as real package code, with pytest suite covering the 8 EVALUATION cases. *(highest leverage: this is the product)*
-2. **Three MCP tools** (`observe_delivery`, `assess_staging`, `explain_change`) on `mcp==2.3.0` (`MCPServer`), callable from an external client.
+1. **Three MCP tools** (`observe_delivery`, `assess_staging`, `explain_change`) on `mcp==2.3.0` (`MCPServer`), callable from an external client, wrapping the decision core.
 3. **Replayed photo → observation path** (OCR/vision configurable, explicit unreadable outcome). Replay-first; live capture is a bonus.
 4. **Synthetic two-hall project seed** + one-command setup so the full chain runs from a clean checkout.
 5. **Printable staging sheet** + phone upload view from the one decision function.
@@ -39,9 +39,11 @@ _Last updated: 2026-11-30 21:17 IST, by Claude (teammate agent)_
 - **BLOCKER (info) — Official judging weights unverified.** The Devpost pages (`kaya-ai-grand-challenge.devpost.com` and /rules, /resources, /details/dates) return **HTTP 403** to automated fetch (checked 2026-11-30). We are reasoning from standard hackathon criteria + the existing docs. **A human should open these pages and confirm: exact judging weights, video length cap, team-size/eligibility, and whether MCP is required or merely rewarded.**
 
 ## Next steps (the next 3 actions, each one runnable by anyone)
-1. `git checkout -b feat/allocation-engine`; scaffold `kitproof/` Python package with typed models + port `fixtures/check_example.py` logic into `kitproof/allocation.py`; add `tests/` covering all 8 EVALUATION cases; `pytest`.
-2. Add the three MCP tools on `mcp==2.3.0` in `kitproof/mcp_server.py` wrapping the engine; document the external-client call in README.
-3. Seed the synthetic two-hall project (SQLite) with a one-command `python -m kitproof.seed`; confirm `assess_staging` returns "B only" with evidence.
+1. Add the three MCP tools on `mcp==2.3.0` in `kitproof/mcp_server.py` wrapping `resolve_eligibility` + `allocate`; each response carries schema version, findings, source references, evidence and review requests; document the external-client call in README.
+2. Seed the synthetic two-hall project (SQLite) with a one-command `python -m kitproof.seed`; confirm `assess_staging` returns "B only" with evidence.
+3. Add the replayed photo -> observation path (OCR/vision configurable, explicit `unreadable` outcome) feeding `observe_delivery`.
+
+**Run the current build:** `python -m unittest discover -s tests -v` (expect 10 OK) and `python fixtures/check_example.py` (expect 5 passed).
 
 ---
 
@@ -81,6 +83,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-11-30 · Decision core built and tested (feat/allocation-engine)
+Changed: added the `kitproof/` package — `models.py` (typed records), `eligibility.py` (dedup by physical id; abstention for unverified/unreadable/contents-unverified/disputed-location; newer issue/hold wins; stale replay cannot move or revive a unit; requested checks), `allocation.py` (reservation-aware subset allocation, configurable requirements + priority, single-hall alternatives, human-tie flag). Added `tests/test_decision.py`.
+Checked: `python -m unittest discover -s tests -v` → `Ran 10 tests ... OK` (real output), covering all 8 scene→decision cases in EVALUATION.md. `python fixtures/check_example.py` → `5 example cases passed`.
+Open or blocked: no MCP wrapper, no photo path, no SQLite persistence yet (core is in-memory/pure). Live OCR deferred (replay-first).
+Next reproducible step: wrap the core in the three MCP tools (Next steps #1).
 
 ### 2026-11-30 · Teammate onboarding, strategy review, log migration, prompt pack
 Changed: created `progress.md` as the single team log (migrated `WHATS_HAPPENING.md` content below); `WHATS_HAPPENING.md` reduced to a pointer; `AGENTS.md` and `README.md` updated to point here; added `prompts/01..04`. Recorded decision to **strengthen, not pivot**.
