@@ -8,7 +8,7 @@ KitProof is the team’s entry for **Kaya AI Grand Challenge, Track 02 · Contex
 
 1. Read the [product brief](docs/PRD.md) for the user, decision and scope.
 2. Walk through the [sample project](fixtures/README.md). Run `python3 fixtures/check_example.py` from this directory with Python 3.8+. No packages or keys are needed.
-3. Open [WHATS_HAPPENING.md](WHATS_HAPPENING.md) for current progress, then choose an unfinished gate in the [build plan](docs/BUILD_PLAN.md).
+3. Open [progress.md](progress.md) for current progress and strategy, then choose an unfinished gate in the [build plan](docs/BUILD_PLAN.md).
 4. Follow [AGENTS.md](AGENTS.md) for updates and handoffs. It applies to humans and coding agents.
 
 | When you need to… | Open |
@@ -18,6 +18,6 @@ KitProof is the team’s entry for **Kaya AI Grand Challenge, Track 02 · Contex
 | Prepare the video, deck, repository and finale | [Demo and submission](docs/SUBMISSION.md) |
 | Discuss buyers, value or a future pilot | [Business Model Canvas](docs/BMC.md) |
 
-**Current deliverable:** team specification and executable example answer key. The example checks allocation arithmetic; the working MCP server, photo pipeline and end-user application are build milestones. Live progress belongs in the status file.
+**Current deliverable:** team specification and executable example answer key. The example checks allocation arithmetic; the working MCP server, photo pipeline and end-user application are build milestones. Live progress belongs in [progress.md](progress.md).
 
 [Official challenge](https://kaya-ai-grand-challenge.devpost.com/) · [Rules](https://kaya-ai-grand-challenge.devpost.com/rules) · [Judging](https://kaya-ai-grand-challenge.devpost.com/resources) · [Schedule](https://kaya-ai-grand-challenge.devpost.com/details/dates)

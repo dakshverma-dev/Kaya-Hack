@@ -1,10 +1,10 @@
 # Working in this repository
 
-Read the [current status](WHATS_HAPPENING.md), [PRD](docs/PRD.md) and relevant [build gate](docs/BUILD_PLAN.md) before starting. Work is picked up from shared gates. There are no standing individual assignments.
+Read the [current status](progress.md), [PRD](docs/PRD.md) and relevant [build gate](docs/BUILD_PLAN.md) before starting. Work is picked up from shared gates. There are no standing individual assignments.
 
 ## Keep the team in sync
 
-- After each meaningful work session, change of behaviour, verified milestone, failed experiment that affects the plan, blocker, scope decision or handoff, **update `WHATS_HAPPENING.md` in the same change**. Routine formatting can be grouped into the next meaningful entry.
+- After each meaningful work session, change of behaviour, verified milestone, failed experiment that affects the plan, blocker, scope decision or handoff, **update `progress.md` in the same change** (the single team log; `WHATS_HAPPENING.md` is now only a pointer to it). Routine formatting can be grouped into the next meaningful entry.
 - Refresh the dated snapshot at the top. Append a dated entry with what changed, the evidence (command, result, file or PR), open issues and the next reproducible step. Record partial results honestly. Anyone returning should know exactly what to try.
 - Before merging parallel work, read the latest log and preserve both entries. Keep historical entries append-only; correct a mistaken entry with a dated correction. Keep implementation detail in the canonical spec it changes.
 - Treat [PRD](docs/PRD.md) as the source of product behaviour, [engineering](docs/ENGINEERING.md) as the interface, [evaluation](docs/EVALUATION.md) as acceptance. If two disagree, record the conflict and resolve it in the relevant documents and example together. A new idea can be parked in status; changing the agreed track, user or core decision requires an explicit team decision recorded there.
