@@ -38,10 +38,18 @@ class Observation:
     evidence_quality: str = LEGIBLE
     contents_accepted: bool = False
     source: str = ""  # resolves to the crop/row behind this sighting
+    item_id: str = "C"
+    acceptance_sources: tuple = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         if self.evidence_quality not in EVIDENCE_QUALITIES:
             raise ValueError(f"unknown evidence_quality: {self.evidence_quality!r}")
+        if self.unit_id is not None and (not isinstance(self.unit_id, str) or not self.unit_id.strip()):
+            raise ValueError("A physical unit ID must be nonempty, or null when unreadable")
+        if type(self.contents_accepted) is not bool:
+            raise ValueError("contents_accepted must be a boolean")
+        if type(self.time) is not int or self.time < 0:
+            raise ValueError("Observation time must be a nonnegative integer tick")
 
 
 # --- Stock events that can change a unit's standing -----------------------------------------
@@ -71,6 +79,10 @@ class StockEvent:
     def __post_init__(self) -> None:
         if self.type not in STOCK_EVENT_TYPES:
             raise ValueError(f"unknown stock event type: {self.type!r}")
+        if type(self.time) is not int or self.time < 0 or not self.unit_id:
+            raise ValueError("Stock events need a physical unit and a nonnegative integer time")
+        if self.type in (RESERVED, TRANSFERRED) and not self.hall:
+            raise ValueError("Reserved/transferred events need a destination")
 
 
 @dataclass(frozen=True)
@@ -80,6 +92,10 @@ class Reservation:
     unit_id: str
     hall: str
     source: str = ""
+
+    def __post_init__(self):
+        if not self.unit_id or not self.hall:
+            raise ValueError("Reservations need a physical unit and an owning hall")
 
 
 # --- Project policy --------------------------------------------------------------------------
@@ -93,6 +109,19 @@ class Requirements:
     def halls(self) -> tuple:
         return tuple(self.per_hall.keys())
 
+    def lines(self, hall: str) -> dict:
+        value = self.per_hall[hall]
+        return value if isinstance(value, dict) else {"C": value}
+
+    def __post_init__(self):
+        for hall in self.per_hall:
+            if not isinstance(hall, str) or not hall.strip():
+                raise ValueError("BOM halls must be nonempty strings")
+            lines = self.lines(hall)
+            if (not lines or any(not isinstance(item, str) or not item.strip() for item in lines)
+                    or any(type(n) is not int or n <= 0 for n in lines.values())):
+                raise ValueError("Each hall needs positive integer quantities for every BOM line")
+
 
 @dataclass(frozen=True)
 class Policy:
@@ -102,6 +131,7 @@ class Policy:
     """
 
     priority: tuple = field(default_factory=tuple)
+    groups: tuple = field(default_factory=tuple)
 
     def rank(self, hall: str) -> int:
         try:

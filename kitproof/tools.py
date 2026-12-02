@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import sys
 from typing import Optional
+from dataclasses import replace
 
 from .models import Observation, StockEvent, Reservation, Requirements, Policy
 from .eligibility import (
@@ -29,6 +30,7 @@ from .eligibility import (
     ISSUED_OUT,
     QUARANTINED_OUT,
     UNVERIFIED,
+    UnitStatus,
 )
 from .allocation import allocate
 
@@ -45,7 +47,24 @@ _STATUS_LABEL = {
     QUARANTINED_OUT: "quarantined",
     UNVERIFIED: "unverified",
 }
-_CHECK_EFFORT = {CONTENTS_UNVERIFIED: 1, DISPUTED_LOCATION: 2, UNREADABLE: 3}
+_CHECK_EFFORT = {CONTENTS_UNVERIFIED: 1, DISPUTED_LOCATION: 2, UNVERIFIED: 2, UNREADABLE: 3}
+
+
+def _resolve(payload, observations, events):
+    result = resolve_eligibility(observations, events)
+    checks = list(result.requested_checks)
+    units = dict(result.units)
+    # Member 4's baseline scenes also carry {"slip": {"count": N}}.
+    # That aggregate claim is not a physical-unit record or acceptance evidence.
+    slip = payload.get("slip", [])
+    records = payload.get("tally", []) + (slip if isinstance(slip, list) else [])
+    for unit in sorted({r["unit_id"] for r in records if r.get("unit_id")} - units.keys()):
+        sources = tuple(sorted({r["source"] for r in records if r.get("unit_id") == unit}))
+        check = "Find this physical unit and confirm its label, accepted tally and current rack"
+        units[unit] = UnitStatus(unit, False, UNVERIFIED, evidence=sources, requested_check=check)
+        checks.append({"unit_id": unit, "station": None, "check": check,
+                       "reason": UNVERIFIED, "source": sources[0]})
+    return replace(result, units=units, requested_checks=tuple(checks))
 
 
 # --- Input parsing ---------------------------------------------------------------------------
@@ -55,11 +74,13 @@ def _as_observation(d) -> Observation:
         event_id=d.get("event_id", ""),
         station=d.get("station", ""),
         image_hash=d.get("image_hash", ""),
-        time=int(d.get("time", 0)),
+        time=d.get("time", 0),
         unit_id=d.get("unit_id"),
         evidence_quality=d.get("evidence_quality", "legible"),
-        contents_accepted=bool(d.get("contents_accepted", False)),
+        contents_accepted=d.get("contents_accepted", False),
         source=d.get("source", ""),
+        item_id=d.get("item_id", "C"),
+        acceptance_sources=tuple(d.get("acceptance_sources", ())),
     )
 
 
@@ -67,7 +88,7 @@ def _as_event(d) -> StockEvent:
     return StockEvent(
         type=d["type"],
         unit_id=d["unit_id"],
-        time=int(d.get("time", 0)),
+        time=d.get("time", 0),
         hall=d.get("hall"),
         source=d.get("source", ""),
     )
@@ -79,11 +100,19 @@ def _as_reservation(d) -> Reservation:
 
 def parse_inputs(payload: dict):
     """Parse a JSON-shaped project snapshot into decision-core objects."""
+    for obs in payload.get("observations", []):
+        if type(obs.get("contents_accepted", False)) is not bool:
+            raise ValueError("contents_accepted must be a JSON boolean")
+        if type(obs.get("time", 0)) is not int:
+            raise ValueError("Observation time must be an integer tick")
     observations = [_as_observation(o) for o in payload.get("observations", [])]
     events = [_as_event(e) for e in payload.get("events", [])]
     reservations = [_as_reservation(r) for r in payload.get("reservations", [])]
+    reservations += [Reservation(e.unit_id, e.hall, e.source)
+                     for e in events if e.type == "reserved" and e.hall]
     req = Requirements(per_hall=dict(payload.get("requirements", {})))
-    policy = Policy(priority=tuple(payload.get("priority", ())))
+    policy = Policy(priority=tuple(payload.get("priority", ())),
+                    groups=tuple(tuple(g) for g in payload.get("priority_groups", ())))
     return observations, events, reservations, req, policy
 
 
@@ -106,7 +135,7 @@ def _basis(status) -> str:
     if status.reason == CONTENTS_UNVERIFIED:
         return "label legible but no accepted tally corroborates contents/quantity"
     if status.reason == DISPUTED_LOCATION:
-        return "two locations recorded at the same time; current rack unresolved"
+        return "current rack is missing or conflicting; location unresolved"
     if status.reason in (ISSUED_OUT, QUARANTINED_OUT):
         return "removed from available stock by a newer lifecycle event"
     if status.reason == UNREADABLE:
@@ -123,7 +152,7 @@ def observe_delivery(payload: dict) -> dict:
     back after uploading photos of a laydown area.
     """
     observations, events, _, _, _ = parse_inputs(payload)
-    elig = resolve_eligibility(observations, events)
+    elig = _resolve(payload, observations, events)
     findings = [_finding(s) for s in elig.units.values()]
     findings.sort(key=lambda f: (f["status"] != "located", f["unit_id"]))
     return {
@@ -136,14 +165,7 @@ def observe_delivery(payload: dict) -> dict:
 
 # --- Tool 2: assess_staging ------------------------------------------------------------------
 
-def _simulate_check_impact(elig, extra_unit, reservations, req, policy, base_chosen):
-    """Would making `extra_unit` eligible change the proposal? Returns the new chosen halls."""
-    hypothetical = set(elig.eligible_unit_ids) | {extra_unit}
-    alloc = allocate(hypothetical, reservations, req, policy)
-    return alloc.chosen_halls
-
-
-def _next_useful_check(elig, reservations, req, policy, base_chosen) -> Optional[dict]:
+def _next_useful_check(elig, reservations, req, policy, unit_items=None) -> Optional[dict]:
     """Pick the lowest-effort check whose plausible outcome would change the plan.
 
     Implements ENGINEERING's rule: evaluate the plausible outcome of each possible
@@ -151,45 +173,47 @@ def _next_useful_check(elig, reservations, req, policy, base_chosen) -> Optional
     explicit effort order. Falls back to the lowest-effort pending check.
     """
     candidates = []
-    for status in elig.units.values():
-        if status.eligible or status.requested_check is None:
-            continue
-        effort = _CHECK_EFFORT.get(status.reason, 5)
+    base = allocate(elig.eligible_unit_ids, reservations, req, policy, unit_items)
+    for check in elig.requested_checks:
+        unit = check.get("unit_id")
         changes = False
-        if status.reason in (CONTENTS_UNVERIFIED, DISPUTED_LOCATION):
-            new_chosen = _simulate_check_impact(
-                elig, status.unit_id, reservations, req, policy, base_chosen
-            )
-            changes = set(new_chosen) != set(base_chosen)
-        else:
-            changes = True  # an unreadable label could resolve to a needed unit
-        candidates.append((not changes, effort, status.unit_id, status))
+        # Unknown identity can resolve to an existing unit. Never assert a new unit.
+        if unit and unit in elig.units and check["reason"] != UNREADABLE:
+            hypothetical = allocate(set(elig.eligible_unit_ids) | {unit}, reservations,
+                                    req, policy, unit_items)
+            changes = (hypothetical.chosen_halls != base.chosen_halls
+                       or hypothetical.tied_plans != base.tied_plans)
+        result = dict(check, would_change_plan=changes)
+        if check["reason"] == UNREADABLE:
+            result["impact_basis"] = "Identity is unknown; the crop may show an existing unit"
+        candidates.append((not changes, _CHECK_EFFORT.get(check["reason"], 5),
+                           unit or "", check.get("source", ""), result))
     if not candidates:
         return None
-    candidates.sort(key=lambda c: (c[0], c[1], c[2] or ""))
-    best = candidates[0][3]
-    return {
-        "unit_id": best.unit_id,
-        "station": best.location,
-        "check": best.requested_check,
-        "would_change_plan": not candidates[0][0],
-        "reason": best.reason,
-    }
+    candidates.sort(key=lambda c: c[:4])
+    return candidates[0][4]
 
 
 def assess_staging(payload: dict) -> dict:
     """The staging decision: which halls can be promised a complete kit, with proof."""
     observations, events, reservations, req, policy = parse_inputs(payload)
-    elig = resolve_eligibility(observations, events)
-    alloc = allocate(elig.eligible_unit_ids, reservations, req, policy)
+    elig = _resolve(payload, observations, events)
+    unit_items = {o.unit_id: o.item_id for o in observations if o.unit_id}
+    for row in payload.get("tally", []):
+        unit_items.setdefault(row["unit_id"], row["item_id"])
+    alloc = allocate(elig.eligible_unit_ids, reservations, req, policy, unit_items)
 
     halls = {}
     for hall, required in req.per_hall.items():
         promised = hall in alloc.chosen_halls
         halls[hall] = {
-            "status": "ready" if promised else "not_ready",
+            "status": "ready" if promised else ("review" if alloc.human_tie else "not_ready"),
             "required": required,
             "assigned_units": list(alloc.assignments.get(hall, ())),
+            "picks": [{"unit_id": unit, "item_id": unit_items[unit], "quantity": 1,
+                       "station": elig.units[unit].location,
+                       "evidence": list(elig.units[unit].evidence)}
+                      for unit in alloc.assignments.get(hall, ())],
             "gap": alloc.gaps.get(hall, 0),
         }
 
@@ -204,13 +228,13 @@ def assess_staging(payload: dict) -> dict:
         },
         "halls": halls,
         "single_hall_alternatives": list(alloc.alternatives),
-        "human_review_required": alloc.human_tie,
+        "human_review_required": alloc.human_tie or bool(elig.requested_checks),
         "tied_plans": [list(p) for p in alloc.tied_plans],
         "findings": findings,
         "eligible_units": sorted(elig.eligible_unit_ids),
         "review_requests": list(elig.requested_checks),
         "next_useful_check": _next_useful_check(
-            elig, reservations, req, policy, alloc.chosen_halls
+            elig, reservations, req, policy, unit_items
         ),
     }
 
@@ -231,10 +255,22 @@ def explain_change(old_payload: dict, new_payload: dict) -> dict:
     after_halls = after["proposal"]["promised_halls"]
 
     reasons = []
+    for field, label in (("requirements", "BOM"), ("priority", "shift priority"),
+                         ("priority_groups", "shift priority groups"),
+                         ("reservations", "reservations"), ("events", "stock events")):
+        if old_payload.get(field) != new_payload.get(field):
+            reasons.append(f"{label} changed")
     for u in gained:
         reasons.append(f"{u} became eligible (new corroborating evidence)")
     for u in lost:
         reasons.append(f"{u} is no longer eligible (newer event or lost corroboration)")
+    old_findings = {f["unit_id"]: f for f in before["findings"]}
+    for finding in after["findings"]:
+        previous = old_findings.get(finding["unit_id"])
+        if previous and previous["location"] != finding["location"]:
+            reasons.append(f"{finding['unit_id']} location changed from {previous['location']} to {finding['location']}")
+    if before["proposal"]["assignments"] != after["proposal"]["assignments"] and before_halls == after_halls:
+        reasons.append("assigned physical units changed")
     if set(before_halls) != set(after_halls):
         reasons.append(
             f"proposal changed from {before_halls or 'neither'} to {after_halls or 'neither'}"

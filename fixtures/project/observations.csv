@@ -1,0 +1,6 @@
+event_id,unit_id,station,image_hash,time,evidence_quality
+obs-j17-gate,J17,G1,replay-j17-gate,1,legible
+obs-j17-rack,J17,R1,replay-j17-rack,2,legible
+obs-j18-rack,J18,R2,replay-j18-rack,3,legible
+obs-ra,RA1,RA,replay-ra,1,legible
+obs-rb,RB1,RB,replay-rb,1,legible

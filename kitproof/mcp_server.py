@@ -1,59 +1,75 @@
-"""MCP binding for the KitProof tools.
-
-This is a *thin* adapter: all decision logic lives in `kitproof/tools.py` and is
-fully tested there and runnable via that module's CLI. This file only exposes the
-same three functions over the Model Context Protocol so an external MCP client
-(the stand-in "Amber" client in the demo) can call them.
-
-STATUS: UNVERIFIED against a running SDK. The `mcp` package is not installed in
-the current environment, so the exact registration API below has not been executed.
-Install `mcp==2.3.0` (server class `MCPServer`, per the team build note) and run
-`python -m kitproof.mcp_server` to verify, then record the result in progress.md.
-Treat the CLI in kitproof/tools.py as the proven path until then.
-"""
-
-from __future__ import annotations
+"""MCP 2.3 adapter. Keep stdout exclusively for the stdio protocol."""
+import argparse
+import os
+from typing import Any, Optional, Union
 
 from . import tools
+from .store import Store
 
 
-def build_server():
-    """Construct and return the MCP server with the three KitProof tools registered.
-
-    Kept in one place so the registration surface is easy to adjust once the exact
-    mcp==2.3.0 API is confirmed against the installed package.
-    """
+def build_server(database=None):
     try:
-        from mcp.server import MCPServer  # type: ignore
-    except Exception as exc:  # pragma: no cover - depends on an optional package
-        raise RuntimeError(
-            "The 'mcp' package is not available. Install mcp==2.3.0 to run the MCP "
-            "server, or use the zero-dependency CLI: python -m kitproof.tools <tool> <input.json>"
-        ) from exc
+        from mcp.server import MCPServer
+    except ImportError as exc:
+        raise RuntimeError("Install requirements.txt to run MCP; the JSON CLI needs no packages") from exc
+    database = database or os.environ.get("KITPROOF_DB", ".kitproof/kitproof.sqlite3")
+    server = MCPServer("kitproof", version=tools.SCHEMA_VERSION,
+                       instructions="Advisory staging only. Open evidence sources. Never infer stock from a slip.")
 
-    server = MCPServer("kitproof")
+    def stored(action):
+        try:
+            with Store(database) as store:
+                return action(store)
+        except (ValueError, OSError) as exc:
+            return {"schema_version": tools.SCHEMA_VERSION,
+                    "error": {"code": getattr(exc, "code", "invalid_input"), "message": str(exc)},
+                    "review_requests": [{"check": "Correct or provide the referenced project record"}]}
 
-    @server.tool()
-    def observe_delivery(snapshot: dict) -> dict:
-        """Resolve object-photo sightings into per-unit findings and requested checks."""
-        return tools.observe_delivery(snapshot)
+    @server.tool(structured_output=True)
+    def observe_delivery(snapshot: Union[str, dict], project: Optional[str] = None,
+                         observation: Optional[dict] = None) -> dict[str, Any]:
+        """Resolve a JSON replay, or append a sourced reading to a project snapshot.
 
-    @server.tool()
-    def assess_staging(snapshot: dict) -> dict:
-        """Decide which halls can be promised a complete kit, with evidence and the next check."""
-        return tools.assess_staging(snapshot)
+        Stored observations require an archived source from the local upload/import adapter.
+        Acceptance is derived from the tally. No OCR or reservation write happens here.
+        """
+        if isinstance(snapshot, dict):
+            return tools.observe_delivery(snapshot)
+        return stored(lambda store: store.observe(project, snapshot, observation))
 
-    @server.tool()
-    def explain_change(old_snapshot: dict, new_snapshot: dict) -> dict:
-        """Explain how the staging proposal changed between two snapshots, and why."""
-        return tools.explain_change(old_snapshot, new_snapshot)
+    @server.tool(structured_output=True)
+    def assess_staging(snapshot: Union[str, dict], project: Optional[str] = None,
+                       requested_packages: Optional[list[str]] = None) -> dict[str, Any]:
+        """Assess a project snapshot ID (or a JSON replay). Tied plans require human choice."""
+        if isinstance(snapshot, dict):
+            if requested_packages is not None:
+                raise ValueError("Package filtering uses the stored-project interface")
+            return tools.assess_staging(snapshot)
+        return stored(lambda store: store.assess(project, snapshot, requested_packages))
+
+    @server.tool(structured_output=True)
+    def explain_change(old_snapshot: Union[str, dict], new_snapshot: Union[str, dict],
+                       project: Optional[str] = None) -> dict[str, Any]:
+        """Explain changed evidence, policy and proposals between two immutable snapshots."""
+        if isinstance(old_snapshot, dict) and isinstance(new_snapshot, dict):
+            return tools.explain_change(old_snapshot, new_snapshot)
+        if not isinstance(old_snapshot, str) or not isinstance(new_snapshot, str):
+            raise ValueError("Use two snapshot IDs or two JSON snapshots")
+        return stored(lambda store: store.compare(project, old_snapshot, new_snapshot))
+
+    @server.tool(structured_output=True)
+    def resolve_source(project: str, reference: str) -> dict[str, Any]:
+        """Open a cited CSV row or archived crop. Missing sources return a structured error."""
+        return stored(lambda store: store.resolve(project, reference))
 
     return server
 
 
-def main() -> int:  # pragma: no cover - requires the mcp package + a transport
-    server = build_server()
-    server.run()
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", default=os.environ.get("KITPROOF_DB", ".kitproof/kitproof.sqlite3"))
+    args = parser.parse_args()
+    build_server(args.db).run(transport="stdio")
     return 0
 
 

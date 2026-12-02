@@ -1,0 +1,6 @@
+unit_id,item_id,quantity,state,effective_time
+J17,C,1,accepted,0
+J18,C,1,accepted,0
+J19,C,1,accepted,0
+RA1,RA,1,accepted,0
+RB1,RB,1,accepted,0
