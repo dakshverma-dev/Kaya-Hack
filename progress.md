@@ -1,18 +1,19 @@
 # Progress
-_Last updated: 2026-12-02 13:30 IST, by Claude (teammate agent, helping Member 4)_
+_Last updated: 2026-12-02 20:59 IST, by Daksh (Member 2)_
 
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
 - **Problem statement (one line):** KitProof is a staging agent. It promises an electrical crew a *complete* material kit only when it can prove every unit from evidence, and it tells the superintendent the one check that would change its answer.
-- **Status:** **at risk, improving.** The decision core and a tool/command-line layer are built and tested on `main` (14/14 tests), and the B→A switch runs end to end. Still missing: verified MCP transport, data import and persistence, real photos, the printable sheet, the blind evaluation, and the video and deck. Work is now split across four owners (see below).
-- **Next gate and deadline:** G1: an external MCP client sees the observation and assessment for J17 and returns "B only" (target 1 Dec). Judging rules confirmed by 1 Dec 12:00. Core-problem changes close at the end of 1 Dec. Submission: 6 Dec, 23:45 IST official, 19:00 IST internal target.
+- **Status:** **at risk, improving.** Member 2 product work is merged into `main` through [PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2): verified external MCP transport, CSV import, SQLite snapshots, source lookup, complete BOM allocation and a cold install. 43 tests pass. `main` now contains the verified 43-test build. Real photos, views, the independent blind evaluation, video and deck remain team dependencies.
+- **Next gate and deadline:** G3 on 2 Dec: Member 3 supplies real J18 evidence and Member 4 freezes the independent blind set. The MCP/data/replay portion is verified in PR #2; G1 is not fully met without actual photos. Submission remains 6 Dec, 19:00 IST internal target; Member 1 owns confirmation of official rules.
 
 ## Repository layout
 - **`main`** is the product only: `kitproof/`, `tests/`, `fixtures/` (sample data), `README.md` (product and how to run it) and `AGENTS.md`.
 - **`prompts-and-docs`** (this branch) holds `progress.md`, `docs/`, `prompts/` (one prompt per team member), `AGENTS.md`, a docs `README.md` and the `WHATS_HAPPENING.md` pointer.
 
 ## Done
+- **Member 2 implementation and clean install** ready in [PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2), commits `d08da02` and `3dd3e94`: CSV records with row hashes, archived crop registration, immutable project snapshots, separate-process MCP calls, source resolution, reservation-safe multi-item allocation, tie review and unreadable-label next checks. Fresh Windows/Python 3.13 environment: 43 tests pass, seed works, external stdio smoke passes, `pip check` passes. Synthetic recorded observations only. (2026-12-02)
 - Read the full spec: PRD, ENGINEERING, EVALUATION, BUILD_PLAN, SUBMISSION, BMC and fixtures. (2026-11-30)
 - Verified the allocation fixture: `python fixtures/check_example.py` → `5 example cases passed`. (2026-11-30)
 - Completed the strategy review; the decision is to **strengthen, not pivot** (see Decisions). (2026-11-30)
@@ -23,22 +24,23 @@ _Last updated: 2026-12-02 13:30 IST, by Claude (teammate agent, helping Member 4
 - **Restructured the repository:** product-only `main`, the `prompts-and-docs` branch, and one prompt per team member. (2026-11-30)
 
 ## In progress (what, who, expected by when)
+- **Member 2 (Daksh):** implementation complete and cold-tested; merged into `main`; awaiting Member 3 acknowledgement of the observation handoff in its README. Product-wide code/model freeze is still the 4 Dec team gate.
 Owners and dates come from the member prompts in `prompts/`. Each member writes their name in their prompt and in this section.
 - **Member 1 (product lead):** confirm the judging rules (1 Dec 12:00); write the final pitch (end of 1 Dec).
-- **Member 2 (core and MCP):** verify the MCP server with `mcp==2.3.0` and an external client (1 Dec, G1).
+- **Member 2 (core and MCP):** verified with `mcp==2.3.0` and a separate-process SDK client; pair the published upload contract with Member 3's actual photo path next.
 - **Member 3 (photos and views):** physical labels J17–J19, station cards and the first object-only photos (1 Dec, G1).
 - **Member 4 (proof and video):** design and freeze the blind set (end of 2 Dec, G3). The scoring tool, the "trust the delivery note" baseline and 12 practice scenes are ready for review on `feat/evaluate`. The secret blind scenes and their answers are still to be written by Member 4 only.
 
 ## Pending (ordered by impact on winning)
-1. **Verified MCP server** called from an external client (Member 2).
-2. **Real photos → observations**, with an honest "unreadable" result and a labelled replay (Member 3).
-3. **CSV import, SQLite snapshots and one-command seed**, so that every finding resolves to a row (Member 2).
-4. **Blind set frozen before tuning, scoring harness and two baselines** (Member 4).
-5. **Printable staging sheet and phone page** (Member 3).
-6. **Practitioner walkthrough and feedback** (Member 1).
-7. **Video (≤5 min), deck (8–10 slides), cold install, submission** (Members 4, 1 and 2).
+1. Finish the Member 3 photo handoff using the merged product on `main`; the docs/log change is PR #3 into `prompts-and-docs`.
+2. **Real photos → observations**, with a clear unreadable result and labelled replay (Member 3). The local upload/storage adapter and JSON contract are ready.
+3. **Independent blind set frozen before tuning, scoring harness and two baselines** (Member 4). Member 2 did not inspect or change blind data.
+4. **Printable staging sheet and phone page** (Member 3); per-hall `picks` now include item, quantity, rack and evidence.
+5. **Practitioner walkthrough, judging rules and pitch** (Member 1).
+6. **4 Dec team code/model freeze, video, deck and final submission** (Members 1, 4 and 2). Member 2's Windows cold install is complete; another machine/operator remains useful confirmation.
 
 ## Decisions and changes (newest first: date, decision, why, what it replaces)
+- **2026-12-02: keep the existing product and JSON API; add a stored-project interface.** Use the confirmed `mcp.server.MCPServer` API from installed `mcp==2.3.0`, typed structured responses, and a separate source resolver. Multi-item BOMs check rails instead of assuming them; equal schedule ranks go to human choice. An unknown label's next check no longer claims it will create a new unit. This strengthens the agreed track without a pivot.
 - **2026-11-30: one prompt per team member instead of one per work area.** At the team's request, the four area prompts (`prompts/01–04`) became `prompts/member_1..4_*.md`. Each member gets a full, self-contained brief with dated tasks and named dependencies on the others. This replaces AGENTS.md's "no standing individual assignments": each member now owns their prompt, and anyone may pick up unowned or blocked work after saying so in the log.
 - **2026-11-30: split the repository into a product `main` and a `prompts-and-docs` branch.** The team wants `main` to hold only the product. `docs/`, `prompts/`, `progress.md` and `WHATS_HAPPENING.md` moved here. `AGENTS.md` sits on both branches and now uses absolute links. Product pull requests go into `main`, and docs pull requests go into `prompts-and-docs`. The log rule changed: for product work, the log entry is a commit on this branch in the same session that links the product change. The restructure was pushed directly at the team's explicit instruction; from now on every change goes through a PR. This replaces the single-branch layout and the stacked PRs (`setup/progress-and-prompts` ← `feat/allocation-engine` ← `feat/tool-layer`), whose commits are now on `main`.
 - **2026-11-30: strengthen KitProof; do not pivot.** The problem statement fits Track 02 well; the weak link was that nothing was built. Pivoting with 6 days and no code would throw away the spec and buy nothing. This settles any open question about changing the track or user. *Authorised by the team onboarding prompt, which is the explicit team decision AGENTS.md requires.*
@@ -46,20 +48,18 @@ Owners and dates come from the member prompts in `prompts/`. Each member writes 
 - **2026-11-30: `progress.md` is the single team log.** It replaces `WHATS_HAPPENING.md`.
 
 ## Risks and blockers
-- **R1: The build is incomplete (highest).** The decision core is done; the MCP transport, photos and persistence aren't. Mitigation: Member 2 and Member 3 hit G1 on 1 Dec. Cut live OCR before cutting evidence quality.
+- **R1: Integration remains incomplete (highest).** The MCP/data core is merged on `main`; Member 3's real photos/views still need integration. Cut live OCR before cutting evidence quality.
 - **R2: The demo doesn't land, or the domain feels too niche.** Mitigation: one clear switch moment, the printed sheet, plain language (Member 1 and Member 4).
 - **R3: Live vision is fragile.** Mitigation: replay first, marked as replay on screen.
-- **Gap found by the practice set (for Member 2):** when a label is unreadable and no unit ID is known (practice scene `dev_08`), KitProof correctly flags review, but `next_useful_check` returns nothing. It only considers units with known IDs (`kitproof/tools.py: _next_useful_check`), so it never says "get a closer photo at R2". The expected answer was not changed to hide this.
+- **Practice-set gap resolved in PR #2:** unknown unreadable labels now return a sourced closer-crop check at R2 and request review without incrementing stock. Regression: `test_unknown_label_has_a_sourced_next_check_without_promising_new_stock`. Member 4 should rerun the practice harness after merge; no new score is claimed here.
 - **R4 (new): Four owners, one log.** The log can fall out of sync, and the owners depend on each other. Mitigation: each prompt names its dependencies. Agree the observation JSON (Members 2 and 3) on 1 Dec. Everyone updates this log at least once a day.
 - **BLOCKER (info): The official judging weights are unverified.** The Devpost pages return **HTTP 403** to automated fetches (checked 2026-11-30). **Member 1** must confirm them in a browser by 1 Dec 12:00.
 - **Team roster and names:** not recorded yet. Each member fills in their prompt.
 
 ## Next steps (the next 3 actions, each one runnable by anyone)
-1. Each member opens their prompt in `prompts/`, adds their name and posts "started" in *In progress*.
-2. Member 1 reads the four official pages and records the judging criteria and weights here.
-3. Member 2 runs `pip install mcp==2.3.0`, confirms the server API, fixes `kitproof/mcp_server.py` on a branch off `main`, and calls `assess_staging` from an external client.
-
-**Run the product (on `main`):** `python -m unittest discover -s tests -v` (expect **14 OK**); `python fixtures/check_example.py` (expect 5 passed); `python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/snapshot_j18.json` (B→A).
+1. Pull `main` (PR #2 is merged), then follow its README: create `.venv`, install `requirements.txt`, run `python -m kitproof.seed` and `python -m kitproof.mcp_smoke` with that environment's Python.
+2. Member 3 supplies a permissioned object-only crop plus the documented reading JSON, then runs `python -m kitproof.project observe two-halls <old-snapshot> reading.json crop.png`. The returned ID feeds MCP `assess_staging`.
+3. Member 4 freezes independent blind data separately and reruns the practice harness against the merged tool layer. Keep replay/photo evidence and development/blind scores distinct.
 
 ---
 
@@ -99,6 +99,19 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-02 · Member 2 product merged
+At the user's request, merged [PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2) into `main` as [b38ba5e](https://github.com/dakshverma-dev/Kaya-Hack/commit/b38ba5e68ec4fd1719821af49209d6f233ec1c98). GitHub reported the PR mergeable; Windows/Ubuntu CI was successful on the exact head `3dd3e94`. Synced the local `main` checkout and reran `python -m unittest discover -s tests` → **43 tests pass**. Product code remains separate from the team docs: [PR #3](https://github.com/dakshverma-dev/Kaya-Hack/pull/3) targets `prompts-and-docs` per AGENTS.md. Real-photo integration and the scheduled 4 Dec team freeze remain unchanged. Next step: pull `main`, run the seed/MCP commands from README, then connect Member 3's photo reading.
+
+### 2026-12-02 · Member 2: working MCP, project records and cold install
+Changed: [product PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2), commit [d08da02](https://github.com/dakshverma-dev/Kaya-Hack/commit/d08da026cebf420149bfcd982750e480bb313fbe), branch `member-2-core-and-mcp`. Added seven CSV templates (complete BOM, slip, tally, schedule, reservations, observations and events), stable file-hash/row source IDs, archived evidence, project-scoped event identities and SQLite snapshots, seed/import/source commands, stored-project MCP calls, backward-compatible JSON replay and an external subprocess client. The allocator now checks each material line, preserves reservations, reports real priority ties, includes evidence on physical picks, and fills the unreadable-label next-check gap. Reimports cannot silently drop a reservation or lifecycle history. Every change remains advisory.
+Evidence: `python -m unittest discover -s tests -v` → **43/43 pass** (original 14 preserved plus 29 regressions); `python fixtures/check_example.py` → **5 cases pass**. `python -m kitproof.mcp_smoke` → **passed**, real stdio between separate processes with a different working directory: B only, J18 → A, existing B reservation → B, duplicate replay, requested-package filtering, source lookup/isolation, structured errors, unreadable handoff and tied plans. The SDK really is `mcp.server.MCPServer` in `mcp==2.3.0`; generic bare `dict` returns were text-only, so typed dictionaries and explicit structured output were required.
+Cold install: archived committed source with `git archive HEAD` into `.cold-checkout`, created a new virtual environment, and followed only README commands. Python 3.13.7 / Windows: dependency installation succeeded, **43 tests pass**, seed produced the three snapshots, external MCP smoke passed, and `pip check` reported no broken requirements. Dependency downloads used pip's wheel cache; this was a fresh environment on the same machine, not a second device or offline install. A restricted-sandbox subprocess attempt hung; it was stopped and the external process check passed with process access enabled. No application workaround or fake transport was used.
+Compatibility: supplemental commit `3dd3e94` preserves Member 4's aggregate `slip: {count: N}` replay shape without treating the count as evidence. In a temporary integration copy, combined Member 2 + Member 4 tests → **49 pass**. The unchanged practice manifest fingerprint is `a183741771e8f514a60fc1c6c4eaf856a7aa6cbdd42808fa503266889e91d4be`: development decisions **12/12**, false-ready **0/11**, review **3/3**, useful next checks **3/3** (previously 2/3), unsupported picks **0**. These are practice checks, not independent model or blind results. Member 4 files were read/copied for testing, not modified or merged.
+Handoffs: Member 3 gets the reading schema and `Store.register_observation` local upload boundary in the product README; contents acceptance comes only from the current tally, not the reading. This is a published handoff, not an invented teammate agreement. Member 4 keeps the original plain JSON functions and should rerun the practice set after merge; no blind assets/keys were accessed.
+Limits: seed image hashes are explicitly labelled synthetic replay tokens; no actual photos, OCR, live inference, practitioner result or blind score was produced. Another desktop MCP host and macOS have not been tested. Windows and Ubuntu CI both passed on `d08da02` ([run](https://github.com/dakshverma-dev/Kaya-Hack/actions/runs/46912306241)); the final `3dd3e94` commit also passed both platforms ([run](https://github.com/dakshverma-dev/Kaya-Hack/actions/runs/46912865194)). The full-team 4 Dec code/model freeze is still pending; no final submission release is claimed. Configuration for this component: deterministic Python, MCP 2.3.0, **model none / OCR none / inference cost zero**.
+Component checkpoint: `member2-ready-2026-12-02` identifies verified commit `3dd3e94`; it is not the full-team release freeze.
+Next reproducible step: merge PR #2 after review, seed it using README, then give Member 3's genuine crop and reading to the local `observe` command and assess its returned snapshot through MCP. Keep the original snapshot for `explain_change`.
 
 ### 2026-12-02 · Scoring tool, delivery-note baseline and practice scenes (feat/evaluate)
 Changed (on branch `feat/evaluate`, commit `76ed336`, PR into `main` pending): added `kitproof/evaluate.py` (scorecard plus a freeze fingerprint), `kitproof/baselines.py` (Baseline 2, "trust the delivery note"), 12 practice scenes in `data/dev/` (3 each: clean, duplicate, ambiguous, competing), `tests/test_evaluate.py` and README commands. Scenes may now carry an optional `"slip": {"count": N}` field; KitProof ignores it, as it should.
