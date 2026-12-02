@@ -1,0 +1,170 @@
+{
+  "name": "KitProof practice set v1 (12 scenes)",
+  "level": "decision",
+  "notes": "Practice (development) scenes, safe to share and tune on. Observations are typed in, not read from photos. Expected answers were worked out by hand from docs/EVALUATION.md, not by running KitProof. Written by the team's AI teammate on 2026-12-02 as a starting point; Member 4 should review them and add their own.",
+  "scenes": [
+    {
+      "id": "dev_01",
+      "kind": "clean",
+      "description": "Two different accepted units; A takes both by priority.",
+      "input": "scenes/dev_01.json",
+      "expected": {
+        "promised_halls": [
+          "A"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    },
+    {
+      "id": "dev_02",
+      "kind": "clean",
+      "description": "Three accepted units; both halls can be staged.",
+      "input": "scenes/dev_02.json",
+      "expected": {
+        "promised_halls": [
+          "A",
+          "B"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    },
+    {
+      "id": "dev_03",
+      "kind": "clean",
+      "description": "One accepted unit; only B can be complete.",
+      "input": "scenes/dev_03.json",
+      "expected": {
+        "promised_halls": [
+          "B"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    },
+    {
+      "id": "dev_04",
+      "kind": "duplicate",
+      "description": "J17 photographed at the gate and at R1 is one unit; the slip claims two.",
+      "input": "scenes/dev_04.json",
+      "expected": {
+        "promised_halls": [
+          "B"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    },
+    {
+      "id": "dev_05",
+      "kind": "duplicate",
+      "description": "Five photos of two units; the slip claims three.",
+      "input": "scenes/dev_05.json",
+      "expected": {
+        "promised_halls": [
+          "A"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    },
+    {
+      "id": "dev_06",
+      "kind": "duplicate",
+      "description": "J17 moved G1 to R1, plus a late-uploaded older gate photo; J18 at R2.",
+      "input": "scenes/dev_06.json",
+      "expected": {
+        "promised_halls": [
+          "A"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    },
+    {
+      "id": "dev_07",
+      "kind": "ambiguous",
+      "description": "J18 is a sealed carton with no accepted tally; checking it could unlock A.",
+      "input": "scenes/dev_07.json",
+      "expected": {
+        "promised_halls": [
+          "B"
+        ],
+        "needs_human_review": true,
+        "acceptable_checks": [
+          "J18"
+        ]
+      }
+    },
+    {
+      "id": "dev_08",
+      "kind": "ambiguous",
+      "description": "An unreadable label at R2; a closer crop could reveal a second unit.",
+      "input": "scenes/dev_08.json",
+      "expected": {
+        "promised_halls": [
+          "B"
+        ],
+        "needs_human_review": true,
+        "acceptable_checks": [
+          "R2"
+        ]
+      }
+    },
+    {
+      "id": "dev_09",
+      "kind": "ambiguous",
+      "description": "J17 recorded at R1 and R2 at the same time; J18 is clean.",
+      "input": "scenes/dev_09.json",
+      "expected": {
+        "promised_halls": [
+          "B"
+        ],
+        "needs_human_review": true,
+        "acceptable_checks": [
+          "J17"
+        ]
+      }
+    },
+    {
+      "id": "dev_10",
+      "kind": "competing",
+      "description": "J17 is already reserved to B; A cannot reach two free units.",
+      "input": "scenes/dev_10.json",
+      "expected": {
+        "promised_halls": [
+          "B"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    },
+    {
+      "id": "dev_11",
+      "kind": "competing",
+      "description": "Two units, but this project's policy puts B's shift first.",
+      "input": "scenes/dev_11.json",
+      "expected": {
+        "promised_halls": [
+          "B"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    },
+    {
+      "id": "dev_12",
+      "kind": "competing",
+      "description": "Three units; J18 was issued later and J17 is reserved to B.",
+      "input": "scenes/dev_12.json",
+      "expected": {
+        "promised_halls": [
+          "B"
+        ],
+        "needs_human_review": false,
+        "acceptable_checks": []
+      }
+    }
+  ]
+}

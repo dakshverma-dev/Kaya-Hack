@@ -7,7 +7,7 @@ KitProof is our entry for the **Kaya AI Grand Challenge, Track 02 · Contextual 
 ## Run it (Python 3.8+, no packages or keys needed)
 
 ```bash
-# Run the tests: 14 cases, covering the 8 evaluation scenes and the tool layer
+# Run the tests: 20 cases, covering the 8 evaluation scenes, the tool layer and the scoring tool
 python -m unittest discover -s tests -v
 
 # Run the original allocation example: 5 worked cases
@@ -22,6 +22,18 @@ On the first snapshot, `assess_staging` promises **hall B only**. There is one v
 
 **MCP.** `kitproof/mcp_server.py` exposes the same three tools (`observe_delivery`, `assess_staging` and `explain_change`) over the Model Context Protocol. It requires `mcp==2.3.0` and **has not yet been verified against a running SDK**. Until it has, the command line above is the proven path.
 
+## Score it
+
+```bash
+# Score KitProof and the "trust the delivery note" baseline on the 12 practice scenes
+python -m kitproof.evaluate run data/dev/manifest.json
+
+# Print the fingerprint that proves a test set hasn't changed since it was frozen
+python -m kitproof.evaluate fingerprint data/dev/manifest.json
+```
+
+The scorecard reports exact decisions, false-ready halls (promising a hall materials the evidence doesn't support), decisive coverage, ambiguous scenes sent to review, whether a useful next check was named, promised units without evidence, latency and cost. These practice scenes use typed-in observations rather than photos, and the team wrote them, so they are a development check, not a result. Results we report come from the secret test set in `data/blind/`.
+
 ## What's in this repository
 
 | Path | What it is |
@@ -31,10 +43,13 @@ On the first snapshot, `assess_staging` promises **hall B only**. There is one v
 | `kitproof/allocation.py` | Chooses which halls can be promised a complete kit, respecting reservations and priority |
 | `kitproof/tools.py` | The three tools as plain functions, plus the command-line runner |
 | `kitproof/mcp_server.py` | MCP adapter for the same three tools (unverified) |
+| `kitproof/evaluate.py` | Scoring tool: runs systems over a set of scenes and prints a scorecard |
+| `kitproof/baselines.py` | Systems the scoring tool can run, including the "trust the delivery note" baseline |
 | `tests/` | Automated tests |
 | `fixtures/` | Sample project data and the original allocation example |
+| `data/dev/` | 12 practice scenes with expected answers (the secret test set goes in `data/blind/`, which is never committed) |
 
-**Not built yet:** verified MCP transport, CSV import and SQLite snapshots, photo label reading, the printable staging sheet and phone page, and the blind evaluation.
+**Not built yet:** verified MCP transport, CSV import and SQLite snapshots, photo label reading, the printable staging sheet and phone page, the blind test set and the "just ask the AI" baseline.
 
 ## Team documents
 
