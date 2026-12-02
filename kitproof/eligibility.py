@@ -65,6 +65,8 @@ def _latest_lifecycle_reason(events_for_unit) -> Optional[str]:
     lifecycle = [e for e in events_for_unit if e.type in (ISSUED, QUARANTINED, RELEASED)]
     if not lifecycle:
         return None
+    if any(e.type == ISSUED for e in lifecycle):
+        return ISSUED_OUT
     newest_time = max(e.time for e in lifecycle)
     newest = [e for e in lifecycle if e.time == newest_time]
     types = {e.type for e in newest}
@@ -116,7 +118,11 @@ def resolve_eligibility(
 
     for unit_id, sightings in by_unit.items():
         unit_events = events_by_unit.get(unit_id, [])
-        sources = tuple(o.source for o in sightings if o.source)
+        sources = tuple(dict.fromkeys(
+            [o.source for o in sightings if o.source]
+            + [s for o in sightings for s in o.acceptance_sources]
+            + [e.source for e in unit_events if e.source]
+        ))
 
         # Current location = station of the newest sighting/transfer. A late older photo
         # cannot move the unit backward; conflicting equal-time locations are disputed.
@@ -129,6 +135,7 @@ def resolve_eligibility(
         newest_time = max(t for t, _, _ in located)
         newest_stations = {s for t, s, _ in located if t == newest_time}
         location = next(iter(newest_stations)) if len(newest_stations) == 1 else None
+        location = location or None
 
         # Contents must be corroborated by an accepted tally on at least one sighting.
         contents_ok = any(o.contents_accepted for o in sightings)
@@ -141,7 +148,12 @@ def resolve_eligibility(
             reason, eligible, check = (
                 DISPUTED_LOCATION,
                 False,
-                "Confirm the unit's current rack; two locations are recorded at the same time",
+                "Confirm the unit's current rack; the latest location is missing or conflicting",
+            )
+        elif len({o.item_id for o in sightings}) != 1:
+            reason, eligible, check = (
+                CONTENTS_UNVERIFIED, False,
+                "Confirm the project item against the accepted tally; sightings disagree",
             )
         elif not contents_ok:
             reason, eligible, check = (

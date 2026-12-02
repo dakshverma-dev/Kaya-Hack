@@ -1,18 +1,14 @@
-# Python
+.venv/
+venv/
+.cold-venv/
+.team-docs/
 __pycache__/
 *.py[cod]
 *.egg-info/
-.venv/
-venv/
-
-# Secrets and local config
 .env
 .env.*
-
-# Local databases / build artifacts
-*.sqlite
-*.sqlite3
+*.sqlite*
 *.db
-
-# Blind evaluation set is never committed (see AGENTS.md / EVALUATION.md)
+.kitproof/
 data/blind/
+.cold-checkout/

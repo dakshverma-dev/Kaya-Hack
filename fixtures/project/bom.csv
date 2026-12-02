@@ -1,0 +1,5 @@
+hall,revision,item_id,quantity,unit,effective_time
+A,v1,C,2,kit,0
+A,v1,RA,1,kit,0
+B,v1,C,1,kit,0
+B,v1,RB,1,kit,0
