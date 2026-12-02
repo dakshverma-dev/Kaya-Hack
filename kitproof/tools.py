@@ -54,7 +54,10 @@ def _resolve(payload, observations, events):
     result = resolve_eligibility(observations, events)
     checks = list(result.requested_checks)
     units = dict(result.units)
-    records = payload.get("tally", []) + payload.get("slip", [])
+    # Member 4's baseline scenes also carry {"slip": {"count": N}}.
+    # That aggregate claim is not a physical-unit record or acceptance evidence.
+    slip = payload.get("slip", [])
+    records = payload.get("tally", []) + (slip if isinstance(slip, list) else [])
     for unit in sorted({r["unit_id"] for r in records if r.get("unit_id")} - units.keys()):
         sources = tuple(sorted({r["source"] for r in records if r.get("unit_id") == unit}))
         check = "Find this physical unit and confirm its label, accepted tally and current rack"

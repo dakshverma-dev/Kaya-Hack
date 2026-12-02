@@ -13,6 +13,12 @@ def observation(unit="J17", **kwargs):
 
 
 class SafetyTests(unittest.TestCase):
+    def test_evaluation_slip_count_claim_is_ignored(self):
+        out = assess_staging({"requirements": {"A": 2, "B": 1}, "priority": ["A", "B"],
+                              "slip": {"count": 3}, "observations": [observation()]})
+        self.assertEqual(out["eligible_units"], ["J17"])
+        self.assertEqual(out["proposal"]["promised_halls"], ["B"])
+
     def test_unknown_label_has_a_sourced_next_check_without_promising_new_stock(self):
         out = assess_staging({"requirements": {"A": 1}, "observations": [
             dict(observation(), unit_id=None, evidence_quality="unreadable", station="R2")]})

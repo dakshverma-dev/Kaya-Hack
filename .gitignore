@@ -12,3 +12,4 @@ __pycache__/
 .kitproof/
 data/blind/
 .cold-checkout/
+.integration-check/
