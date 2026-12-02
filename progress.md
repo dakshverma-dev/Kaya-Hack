@@ -1,5 +1,5 @@
 # Progress
-_Last updated: 2026-11-30 22:45 IST, by Claude (teammate agent)_
+_Last updated: 2026-12-02 13:30 IST, by Claude (teammate agent, helping Member 4)_
 
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
@@ -27,7 +27,7 @@ Owners and dates come from the member prompts in `prompts/`. Each member writes 
 - **Member 1 (product lead):** confirm the judging rules (1 Dec 12:00); write the final pitch (end of 1 Dec).
 - **Member 2 (core and MCP):** verify the MCP server with `mcp==2.3.0` and an external client (1 Dec, G1).
 - **Member 3 (photos and views):** physical labels J17–J19, station cards and the first object-only photos (1 Dec, G1).
-- **Member 4 (proof and video):** design and freeze the blind set (end of 2 Dec, G3).
+- **Member 4 (proof and video):** design and freeze the blind set (end of 2 Dec, G3). The scoring tool, the "trust the delivery note" baseline and 12 practice scenes are ready for review on `feat/evaluate`. The secret blind scenes and their answers are still to be written by Member 4 only.
 
 ## Pending (ordered by impact on winning)
 1. **Verified MCP server** called from an external client (Member 2).
@@ -49,6 +49,7 @@ Owners and dates come from the member prompts in `prompts/`. Each member writes 
 - **R1: The build is incomplete (highest).** The decision core is done; the MCP transport, photos and persistence aren't. Mitigation: Member 2 and Member 3 hit G1 on 1 Dec. Cut live OCR before cutting evidence quality.
 - **R2: The demo doesn't land, or the domain feels too niche.** Mitigation: one clear switch moment, the printed sheet, plain language (Member 1 and Member 4).
 - **R3: Live vision is fragile.** Mitigation: replay first, marked as replay on screen.
+- **Gap found by the practice set (for Member 2):** when a label is unreadable and no unit ID is known (practice scene `dev_08`), KitProof correctly flags review, but `next_useful_check` returns nothing. It only considers units with known IDs (`kitproof/tools.py: _next_useful_check`), so it never says "get a closer photo at R2". The expected answer was not changed to hide this.
 - **R4 (new): Four owners, one log.** The log can fall out of sync, and the owners depend on each other. Mitigation: each prompt names its dependencies. Agree the observation JSON (Members 2 and 3) on 1 Dec. Everyone updates this log at least once a day.
 - **BLOCKER (info): The official judging weights are unverified.** The Devpost pages return **HTTP 403** to automated fetches (checked 2026-11-30). **Member 1** must confirm them in a browser by 1 Dec 12:00.
 - **Team roster and names:** not recorded yet. Each member fills in their prompt.
@@ -98,6 +99,13 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-02 · Scoring tool, delivery-note baseline and practice scenes (feat/evaluate)
+Changed (on branch `feat/evaluate`, commit `76ed336`, PR into `main` pending): added `kitproof/evaluate.py` (scorecard plus a freeze fingerprint), `kitproof/baselines.py` (Baseline 2, "trust the delivery note"), 12 practice scenes in `data/dev/` (3 each: clean, duplicate, ambiguous, competing), `tests/test_evaluate.py` and README commands. Scenes may now carry an optional `"slip": {"count": N}` field; KitProof ignores it, as it should.
+Checked (real output, decision level, typed-in observations, not photos): `python -m unittest discover -s tests` → `Ran 20 tests ... OK`. `python -m kitproof.evaluate run data/dev/manifest.json` → kitproof: exact 12/12, false-ready halls 0/11, decisive coverage 9/9, ambiguous sent to review 3/3, useful next check 2/3, promised units without evidence 0. slip_count: exact 6/12, false-ready 6/11, review 0/3, unsupported units 25. Practice-set fingerprint (line-ending neutral): `a183741771e8f514a60fc1c6c4eaf856a7aa6cbdd42808fa503266889e91d4be`.
+Caveat: these 12 scenes were written by the same AI teammate that wrote KitProof, so 12/12 is a development check, not a result. Only the frozen blind set gives reportable numbers.
+Open or blocked: (1) the `dev_08` next-check gap above, for Member 2; (2) Baseline 1 ("just ask the AI") needs an API key in `.env` and a budget from Member 1; (3) the blind set must be written by Member 4 only.
+Next reproducible step: Member 4 writes the blind scenes in `data/blind/` (same format as `data/dev/`), then runs `python -m kitproof.evaluate fingerprint data/blind/manifest.json` and records the result here before anyone tunes KitProof.
 
 ### 2026-11-30 · Correction: commit IDs changed (co-author line removed)
 Changed: at the team's request, the `Co-Authored-By: Claude` line was removed from every commit message on `main` and `prompts-and-docs`. That rewrote history and required a force push (`--force-with-lease`). The files in every commit are identical. Commit IDs cited in earlier entries are now stale: main's product-only commit `2845d88` is now `5bc9ae1`, and the docs-branch commit `2b561af` is now `51033af`. The base `6b9b0eb` is unchanged.
