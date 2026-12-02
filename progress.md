@@ -1,5 +1,5 @@
 # Progress
-_Last updated: 2026-12-02 13:30 IST, by Claude (teammate agent, helping Member 4)_
+_Last updated: 2026-12-02 15:54 IST, by Claude (teammate agent, helping Member 4)_
 
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
@@ -39,6 +39,7 @@ Owners and dates come from the member prompts in `prompts/`. Each member writes 
 7. **Video (≤5 min), deck (8–10 slides), cold install, submission** (Members 4, 1 and 2).
 
 ## Decisions and changes (newest first: date, decision, why, what it replaces)
+- **2026-12-02: log entries go directly onto `prompts-and-docs`, with no branch or PR (Option A, chosen by Member 4).** Since the split, every piece of product work needed two branches and two pull requests: one for the code on `main` and one for its log entry on `prompts-and-docs`. Now code still uses one branch and one PR into `main`, and the matching `progress.md` entry is committed directly on `prompts-and-docs` after `git pull`. Other docs and prompt edits still go through a PR. `main` stays product-only. This replaces the rule "never commit straight to either branch" for log entries only. `AGENTS.md` and all four member prompts are updated. Option B, moving `progress.md` back to `main`, was rejected to keep `main` product-only.
 - **2026-11-30: one prompt per team member instead of one per work area.** At the team's request, the four area prompts (`prompts/01–04`) became `prompts/member_1..4_*.md`. Each member gets a full, self-contained brief with dated tasks and named dependencies on the others. This replaces AGENTS.md's "no standing individual assignments": each member now owns their prompt, and anyone may pick up unowned or blocked work after saying so in the log.
 - **2026-11-30: split the repository into a product `main` and a `prompts-and-docs` branch.** The team wants `main` to hold only the product. `docs/`, `prompts/`, `progress.md` and `WHATS_HAPPENING.md` moved here. `AGENTS.md` sits on both branches and now uses absolute links. Product pull requests go into `main`, and docs pull requests go into `prompts-and-docs`. The log rule changed: for product work, the log entry is a commit on this branch in the same session that links the product change. The restructure was pushed directly at the team's explicit instruction; from now on every change goes through a PR. This replaces the single-branch layout and the stacked PRs (`setup/progress-and-prompts` ← `feat/allocation-engine` ← `feat/tool-layer`), whose commits are now on `main`.
 - **2026-11-30: strengthen KitProof; do not pivot.** The problem statement fits Track 02 well; the weak link was that nothing was built. Pivoting with 6 days and no code would throw away the spec and buy nothing. This settles any open question about changing the track or user. *Authorised by the team onboarding prompt, which is the explicit team decision AGENTS.md requires.*
@@ -99,6 +100,13 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-02 · Log entries without a separate branch; feat/evaluate missing from GitHub
+Changed: adopted the rule above in `AGENTS.md` (docs branch) and in `prompts/member_1..4_*.md`. The entry below (scoring tool) used to sit on its own branch, `log/evaluate`. It is now committed directly here, and that branch is deleted.
+Found: `feat/evaluate` (commit `76ed336`: scoring tool, Baseline 2, 12 practice scenes, 20 tests) and `log/evaluate` were **deleted from GitHub** before being merged (`git fetch --prune` reported both as gone on 2026-12-02). The only copy of `feat/evaluate` is on Member 4's machine. It will be pushed again with Member 4's approval, and a PR opened into `main`. **If you deleted these branches, tell Member 4.** Don't delete unmerged branches.
+Checked: `git merge-base --is-ancestor log/evaluate prompts-and-docs` → true, so no log text was lost. On `feat/evaluate`, `python -m unittest discover -s tests` → `Ran 20 tests ... OK`.
+Open or blocked: `AGENTS.md` on `main` still shows the old rule; it is updated in the same PR as `feat/evaluate`. Members 1–3 have not logged since 30 Nov. The blind set is not yet written or frozen (deadline: end of 2 Dec).
+Next reproducible step: Member 4 writes `data/blind/`, runs `python -m kitproof.evaluate fingerprint data/blind/manifest.json` and records the fingerprint here.
 
 ### 2026-12-02 · Scoring tool, delivery-note baseline and practice scenes (feat/evaluate)
 Changed (on branch `feat/evaluate`, commit `76ed336`, PR into `main` pending): added `kitproof/evaluate.py` (scorecard plus a freeze fingerprint), `kitproof/baselines.py` (Baseline 2, "trust the delivery note"), 12 practice scenes in `data/dev/` (3 each: clean, duplicate, ambiguous, competing), `tests/test_evaluate.py` and README commands. Scenes may now carry an optional `"slip": {"count": N}` field; KitProof ignores it, as it should.

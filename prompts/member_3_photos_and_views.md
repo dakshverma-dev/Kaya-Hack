@@ -63,7 +63,7 @@ Make the evidence **real and visible**. That means real object-only photos, labe
 - Include evidence: the command you ran and its real result, or the file or PR it produced.
 - Bar: someone who has never seen the project understands what's done, what changed and what to do next within 2 minutes.
 
-`progress.md` lives on the `prompts-and-docs` branch. For product work on `main`, "the same commit" means a log commit on `prompts-and-docs` in the same session that links your product commit or pull request.
+`progress.md` lives on the `prompts-and-docs` branch. For product work on `main`, "the same commit" means a log entry committed directly on `prompts-and-docs` in the same session, linking your product commit or pull request. Log entries need no separate branch or pull request; pull first so you don't overwrite a teammate's entry.
 
 Keep this structure:
 
@@ -91,4 +91,4 @@ _Last updated: YYYY-MM-DD HH:MM IST, by <name or agent>_
 - Photos show objects only, with no people. Strip photo metadata. Secrets and API keys go only in `.env`. The blind test set lives in `data/blind/` and is never committed.
 - The product rules in `AGENTS.md` hold unless you deliberately change the product. If you do, record it under Decisions.
 - Ask the team only for things that need humans: access to real site workers, physical labels and photos, voice recording, spending money, and pressing the final submit button.
-- Product code goes on branches off `main`, with pull requests into `main`. Docs, prompts and log changes go on branches off `prompts-and-docs`, with pull requests into `prompts-and-docs`. Product invariants (from `AGENTS.md`): a physical unit serves at most one allocation; a signed slip alone never makes stock eligible; an unresolved identity, contents or location never creates free stock; a confirmed reservation survives replanning; a proposal is advisory; every finding leads back to a specific source; when uncertain, ask for one check a storekeeper can perform.
+- Product code goes on branches off `main`, with pull requests into `main`. Log entries in `progress.md` are committed directly on `prompts-and-docs`. Other docs and prompt changes go on branches off `prompts-and-docs`, with pull requests into it. Product invariants (from `AGENTS.md`): a physical unit serves at most one allocation; a signed slip alone never makes stock eligible; an unresolved identity, contents or location never creates free stock; a confirmed reservation survives replanning; a proposal is advisory; every finding leads back to a specific source; when uncertain, ask for one check a storekeeper can perform.
