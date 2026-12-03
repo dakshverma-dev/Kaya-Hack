@@ -1,6 +1,6 @@
 # Member 2 · Core engine, MCP server and install
 
-**Team member 2 of 4 · Name: _(fill in)_**
+**Team member 2 of 4 · Name: Daksh**
 
 You are a full member of the KitProof team for the **Kaya AI Grand Challenge, Track 02 · Contextual Intelligence**. Our goal is to **win**. This prompt is your whole brief. Paste it into a fresh AI session or read it yourself; it assumes no memory of earlier conversations.
 
@@ -39,6 +39,10 @@ Make the product **run for anyone**: from an external MCP client, from a clean c
 - On `main`: `README.md`, `kitproof/` (`models.py`, `eligibility.py`, `allocation.py`, `tools.py`, `mcp_server.py`) and `tests/`. Run `python -m unittest discover -s tests -v`; expect 14 OK.
 - [docs/ENGINEERING.md](https://github.com/dakshverma-dev/Kaya-Hack/blob/prompts-and-docs/docs/ENGINEERING.md): the interface contract and stock rules. [docs/EVALUATION.md](https://github.com/dakshverma-dev/Kaya-Hack/blob/prompts-and-docs/docs/EVALUATION.md): the 8 required cases.
 - [docs/BUILD_PLAN.md](https://github.com/dakshverma-dev/Kaya-Hack/blob/prompts-and-docs/docs/BUILD_PLAN.md) for gates G1–G6, and [progress.md](https://github.com/dakshverma-dev/Kaya-Hack/blob/prompts-and-docs/progress.md).
+
+## Handoff · 2 December 2026
+
+Implementation: [PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2), commits `d08da02` and `3dd3e94`. Tasks 1, 3, 4 and 5 are implemented and verified on synthetic recorded observations. Task 2's exact JSON/upload contract is published in the product README; Member 3 acknowledgement and real-photo integration remain. Task 7 was brought forward: clean source copy plus fresh Windows/Python 3.13 environment passes 43 tests and the external MCP check. Task 6 remains the scheduled 4 Dec team freeze; model/OCR for this component are both **none**. See the dated team log for evidence and limits.
 
 ## Your tasks
 

@@ -13,7 +13,7 @@ Use a small Python service, the MCP SDK, typed models and SQLite as the starting
 | Stock event | observed/located, transferred, reserved, issued, quarantined or released; unit, package if applicable, evidence |
 | Snapshot | project, revision IDs, latest included event, policy, time and decision inputs |
 
-**MCP interface v0 (planned).** Every response has schema version, snapshot where applicable, findings, source references, evidence score per finding and review requests. Scope all IDs by project.
+**MCP interface v0 (target contract).** Every response has schema version, snapshot where applicable, findings, source references, evidence score per finding and review requests. Scope all IDs by project.
 
 | Tool | Input | Output |
 | --- | --- | --- |
@@ -39,3 +39,18 @@ The score illustrates shape. Publish the score definition and observed performan
 - Resolve every source reference to the underlying row, page or crop. Store input revisions with the result. If reservation writes are implemented later, validate snapshot version atomically before committing, then recompute on conflict.
 
 **Runnable targets once implemented:** one-command project setup, documented external MCP invocation, live phone upload, labelled cached replay and a blind-scoring command. The fixture checker available today is described in [the sample project](https://github.com/dakshverma-dev/Kaya-Hack/blob/main/fixtures/README.md) on `main`.
+
+## Implemented interface · Member 2, 2 December 2026
+
+[Product PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2) implements the stored-project core and MCP transport with `mcp==2.3.0`, `mcp.server.MCPServer` and typed structured outputs. The following specifies the actual interface; the photo extractor and views remain Member 3's work.
+
+- `observe_delivery(project, snapshot, observation)`: `snapshot` is the base snapshot ID; the reading has `event_id`, nullable `unit_id`, `station`, `image_hash`, integer `time`, `evidence_quality` (`legible`, `unreadable`, `ambiguous`) and `source`. A local upload adapter archives the crop with `Store.register_observation(project, reading, crop_path)` and assigns the source. This is an explicit photo-reading handoff, not an MCP tool that performs OCR. Caller-supplied acceptance is rejected; the tool derives item, acceptance and tally references from the snapshot's current tally. It returns a new immutable snapshot ID, findings and review requests.
+- `assess_staging(project, snapshot, requested_packages=None)`: returns the simultaneous proposal, evidence-backed physical picks (unit/item/quantity/station), per-hall status/gaps, single-hall alternatives, consequential ties, next check, snapshot ID, effective project tick and BOM revisions. Optional package IDs are hall IDs in this scope; reservations to other halls still constrain the pool. Tied best plans require human choice and do not produce an arbitrary promise. Assessment never writes a reservation.
+- `explain_change(project, old_snapshot, new_snapshot)`: accepts project-scoped snapshot IDs, returns old/new decisions, eligibility gains/losses, changed findings, policy/reservation/location changes and cited sources. Old snapshots remain reproducible.
+- `resolve_source(project, reference)`: resolves a hashed CSV record or archived asset. Rows include the filename, original file hash, logical record number and parsed fields. A row with a crop includes `asset_ref`; resolving it returns filename/hash/base64 bytes. References never cross projects. Missing records return structured `error.code` plus a repair check.
+
+The original three plain JSON functions remain available to the evaluation harness. In MCP calls, `snapshot` may be the original JSON object, and `old_snapshot`/`new_snapshot` may both be JSON objects. This is caller-prepared replay and does not claim stored source verification. All findings retain a textual `confidence_basis`; no probability is claimed.
+
+CSV input is one complete active revision of `bom.csv`, `slip.csv`, `tally.csv`, `schedule.csv`, `reservations.csv`, `observations.csv` and `events.csv`. The product README defines the exact headers. Every hall's complete BOM includes its rail line; nested requirements map hall → item → count, while original integer requirements mean item C. Units are indivisible one-item kits. Tally quantities other than one need review. Equal schedule ranks form priority groups. Reimports reject dropped reservation owners or stock-event history; changed readings under an existing event ID fail atomically. A source pointer may change with a file revision while the physical reading stays fixed.
+
+Snapshot IDs hash canonical project inputs, source revisions and policy. Event identity is project-scoped; duplicate replay does not add stock. Only trusted import/fixture code assembles complete revisions; public observation calls append sourced readings, never commitments. `python -m kitproof.seed` sets up the labelled synthetic replay; `python -m kitproof.mcp_smoke` verifies a real external stdio client. Exact installation and client configuration live in the product README. This is not a claim of real photographs, live inference or a completed full-team release freeze.
