@@ -1,5 +1,5 @@
 # Progress
-_Last updated: 2026-12-02 20:59 IST, by Daksh (Member 2)_
+_Last updated: 2026-12-03 17:49 IST, by Claude (teammate agent, helping Member 4)_
 
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
@@ -99,6 +99,16 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-03 · Blind set frozen (Member 4); scoring tool reads its format
+Changed: Member 4 prepared the blind set in `data/blind/` (git-ignored, never committed). It has three files: `manifest.json` (24 cases, 6 each of clean, duplicate, ambiguous and competing, `frozen_on: 2026-12-03`), `manifest.sha256` and `SHOT_LIST.md` (a private photo plan). Each case carries a typed `snapshot`, raw `inputs` (slip, tally, photos) and an `expected` answer. Branch `feat/evaluate` (local commits `b6c13bf` and `0e29377`, not yet pushed) merges `main` (Member 2's work) and teaches `kitproof/evaluate.py` this "cases" format. Systems receive only the snapshot, never the answer. An acceptable alternative promise counts as correct, and `must_not_be_ready` defines false-ready halls. A new `check` command validates format without running anything.
+Freeze evidence:
+- `python -m kitproof.evaluate fingerprint data/blind/manifest.json` → `3e77e6402ee07b091fd04fa6be70bf4ff4b67531018176bbff6f2fe062f32f44` (team fingerprint, ignores line endings)
+- `sha256(manifest.json)` → `800f5d7d2b55ddaee4454283f1d70d224ff2321582a2fb67ec3294004fe43283` (matches Member 4's `manifest.sha256`)
+- `sha256(SHOT_LIST.md)` → `4b0d83d2ec49934aea84ef76370fc26f6b92ef614e198f85efd77de1f3af9b16`
+Checked: `python -m kitproof.evaluate check data/blind/manifest.json` → `OK: 24 scenes, by kind {clean 6, duplicate 6, ambiguous 6, competing 6}. No system was run.` **Neither KitProof nor any baseline has been run on the blind set.** The AI teammate saw only field names, types and aggregate counts while adapting the scorer, never case contents or answers. On `feat/evaluate`: `python -m unittest discover -s tests` → `Ran 56 tests ... OK`. Practice scorecard after the merge: KitProof 12/12, false-ready 0/11, useful next check 3/3. Member 2's changes fixed the earlier `dev_08` gap.
+Open or blocked: (1) the freeze is one day after the G3 target of 2 Dec. (2) The blind set is decision level: typed snapshots, not photos. A photo-level result needs Member 3's label reading and must be reported separately. (3) Whoever photographs from `SHOT_LIST.md` sees every scene. Keep it away from Member 2, who tunes the decisions. If Member 3 shoots it, record that as a limitation of any photo-level result. (4) Baseline 1 ("just ask the AI") still needs an API budget from Member 1.
+Next reproducible step: on 4 Dec, after the team's code freeze, run once and save the result: `python -m kitproof.evaluate run data/blind/manifest.json --out data/blind/results_v1.json`. Record the scorecard here, including failures. Don't rerun after fixes; test any fix on new scenes.
 
 ### 2026-12-02 · Member 2 product merged
 At the user's request, merged [PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2) into `main` as [b38ba5e](https://github.com/dakshverma-dev/Kaya-Hack/commit/b38ba5e68ec4fd1719821af49209d6f233ec1c98). GitHub reported the PR mergeable; Windows/Ubuntu CI was successful on the exact head `3dd3e94`. Synced the local `main` checkout and reran `python -m unittest discover -s tests` → **43 tests pass**. Product code remains separate from the team docs: [PR #3](https://github.com/dakshverma-dev/Kaya-Hack/pull/3) targets `prompts-and-docs` per AGENTS.md. Real-photo integration and the scheduled 4 Dec team freeze remain unchanged. Next step: pull `main`, run the seed/MCP commands from README, then connect Member 3's photo reading.
