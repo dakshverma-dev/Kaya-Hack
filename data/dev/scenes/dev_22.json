@@ -1,0 +1,31 @@
+{
+  "requirements": {
+    "A": 1,
+    "B": 1
+  },
+  "priority": [],
+  "observations": [
+    {
+      "event_id": "obs-J110-R1-1",
+      "station": "R1",
+      "image_hash": "sha-J110-R1-1",
+      "time": 1,
+      "unit_id": "J110",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R1#label/J110/t1"
+    }
+  ],
+  "events": [],
+  "reservations": [],
+  "slip": {
+    "count": 1,
+    "source": "slip:delivery#signed"
+  },
+  "priority_groups": [
+    [
+      "A",
+      "B"
+    ]
+  ]
+}
