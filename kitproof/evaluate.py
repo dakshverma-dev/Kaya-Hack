@@ -17,16 +17,36 @@ Implements the measures in docs/EVALUATION.md (prompts-and-docs branch):
 Usage:
   python -m kitproof.evaluate run <manifest.json> [--systems kitproof,slip_count] [--out results.json]
   python -m kitproof.evaluate fingerprint <manifest.json>
+  python -m kitproof.evaluate check <manifest.json>     (format check only; runs no system)
 
-Manifest format (paths are relative to the manifest file):
+Two manifest formats are accepted.
+
+1. "scenes" (practice set; paths are relative to the manifest file):
 
   {"name": "...", "level": "decision", "scenes": [
      {"id": "dev_01", "kind": "clean", "input": "scenes/dev_01.json",
       "expected": {"promised_halls": ["A"], "needs_human_review": false,
                    "acceptable_checks": [], "resolvable": true}}]}
 
-`resolvable` defaults to `not needs_human_review`. The blind set lives in
-data/blind/ and is never committed.
+   `resolvable` defaults to `not needs_human_review`.
+
+2. "cases" (blind set; everything in one file):
+
+  {"case_count": 24, "cases": [
+     {"case_id": "...", "category": "clean", "title": "...",
+      "snapshot": {<the scene, same fields as a practice scene file>},
+      "inputs": {"packing_slip": {"lists_units": [...]}, ...},
+      "expected": {"promised_halls": [...], "acceptable_alternative_promises": [[...]],
+                   "human_review_required": false, "acceptable_next_checks": [...],
+                   "must_not_be_ready": [...], ...}}]}
+
+   Systems receive only the snapshot, plus the slip count taken from
+   inputs.packing_slip.lists_units for the delivery-note baseline. They never
+   see `expected`. An alternative promise counts as a correct decision. When
+   `must_not_be_ready` is present it defines the false-ready halls and their
+   denominator; otherwise every hall outside the expected answer does.
+
+The blind set lives in data/blind/ and is never committed.
 """
 
 from __future__ import annotations
@@ -46,9 +66,33 @@ from .baselines import SYSTEMS
 
 # --- Loading and fingerprinting --------------------------------------------------------------
 
+def _case_to_scene(case):
+    """Turn one "cases"-format entry into (scoring entry, system payload)."""
+    exp = case.get("expected", {})
+    entry = {
+        "id": case["case_id"],
+        "kind": case.get("category", ""),
+        "expected": {
+            "promised_halls": exp.get("promised_halls", []),
+            "alternatives": exp.get("acceptable_alternative_promises", []),
+            "needs_human_review": exp.get("human_review_required", False),
+            "acceptable_checks": exp.get("acceptable_next_checks", []),
+        },
+    }
+    if "must_not_be_ready" in exp:
+        entry["expected"]["must_not_be_ready"] = exp["must_not_be_ready"]
+    payload = dict(case["snapshot"])
+    slip = (case.get("inputs") or {}).get("packing_slip")
+    if "slip" not in payload and isinstance(slip, dict) and "lists_units" in slip:
+        payload["slip"] = {"count": len(slip["lists_units"]), "source": slip.get("source", "")}
+    return entry, payload
+
+
 def load_manifest(path):
     path = pathlib.Path(path)
     manifest = json.loads(path.read_text(encoding="utf-8"))
+    if "cases" in manifest:
+        return manifest, [_case_to_scene(c) for c in manifest["cases"]]
     base = path.parent
     scenes = []
     for entry in manifest["scenes"]:
@@ -56,6 +100,10 @@ def load_manifest(path):
         payload = json.loads(scene_path.read_text(encoding="utf-8"))
         scenes.append((entry, payload))
     return manifest, scenes
+
+
+def set_name(manifest) -> str:
+    return manifest.get("name") or manifest.get("manifest") or ""
 
 
 def fingerprint(path) -> str:
@@ -73,7 +121,8 @@ def fingerprint(path) -> str:
 
     digest = hashlib.sha256()
     digest.update(b"manifest\0" + _bytes(path))
-    for rel in sorted(entry["input"] for entry in manifest["scenes"]):
+    # A "cases" manifest embeds every scene, so the manifest alone is the whole set.
+    for rel in sorted(entry["input"] for entry in manifest.get("scenes", [])):
         digest.update(b"\0scene\0" + rel.encode("utf-8") + b"\0")
         digest.update(_bytes(path.parent / rel))
     return digest.hexdigest()
@@ -108,6 +157,7 @@ def _unsupported_units(result):
 def score_scene(entry, result) -> dict:
     expected = entry["expected"]
     exp_halls = set(expected.get("promised_halls", []))
+    accepted = [exp_halls] + [set(alt) for alt in expected.get("alternatives", [])]
     needs_review = bool(expected.get("needs_human_review", False))
     resolvable = bool(expected.get("resolvable", not needs_review))
     acceptable = expected.get("acceptable_checks", [])
@@ -115,7 +165,14 @@ def score_scene(entry, result) -> dict:
 
     got = set(result.get("proposal", {}).get("promised_halls", []))
     flagged = _flagged_review(result)
-    halls_match = got == exp_halls
+    halls_match = got in accepted
+
+    if "must_not_be_ready" in expected:
+        not_ready = set(expected["must_not_be_ready"])
+        false_ready = got & not_ready
+    else:
+        not_ready = all_halls - exp_halls
+        false_ready = set() if halls_match else got - exp_halls
 
     return {
         "id": entry["id"],
@@ -123,8 +180,8 @@ def score_scene(entry, result) -> dict:
         "expected": sorted(exp_halls),
         "got": sorted(got),
         "exact": halls_match and (flagged or not needs_review),
-        "false_ready": sorted(got - exp_halls),
-        "truly_not_ready": sorted(all_halls - exp_halls),
+        "false_ready": sorted(false_ready),
+        "truly_not_ready": sorted(not_ready),
         "needs_review": needs_review,
         "flagged_review": flagged,
         "resolvable": resolvable,
@@ -197,7 +254,7 @@ def evaluate(manifest_path, systems=("kitproof", "slip_count")) -> dict:
     manifest, scenes = load_manifest(manifest_path)
     return {
         "manifest": str(manifest_path),
-        "set_name": manifest.get("name", ""),
+        "set_name": set_name(manifest),
         "level": manifest.get("level", "decision"),
         "fingerprint": fingerprint(manifest_path),
         "commit": _commit(),
@@ -206,6 +263,52 @@ def evaluate(manifest_path, systems=("kitproof", "slip_count")) -> dict:
         "cache_state": "none (local computation, no model calls)",
         "systems": [run_system(name, scenes) for name in systems],
     }
+
+
+# --- Format check (runs no system) ------------------------------------------------------------
+
+KINDS = ("clean", "duplicate", "ambiguous", "competing")
+
+
+def check_manifest(path) -> list:
+    """Return a list of format problems. Never runs KitProof or a baseline."""
+    from .tools import parse_inputs  # parsing only: builds typed records, makes no decision
+
+    problems = []
+    try:
+        manifest, scenes = load_manifest(path)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return [f"cannot load the manifest: {exc!r}"]
+    ids = [entry["id"] for entry, _ in scenes]
+    for dup in sorted({i for i in ids if ids.count(i) > 1}):
+        problems.append(f"id {dup!r} is used more than once")
+    declared = manifest.get("case_count")
+    if declared is not None and declared != len(scenes):
+        problems.append(f"case_count says {declared} but there are {len(scenes)} cases")
+    for entry, payload in scenes:
+        where = entry["id"]
+        if entry.get("kind") not in KINDS:
+            problems.append(f"{where}: kind {entry.get('kind')!r} is not one of {KINDS}")
+        try:
+            _, _, _, req, _ = parse_inputs(payload)
+        except Exception as exc:  # report every malformed scene, not just the first
+            problems.append(f"{where}: scene cannot be parsed: {exc!r}")
+            continue
+        halls = set(req.per_hall)
+        exp = entry["expected"]
+        for name in ("promised_halls", "must_not_be_ready"):
+            value = exp.get(name, [])
+            if not isinstance(value, list) or not set(value) <= halls:
+                problems.append(f"{where}: expected {name} must list halls from the requirements")
+        for alt in exp.get("alternatives", []):
+            if not isinstance(alt, list) or not set(alt) <= halls:
+                problems.append(f"{where}: each alternative promise must list halls from the requirements")
+        if not isinstance(exp.get("needs_human_review"), bool):
+            problems.append(f"{where}: human review flag must be true or false")
+        checks = exp.get("acceptable_checks", [])
+        if not isinstance(checks, list) or not all(isinstance(c, str) for c in checks):
+            problems.append(f"{where}: acceptable checks must be a list of box IDs or stations")
+    return problems
 
 
 # --- Printing --------------------------------------------------------------------------------
@@ -267,10 +370,25 @@ def main(argv=None) -> int:
     run.add_argument("--out", help="also write the full report as JSON")
     fp = sub.add_parser("fingerprint", help="print the freeze fingerprint of a manifest")
     fp.add_argument("manifest")
+    ck = sub.add_parser("check", help="check a manifest's format without running any system")
+    ck.add_argument("manifest")
     args = parser.parse_args(argv)
 
     if args.cmd == "fingerprint":
         print(fingerprint(args.manifest))
+        return 0
+
+    if args.cmd == "check":
+        problems = check_manifest(args.manifest)
+        if problems:
+            print(f"{len(problems)} problem(s):")
+            for p in problems:
+                print("  -", p)
+            return 1
+        manifest, scenes = load_manifest(args.manifest)
+        kinds = {k: sum(1 for e, _ in scenes if e.get("kind") == k) for k in KINDS}
+        print(f"OK: {len(scenes)} scenes, by kind {kinds}. No system was run.")
+        print(f"Fingerprint: {fingerprint(args.manifest)}")
         return 0
 
     systems = [s.strip() for s in args.systems.split(",") if s.strip()]
