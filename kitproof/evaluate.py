@@ -179,13 +179,14 @@ def score_scene(entry, result) -> dict:
         "kind": entry.get("kind", ""),
         "expected": sorted(exp_halls),
         "got": sorted(got),
-        "exact": halls_match and (flagged or not needs_review),
+        "exact": halls_match and (flagged or not needs_review) and not result.get("system_error"),
         "false_ready": sorted(false_ready),
         "truly_not_ready": sorted(not_ready),
         "needs_review": needs_review,
         "flagged_review": flagged,
         "resolvable": resolvable,
-        "decisive_correct": resolvable and halls_match and not flagged,
+        "decisive_correct": resolvable and halls_match and not flagged and not result.get("system_error"),
+        "system_error": result.get("system_error"),
         "check_scored": bool(acceptable),
         "check_ok": _check_ok(result, acceptable) if acceptable else None,
         "unsupported_units": _unsupported_units(result) if got else [],
@@ -206,7 +207,12 @@ def run_system(name, scenes):
         passes.append((timings, results))
     (cold_ms, results), (warm_ms, _) = passes
     rows = [score_scene(entry, res) for (entry, _), res in zip(scenes, results)]
-    return summarise(name, rows, cold_ms, warm_ms)
+    report = summarise(name, rows, cold_ms, warm_ms)
+    report["run_metadata"] = [dict(r["model_run"], measurement_pass=i + 1)
+                              for i, (_, outputs) in enumerate(passes)
+                              for r in outputs if r.get("model_run")]
+    report["timing_definition"] = "First and second sequential passes; model load time is recorded separately when available"
+    return report
 
 
 def _ratio(num, den):
@@ -230,6 +236,7 @@ def summarise(name, rows, cold_ms, warm_ms) -> dict:
         "sent_to_review": _ratio(sum(r["flagged_review"] for r in review), len(review)),
         "next_check_ok": _ratio(sum(bool(r["check_ok"]) for r in checks), len(checks)),
         "unsupported_units": sum(len(r["unsupported_units"]) for r in rows),
+        "system_failures": sum(bool(r.get("system_error")) for r in rows),
         "latency_ms": {
             "cold_mean": round(sum(cold_ms) / n, 3) if n else 0.0,
             "warm_mean": round(sum(warm_ms) / n, 3) if n else 0.0,

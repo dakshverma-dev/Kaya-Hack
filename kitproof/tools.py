@@ -118,7 +118,16 @@ def parse_inputs(payload: dict):
 
 # --- Finding shaping -------------------------------------------------------------------------
 
-def _finding(status) -> dict:
+def _finding(status, observations) -> dict:
+    sightings = [o for o in observations if o.unit_id == status.unit_id and o.evidence_quality == "legible"]
+    checks = {
+        "identity": bool(sightings),
+        "accepted_contents": bool(sightings) and any(o.contents_accepted for o in sightings)
+                             and len({o.item_id for o in sightings}) == 1,
+        "current_location": bool(sightings) and bool(status.location)
+                            and status.reason != DISPUTED_LOCATION,
+    }
+    score = round(100 * sum(checks.values()) / 3, 1)
     return {
         "unit_id": status.unit_id,
         "status": _STATUS_LABEL.get(status.reason, status.reason),
@@ -126,7 +135,20 @@ def _finding(status) -> dict:
         "evidence": list(status.evidence),
         "confidence_basis": _basis(status),
         "requested_check": status.requested_check,
+        "confidence_score": score,
+        "evidence_checks": checks,
     }
+
+
+def _confidence(findings, observations):
+    scores = [f["confidence_score"] for f in findings]
+    scores += [0 for o in observations if o.unit_id is None]
+    return {"score": round(sum(scores) / len(scores), 1) if scores else 0.0,
+            "scale": "0-100", "kind": "evidence_completeness",
+            "definition": "Equal-weight identity, accepted contents and current location checks; mean across units and unknown labels",
+            "calibrated_probability": False,
+            "scope": "Input evidence coverage, not likelihood that the decision is correct",
+            "availability": "Holds, issues, reservations and the complete BOM still gate every proposal"}
 
 
 def _basis(status) -> str:
@@ -153,10 +175,11 @@ def observe_delivery(payload: dict) -> dict:
     """
     observations, events, _, _, _ = parse_inputs(payload)
     elig = _resolve(payload, observations, events)
-    findings = [_finding(s) for s in elig.units.values()]
+    findings = [_finding(s, observations) for s in elig.units.values()]
     findings.sort(key=lambda f: (f["status"] != "located", f["unit_id"]))
     return {
         "schema_version": SCHEMA_VERSION,
+        "confidence": _confidence(findings, observations),
         "findings": findings,
         "eligible_units": sorted(elig.eligible_unit_ids),
         "review_requests": list(elig.requested_checks),
@@ -217,11 +240,12 @@ def assess_staging(payload: dict) -> dict:
             "gap": alloc.gaps.get(hall, 0),
         }
 
-    findings = [_finding(s) for s in elig.units.values()]
+    findings = [_finding(s, observations) for s in elig.units.values()]
     findings.sort(key=lambda f: (f["status"] != "located", f["unit_id"]))
 
     return {
         "schema_version": SCHEMA_VERSION,
+        "confidence": _confidence(findings, observations),
         "proposal": {
             "promised_halls": list(alloc.chosen_halls),
             "assignments": {h: list(u) for h, u in alloc.assignments.items()},
@@ -278,6 +302,7 @@ def explain_change(old_payload: dict, new_payload: dict) -> dict:
 
     return {
         "schema_version": SCHEMA_VERSION,
+        "confidence": after["confidence"],
         "eligibility_gained": gained,
         "eligibility_lost": lost,
         "before_proposal": before_halls,

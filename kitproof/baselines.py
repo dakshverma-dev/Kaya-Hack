@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from .allocation import allocate
 from .tools import assess_staging, parse_inputs
+from .model_baseline import single_prompt
 
 
 def slip_count(payload: dict) -> dict:
@@ -44,4 +45,5 @@ def slip_count(payload: dict) -> dict:
 SYSTEMS = {
     "kitproof": assess_staging,
     "slip_count": slip_count,
+    "single_prompt": single_prompt,
 }
