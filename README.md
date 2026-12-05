@@ -4,6 +4,14 @@
 
 Kaya AI Grand Challenge · Track 02, Contextual Intelligence. KitProof combines accepted tallies, object sightings, complete material lists, shift priorities and existing reservations into an **advisory** staging proposal. It never writes reservations or dispatches crews.
 
+## The workflow
+
+1. **Add project records.** In the app, choose **New project**, download the blank CSV templates and import the seven files together. Review each crew's material list, the accepted tally, delivery note, shift priority and reservations under **Project records**. Imported records retain their source rows and hashes.
+2. **Check the cartons.** Choose **Add carton photo**, photograph one label and its rack card, then check the reading before saving. A repeated J17 sighting updates the same physical unit. An unreadable label stays unresolved. Capture order means when the photo was taken relative to the other project sightings; older photos must keep their earlier order.
+3. **Review the pick list.** **Shift plan** shows which crew has a complete kit, verified quantities against requirements and the useful next check. Open **View proof** on a pick or search **Carton evidence**, then **Print pick list** to take the exact saved plan to the floor. **Version history** opens earlier plans.
+
+For a quick demonstration, choose **Try the sample workflow**. It starts without carton sightings and supplies clearly labelled synthetic J17/J18/unreadable cards. The cards run through actual local OCR, with a preview before saving. J17 counts once even when seen at the gate and rack; J18 can change B to A; B's existing reservation remains protected. The **How it works** guide explains the same flow in the app. This is a synthetic software demonstration, not field validation.
+
 ## Install and run
 
 Use **Python 3.10+**; the verified cold-install environment is Windows with Python 3.13. No API key is needed. From a checkout, run these PowerShell commands:
@@ -296,3 +304,5 @@ to a friend. Final media links and submission confirmation remain separate
 from the verified software checkpoint.
 
 Specifications and the shared log live on [`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs). Read [AGENTS.md](AGENTS.md) before contributing.
+
+The interface uses a locally bundled Source Sans 3 font under its [SIL Open Font License](kitproof/web_assets/fonts/OFL.md).

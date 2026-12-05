@@ -49,25 +49,309 @@ function sourceButton(ref, label) {
   b.addEventListener("click", () => openSource(ref));
   return b;
 }
+let currentView = "plan";
+let walkthrough = false;
+const sampleLabels = {
+  b_only: "J17 verified · B ready",
+  j18: "J18 verified · A ready",
+  reserved_b: "B reservation protected",
+  photo_start: "Start · no carton sightings",
+};
+const itemLabel = (item) =>
+  state.demo
+    ? { C: "Item C kit", RA: "A rail", RB: "B rail" }[item] || item
+    : item;
 function evidenceLabel(ref, i) {
-  return ref.startsWith("observation:")
-    ? "Photo reading"
-    : ref.startsWith("asset:")
-      ? "Photo crop"
-      : `Record ${i + 1}`;
+  return (
+    state.source_labels?.[ref] ||
+    (ref.startsWith("observation:")
+      ? "Photo reading"
+      : ref.startsWith("asset:")
+        ? "Photo crop"
+        : `Source ${i + 1}`)
+  );
+}
+function setView(view, focus = false) {
+  currentView = ["plan", "evidence", "records"].includes(view) ? view : "plan";
+  for (const id of ["plan", "evidence", "records"])
+    $("view-" + id).classList.toggle("hidden", id !== currentView);
+  document.querySelectorAll("[data-view]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.view === currentView);
+    if (b.dataset.view === currentView) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  const copy = {
+    plan: [
+      "Plan the next shift",
+      "Know which crew has every material it needs. See the proof behind each pick.",
+    ],
+    evidence: [
+      "Follow the evidence",
+      "One physical carton, every sighting, and the records that support it.",
+    ],
+    records: [
+      "Your project records",
+      "A complete material list is the starting point for a complete pick list.",
+    ],
+  };
+  $("page-title").textContent = copy[currentView][0];
+  $("page-description").textContent = copy[currentView][1];
+  if (state?.snapshot)
+    history.replaceState(
+      null,
+      "",
+      `/?${new URLSearchParams({ project: state.project, snapshot: state.snapshot, view: currentView })}`,
+    );
+  if (focus) {
+    $("page-title").tabIndex = -1;
+    $("page-title").focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+}
+function availableFor(id, item) {
+  const records = state.records || {};
+  const items = new Map(
+    (records.observations || [])
+      .filter((o) => o.unit_id)
+      .map((o) => [o.unit_id, o.item_id]),
+  );
+  (records.tally || []).forEach((r) => items.set(r.unit_id, r.item_id));
+  const owners = new Map(
+    (records.reservations || []).map((r) => [r.unit_id, r.hall]),
+  );
+  (records.events || [])
+    .filter((e) => e.type === "reserved" && e.hall)
+    .forEach((e) => owners.set(e.unit_id, e.hall));
+  return state.assessment.eligible_units.filter(
+    (u) => items.get(u) === item && (!owners.has(u) || owners.get(u) === id),
+  ).length;
+}
+function renderCrews(a) {
+  $("halls").replaceChildren(
+    ...Object.entries(a.halls).map(([id, h]) => {
+      const card = node("article", `hall ${h.status}`),
+        head = node("div", "hall-head"),
+        title = node("div", "hall-title"),
+        body = node("div", "hall-body");
+      title.append(
+        node("h3", "", `Crew ${id}`),
+        node(
+          "span",
+          `pill ${h.status}`,
+          h.status === "ready"
+            ? "Ready to pick"
+            : h.status === "review"
+              ? "Choose priority"
+              : "Needs a check",
+        ),
+      );
+      head.append(node("div", "hall-symbol", id), title);
+      const req =
+        typeof h.required === "object" ? h.required : { C: h.required };
+      const list = node("div", "requirements");
+      let missing = 0;
+      for (const [item, quantity] of Object.entries(req)) {
+        const available = availableFor(id, item),
+          n = Math.min(available, quantity),
+          row = node("div", "requirement"),
+          done = n === quantity;
+        missing += Math.max(0, quantity - available);
+        row.append(
+          node(
+            "span",
+            `requirement-label ${done ? "complete" : ""}`,
+            itemLabel(item),
+          ),
+          node(
+            "span",
+            `fraction ${done ? "complete" : ""}`,
+            `${n} / ${quantity} verified`,
+          ),
+        );
+        list.append(row);
+      }
+      body.append(list);
+      if (h.picks.length) {
+        body.append(node("p", "pick-label", "Pick these physical units"));
+        h.picks.forEach((p) => {
+          const row = node("div", "pick");
+          row.append(
+            node("span", "unit", p.unit_id),
+            node("span", "", itemLabel(p.item_id)),
+            node("span", "rack", p.station),
+          );
+          if (p.evidence.length)
+            row.append(
+              sourceButton(
+                p.evidence.find((r) => r.startsWith("observation:")) ||
+                  p.evidence[0],
+                "View proof ↗",
+              ),
+            );
+          body.append(row);
+        });
+      } else
+        body.append(
+          node(
+            "p",
+            "hall-gap",
+            a.tied_plans.length
+              ? "Materials can support more than one plan. Confirm the crew priority."
+              : missing
+                ? `${missing} more material unit${missing === 1 ? " is" : "s are"} needed to complete this crew’s kit.`
+                : "Complete on its own. Shared cartons are allocated to another crew in this plan.",
+          ),
+        );
+      const owned = (state.records.reservations || []).filter(
+        (r) => r.hall === id,
+      );
+      if (owned.length)
+        body.append(
+          node(
+            "p",
+            "footnote",
+            `Reserved for this crew: ${owned.map((r) => r.unit_id).join(", ")}. Protected when replanning.`,
+          ),
+        );
+      card.append(head, body);
+      return card;
+    }),
+  );
+}
+function renderRecords(a) {
+  const groups = $("record-groups");
+  groups.replaceChildren();
+  if (!a) {
+    groups.append(
+      node(
+        "p",
+        "empty-state",
+        "Import your records to define the crews, required materials and available stock.",
+      ),
+    );
+    return;
+  }
+  const material = node("section", "record-group");
+  material.append(node("h3", "", "Complete material lists"));
+  const grid = node("div", "record-grid");
+  Object.entries(a.halls).forEach(([id, h]) => {
+    const box = node("article", "record-box");
+    box.append(node("h3", "", `Crew ${id}`));
+    const req = typeof h.required === "object" ? h.required : { C: h.required };
+    for (const [item, q] of Object.entries(req))
+      box.append(node("p", "", `${q} × ${itemLabel(item)}`));
+    grid.append(box);
+  });
+  material.append(grid);
+  groups.append(material);
+  const policies = node("section", "record-group"),
+    policyGrid = node("div", "record-grid");
+  const priority = node("article", "record-box");
+  const order = (state.records.priority || []).length
+    ? state.records.priority.map((id) => [id])
+    : state.records.priority_groups || [];
+  priority.append(
+    node("h3", "", "Shift priority"),
+    node(
+      "p",
+      "",
+      order
+        .map((group) => group.map((id) => `Crew ${id}`).join(" or "))
+        .join(" → ") || "Equal priority — a person must choose",
+    ),
+  );
+  const priorityRef = Object.keys(state.source_labels || {}).find(
+    (ref) => state.source_labels[ref] === "Shift priority",
+  );
+  if (priorityRef)
+    priority.append(sourceButton(priorityRef, "Open schedule ↗"));
+  const reservations = node("article", "record-box");
+  reservations.append(node("h3", "", "Existing reservations"));
+  const rs = state.records.reservations || [];
+  reservations.append(
+    node(
+      "p",
+      "",
+      rs.length
+        ? rs.map((r) => `${r.unit_id} stays with Crew ${r.hall}`).join(" · ")
+        : "No existing reservations in this saved plan.",
+    ),
+  );
+  policyGrid.append(priority, reservations);
+  policies.append(policyGrid);
+  groups.append(policies);
+  for (const [key, title, description] of [
+    [
+      "tally",
+      "Accepted tally",
+      "Confirms item, quantity and acceptance; it does not prove current location.",
+    ],
+    [
+      "slip",
+      "Delivery note",
+      "A record of what was claimed to arrive. It does not create verified stock.",
+    ],
+  ]) {
+    const group = node("section", "record-group");
+    group.append(node("h3", "", title), node("p", "field-note", description));
+    const wrap = node("div", "table-scroll"),
+      table = node("table"),
+      thead = node("thead"),
+      hr = node("tr");
+    [
+      "Physical unit",
+      "Project item",
+      "Quantity",
+      key === "tally" ? "Acceptance" : "Source",
+    ].forEach((t) => hr.append(node("th", "", t)));
+    thead.append(hr);
+    const tb = node("tbody");
+    (state.records[key] || []).forEach((r) => {
+      const tr = node("tr");
+      tr.append(
+        node("td", "", r.unit_id),
+        node("td", "", itemLabel(r.item_id)),
+        node("td", "", r.quantity),
+      );
+      const td = node("td");
+      if (key === "tally") td.append(node("span", "pill", human(r.state)));
+      if (r.source) td.append(sourceButton(r.source, "Open record ↗"));
+      tr.append(td);
+      tb.append(tr);
+    });
+    table.append(thead, tb);
+    wrap.append(table);
+    group.append(wrap);
+    groups.append(group);
+  }
 }
 function render() {
   $("project-select").replaceChildren(
     ...state.projects.map((p) => {
-      const o = node("option", "", p);
+      const o = node(
+        "option",
+        "",
+        p === "two-halls" && state.demo ? "Two-hall electrical fit-out" : p,
+      );
       o.value = p;
       return o;
     }),
   );
   $("project-select").value = state.project;
+  $("project-kind").textContent = state.demo
+    ? "Sample project"
+    : "Your project";
+  $("project-label").textContent = state.demo
+    ? "Sample project / Two electrical crews"
+    : "Project / " + (state.project || "Get started");
   $("snapshot-select").replaceChildren(
-    ...state.snapshots.map((s) => {
-      const o = node("option", "", `${human(s.label)} · ${s.id.slice(5, 13)}`);
+    ...state.snapshots.map((s, i) => {
+      const o = node(
+        "option",
+        "",
+        sampleLabels[s.label] ||
+          `Saved photo plan · version ${state.snapshots.length - i}`,
+      );
       o.value = s.id;
       return o;
     }),
@@ -76,150 +360,133 @@ function render() {
   $("print-link").href =
     `/print?${new URLSearchParams({ project: state.project, snapshot: state.snapshot || "" })}`;
   const a = state.assessment;
+  renderRecords(a);
+  $("welcome-strip").classList.toggle("hidden", !state.demo || walkthrough);
+  $("walkthrough").classList.toggle("hidden", !state.demo || !walkthrough);
+  $("how-try").disabled = !state.projects.includes("two-halls");
+  $("capture-open").disabled = !a;
+  $("step-photos").disabled = !a;
+  $("step-picks").disabled = !a;
   if (!a) {
-    $("decision-title").textContent = "Import project records to begin";
+    $("decision-title").textContent = "Start with your material records";
     $("decision-detail").textContent =
-      "Follow the project import command in the README, then refresh this page.";
-    $("capture-open").disabled = true;
+      "Import the crew requirements, accepted tally and shift priorities. Then add carton photos.";
+    $("halls").replaceChildren();
+    $("next-check").replaceChildren();
     return;
   }
   const halls = a.proposal.promised_halls;
   $("decision-title").textContent = halls.length
-    ? `Crew ${halls.join(" + ")} can be staged`
+    ? `Crew${halls.length > 1 ? "s" : ""} ${halls.join(" + ")} ${halls.length > 1 ? "have" : "has"} a complete kit`
     : a.tied_plans.length
-      ? "A person needs to choose the plan"
-      : "No complete kit is ready";
+      ? "The priority needs a person"
+      : "No crew has a complete kit yet";
   $("decision-detail").textContent = halls.length
-    ? "Every proposed unit has a readable identity, an accepted tally and a current location. Existing reservations stay protected."
+    ? "Every pick has a verified identity, accepted contents and a current location. Existing reservations stay protected."
     : a.tied_plans.length
-      ? "The best plans have equal priority. No crew is promised until a person resolves the tie."
-      : "Keep the crew unpromised. Check the gaps and the evidence below.";
-  $("evidence-mode").textContent = a.evidence_label;
-  $("confidence-basis").textContent = `Evidence completeness ${a.confidence.score}/100 · not a probability`;
+      ? "More than one plan has equal priority. Confirm which crew goes first before promising materials."
+      : "The delivery note alone is not enough. Check a carton below to move the plan forward.";
+  $("decision-banner").classList.toggle("no-ready", !halls.length);
+  $("decision-icon").textContent = halls.length ? "✓" : "—";
+  $("evidence-mode").textContent = a.photo_evidence_count
+    ? `${a.photo_evidence_count} photo reading(s) + project records`
+    : state.demo
+      ? "Prepared sample records"
+      : "Imported project records";
+  $("confidence-basis").textContent =
+    `Evidence completeness ${a.confidence.score}/100 · not a probability`;
   $("as-of").textContent =
-    `Project tick ${a.as_of_time} · ${Object.keys(a.revisions).length} BOM revision(s)`;
-  $("snapshot-id").textContent = `Snapshot ${state.snapshot}`;
-  $("halls").replaceChildren(
-    ...Object.entries(a.halls).map(([id, h]) => {
-      const card = node("article", `hall ${h.status}`),
-        symbol = node("div", "hall-symbol", id),
-        content = node("div"),
-        title = node("div", "hall-title");
-      title.append(
-        node("h3", "", `Crew ${id}`),
-        node(
-          "span",
-          `pill ${h.status}`,
-          h.status === "ready"
-            ? "Complete kit"
-            : h.status === "review"
-              ? "Human choice"
-              : "Not promised",
-        ),
-      );
-      content.append(title);
-      if (h.picks.length)
-        for (const p of h.picks) {
-          const row = node("div", "pick");
-          row.append(
-            node("span", "unit", p.unit_id),
-            node("span", "", `${p.quantity} × ${p.item_id}`),
-            node("span", "rack", `Rack ${p.station}`),
-          );
-          if (p.evidence.length)
-            row.append(sourceButton(p.evidence[0], "See proof"));
-          content.append(row);
-        }
-      else {
-        const gaps =
-          typeof h.gap === "object"
-            ? Object.entries(h.gap)
-                .filter(([, q]) => q > 0)
-                .map(([i, q]) => `${q} × ${i}`)
-                .join(", ")
-            : h.gap;
-        content.append(
-          node(
-            "p",
-            "hall-gap",
-            typeof h.gap === "number"
-              ? `${h.gap} required material unit(s) short in this simultaneous plan.`
-              : `Missing from this simultaneous plan: ${gaps || "unresolved priority"}.`,
-          ),
-        );
-      }
-      const req =
-        typeof h.required === "object"
-          ? Object.entries(h.required)
-              .map(([i, q]) => `${q} × ${i}`)
-              .join(" + ")
-          : h.required;
-      content.append(node("p", "footnote", `Complete material list: ${req}.`));
-      card.append(symbol, content);
-      return card;
-    }),
-  );
+    `Capture order ${a.as_of_time} · ${Object.keys(a.revisions).length} material-list revision(s)`;
+  $("snapshot-id").textContent = `Saved plan ${state.snapshot}`;
+  $("records-step-detail").textContent =
+    `${Object.keys(a.halls).length} crew material lists loaded`;
+  $("photos-step-detail").textContent =
+    `${a.photo_evidence_count || 0} photo readings in this plan`;
+  $("picks-step-detail").textContent = halls.length
+    ? `${halls.length} complete crew kit${halls.length > 1 ? "s" : ""}`
+    : "Check the missing materials";
+  $("nav-evidence-count").textContent = a.findings.length;
+  renderCrews(a);
   $("alternatives").textContent = a.tied_plans.length
-    ? `Tied plans: ${a.tied_plans.map((p) => p.join(" + ")).join(" or ")}. These are alternatives.`
-    : a.single_hall_alternatives.length
-      ? `Individually feasible: ${a.single_hall_alternatives.join(", ")}. Alternatives are not simultaneous promises.`
+    ? `Equal-priority options: ${a.tied_plans.map((p) => "Crew " + p.join(" + ")).join(" or ")}. A person must choose.`
+    : a.single_hall_alternatives.filter((h) => !halls.includes(h)).length
+      ? `Other crews may be complete on their own. Shared cartons cannot serve two crews at once.`
       : "";
-  const check = a.next_useful_check,
-    next = $("next-check");
+  const next = $("next-check"),
+    check = a.next_useful_check;
   next.replaceChildren();
   if (check) {
     next.append(
-      node("p", "check-target", check.unit_id || check.station || "Evidence"),
+      node(
+        "p",
+        "check-target",
+        check.unit_id || check.station || "Label unreadable",
+      ),
       node("p", "check-copy", check.check),
       node(
         "small",
         "",
-        check.station ? `Go to ${check.station}` : "Find the current rack",
+        check.station
+          ? `Last recorded at ${check.station}`
+          : "Confirm the current rack",
       ),
       node(
         "small",
         "",
         check.would_change_plan
-          ? "A successful check could change this proposal."
-          : check.impact_basis ||
-              "Resolve this evidence before counting the unit.",
+          ? "Resolving this could change which crew is ready."
+          : "Resolve this before counting the carton.",
       ),
     );
     if (check.source)
-      next.append(sourceButton(check.source, "Open the supporting record"));
+      next.append(sourceButton(check.source, "Why this check? ↗"));
   } else
     next.append(
       node(
         "p",
         "check-copy",
         a.tied_plans.length
-          ? "Ask the superintendent to resolve the equal-priority plans. No reservation is written here."
-          : "No unresolved stock check is currently recorded. Review the pick evidence before staging.",
+          ? "Confirm the shift priority with the superintendent."
+          : "No outstanding stock check. Review the evidence before collecting the materials.",
       ),
     );
+  $("next-photo").classList.toggle("hidden", !check);
   $("unit-count").textContent =
-    `${a.eligible_units.length} eligible physical units`;
+    `${a.eligible_units.length} verified units · ${a.findings.length} tracked`;
   $("findings").replaceChildren(
     ...a.findings.map((f) => {
       const row = node("tr");
+      row.dataset.search = [f.unit_id, f.location, f.status]
+        .join(" ")
+        .toLowerCase();
       row.append(
         node("td", "", f.unit_id),
-        node("td", "", f.location || "Unverified"),
+        node("td", "", f.location || "Not verified"),
       );
       const status = node("td");
-      status.append(node("span", `pill ${f.status}`, human(f.status)));
-      status.append(node("small", "muted", ` ${Object.values(f.evidence_checks).filter(Boolean).length}/3 evidence checks`));
-      row.append(status);
+      status.append(
+        node(
+          "span",
+          `pill ${f.status}`,
+          f.status === "located" ? "Verified" : human(f.status),
+        ),
+        node(
+          "small",
+          "muted",
+          `${Object.values(f.evidence_checks).filter(Boolean).length}/3 evidence checks`,
+        ),
+      );
       const sources = node("td"),
         links = node("div", "source-links");
       f.evidence.forEach((r, i) =>
         links.append(sourceButton(r, evidenceLabel(r, i))),
       );
       sources.append(links);
-      row.append(sources);
+      row.append(status, sources);
       return row;
     }),
   );
+  filterEvidence();
   $("reviews").replaceChildren(
     ...a.review_requests.map((r) => {
       const p = node(
@@ -227,11 +494,7 @@ function render() {
         "review-item",
         `Check ${r.unit_id || r.station || "unknown label"}: ${r.check}`,
       );
-      if (r.source)
-        p.append(
-          document.createTextNode(" "),
-          sourceButton(r.source, "Open evidence"),
-        );
+      if (r.source) p.append(sourceButton(r.source, "View evidence ↗"));
       return p;
     }),
   );
@@ -241,6 +504,18 @@ function render() {
         image = node("img");
       image.src = assetURL(c.crop_ref);
       image.alt = "Saved evidence crop";
+      image.tabIndex = 0;
+      image.setAttribute("role", "button");
+      image.setAttribute("aria-label", "Open saved evidence crop");
+      image.addEventListener("click", () =>
+        openSource(c.reading?.source || c.crop_ref),
+      );
+      image.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openSource(c.reading?.source || c.crop_ref);
+        }
+      });
       const info = node("div"),
         r = c.classification;
       info.append(
@@ -252,15 +527,10 @@ function render() {
         node(
           "small",
           "",
-          `${c.provenance.input_kind === "synthetic_test_image" ? "Synthetic test image" : "Uploaded image"} · ${c.provenance.ocr.engine}`,
-        ),
-        node(
-          "small",
-          "",
-          `${c.ocr_elapsed_ms} ms OCR · replay uses this saved reading`,
+          `${c.provenance.input_kind === "synthetic_test_image" ? "Synthetic sample image" : "Uploaded photo"} · saved reading`,
         ),
       );
-      const b = node("button", "secondary", "Replay saved reading");
+      const b = node("button", "secondary", "Reuse saved reading");
       b.type = "button";
       b.disabled = !c.reading;
       b.addEventListener("click", () => applyCapture(c.capture_id, true, b));
@@ -273,24 +543,36 @@ function render() {
       node(
         "p",
         "empty-state",
-        "No uploaded photo readings yet. Add a photo to preview its label and rack.",
+        "No photos added yet. Add a carton photo, check the reading, then save it to update the plan.",
       ),
     );
   $("ocr-note").textContent = state.ocr_available
-    ? "Local OCR runs on this computer. Images are not sent to a model service."
-    : "Tesseract is not available. The reading will stay unresolved; install it using the README instructions.";
+    ? "The label reader runs on this computer. Your images are not sent to a model service."
+    : "The local label reader is unavailable. The reading will stay unresolved until Tesseract is installed.";
 }
+function filterEvidence() {
+  const query = $("evidence-search").value.trim().toLowerCase();
+  $("findings")
+    .querySelectorAll("tr")
+    .forEach((r) =>
+      r.classList.toggle("hidden", !r.dataset.search.includes(query)),
+    );
+}
+
 async function load(project, snapshot) {
   const q = new URLSearchParams();
   if (project) q.set("project", project);
   if (snapshot) q.set("snapshot", snapshot);
   state = await api(`/api/state?${q}`);
+  $("notice").classList.add("hidden");
+  $("change-section").classList.add("hidden");
+  previousSnapshot = null;
   render();
   if (state.snapshot)
     history.replaceState(
       null,
       "",
-      `${location.pathname}?${new URLSearchParams({ project: state.project, snapshot: state.snapshot })}`,
+      `/?${new URLSearchParams({ project: state.project, snapshot: state.snapshot, view: currentView })}`,
     );
 }
 async function openSource(ref) {
@@ -406,19 +688,30 @@ async function applyCapture(id, replay, button) {
   button.disabled = true;
   try {
     const old = state.snapshot;
+    const oldHalls = [...state.assessment.proposal.promised_halls];
     const result = await api(replay ? "/api/replay" : "/api/observe", {
       project: state.project,
       snapshot: old,
       capture_id: id,
     });
-    previousSnapshot = old;
     await load(state.project, result.snapshot);
+    previousSnapshot = old;
     $("change-section").classList.remove("hidden");
-    $("change-text").textContent = result.change.reason;
+    const changed =
+      JSON.stringify(oldHalls) !==
+      JSON.stringify(state.assessment.proposal.promised_halls);
+    $("change-title").textContent = changed
+      ? "The plan has been updated"
+      : "The crew plan stays the same";
+    $("change-text").textContent =
+      result.change.reason === "no change"
+        ? "This saved reading adds no new stock. Each physical carton still counts once."
+        : result.change.reason;
     notice(
-      `${result.mode === "cached_replay" ? "Cached replay" : "New OCR observation"} saved. ${result.input_kind === "synthetic_test_image" ? "Synthetic test input. " : ""}The staging proposal has been reassessed.`,
+      `${result.mode === "cached_replay" ? "Saved reading reused (cached). The label reader did not run again." : "Photo reading saved. The crew plan is updated."} ${result.input_kind === "synthetic_test_image" ? "Synthetic sample input." : ""}`,
     );
     $("capture-dialog").close();
+    setView("plan");
   } catch (e) {
     if ($("capture-dialog").open) $("capture-error").textContent = e.message;
     else notice(e.message, true);
@@ -431,10 +724,21 @@ $("project-select").addEventListener("change", (e) =>
 );
 $("snapshot-select").addEventListener("change", (e) => {
   $("change-section").classList.add("hidden");
-  load(state.project, e.target.value).catch((e) => notice(e.message, true));
+  $("versions-dialog").close();
+  load(state.project, e.target.value)
+    .then(() => setView("plan"))
+    .catch((e) => notice(e.message, true));
 });
 $("context-form").addEventListener("submit", (e) => e.preventDefault());
 $("capture-open").addEventListener("click", () => {
+  resetPreview();
+  fileData = null;
+  originalImage = null;
+  cropBox = null;
+  $("photo-file").value = "";
+  $("crop-area").classList.add("hidden");
+  $("input-kind").value = "uploaded_image";
+  $("checked-station").value = "";
   $("capture-time").value = state.assessment.as_of_time + 1;
   $("capture-dialog").showModal();
 });
@@ -553,8 +857,8 @@ $("capture-form").addEventListener("submit", async (e) => {
       `${preview.provenance.input_kind === "synthetic_test_image" ? "Synthetic test image" : "Uploaded image"} · ${preview.provenance.ocr.engine} · ${preview.ocr_elapsed_ms} ms. ${preview.provenance.ocr.reason || ""}`;
     $("save-reading").disabled = !preview.reading;
     $("save-reading").textContent = c.unit_id
-      ? "Save observation & reassess"
-      : "Save unresolved observation";
+      ? "Save & update plan"
+      : "Save for a clearer check";
     $("reading-preview").scrollIntoView({
       behavior: "instant",
       block: "nearest",
@@ -563,15 +867,150 @@ $("capture-form").addEventListener("submit", async (e) => {
     $("capture-error").textContent = e.message;
   } finally {
     b.disabled = false;
-    b.textContent = "Read photo";
+    b.textContent = "Read label & rack";
   }
 });
 $("save-reading").addEventListener("click", () => {
   if (preview) applyCapture(preview.capture_id, false, $("save-reading"));
 });
+
+document
+  .querySelectorAll("[data-view]")
+  .forEach((b) =>
+    b.addEventListener("click", () => setView(b.dataset.view, true)),
+  );
+$("step-records").addEventListener("click", () => setView("records", true));
+$("step-photos").addEventListener("click", () => $("capture-open").click());
+$("step-picks").addEventListener("click", () =>
+  $("decision-banner").scrollIntoView({ behavior: "smooth", block: "center" }),
+);
+$("next-photo").addEventListener("click", () => $("capture-open").click());
+$("evidence-search").addEventListener("input", filterEvidence);
+for (const [open, dialog, close] of [
+  ["versions-open", "versions-dialog", "versions-close"],
+  ["how-open", "how-dialog", "how-close"],
+]) {
+  $(open).addEventListener("click", () => $(dialog).showModal());
+  $(close).addEventListener("click", () => $(dialog).close());
+}
+document.querySelectorAll(".import-open").forEach((b) =>
+  b.addEventListener("click", () => {
+    $("import-error").textContent = "";
+    $("import-dialog").showModal();
+  }),
+);
+$("import-close").addEventListener("click", () => $("import-dialog").close());
+$("records-files").addEventListener("change", () => {
+  $("import-file-list").replaceChildren(
+    ...Array.from($("records-files").files).map((f) =>
+      node("span", "", f.name),
+    ),
+  );
+});
+$("import-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const b = $("import-submit");
+  b.disabled = true;
+  b.textContent = "Checking and importing records…";
+  $("import-error").textContent = "";
+  try {
+    const files = {};
+    for (const file of $("records-files").files) {
+      if (file.size > 1024 * 1024)
+        throw new Error("Each CSV must be under 1 MB.");
+      if (Object.hasOwn(files, file.name))
+        throw new Error("Choose each CSV filename only once.");
+      files[file.name] = await file.text();
+    }
+    const result = await api("/api/import", {
+      project: $("import-project").value.trim(),
+      files,
+    });
+    await load(result.project, result.snapshot);
+    $("import-dialog").close();
+    walkthrough = false;
+    setView("records", true);
+    notice(
+      "Project records imported. Review the material lists, then add carton photos.",
+    );
+  } catch (e) {
+    $("import-error").textContent = e.message;
+  } finally {
+    b.disabled = false;
+    b.textContent = "Import & open project";
+  }
+});
+async function startWalkthrough() {
+  if ($("how-dialog").open) $("how-dialog").close();
+  try {
+    await load("two-halls");
+    const start = state.snapshots.find((s) => s.label === "photo_start");
+    if (!start)
+      throw new Error(
+        "The sample project is unavailable. Start the app in demo mode to try it.",
+      );
+    walkthrough = true;
+    await load("two-halls", start.id);
+    setView("plan", true);
+    notice(
+      "Sample started: the delivery note lists three cartons, but none has been sighted. Choose a sample photo to begin.",
+    );
+  } catch (e) {
+    notice(e.message, true);
+  }
+}
+$("walkthrough-start").addEventListener("click", startWalkthrough);
+$("how-try").addEventListener("click", startWalkthrough);
+$("walkthrough-close").addEventListener("click", () => {
+  walkthrough = false;
+  render();
+});
+for (const [name, title, description] of [
+  ["j17-g1", "J17 at the gate", "One carton arrives"],
+  ["j17-r1", "J17 at rack R1", "Same carton, new location"],
+  ["j18-r2", "J18 at rack R2", "The second kit changes the plan"],
+  ["unreadable-r2", "An unreadable label", "Ask for a clearer photo"],
+]) {
+  const b = node("button", "sample-photo");
+  b.type = "button";
+  const img = node("img");
+  img.src = "/api/sample-photo?name=" + name;
+  img.alt = "Synthetic " + title + " test card";
+  b.append(img, node("b", "", title), node("small", "", description));
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      const response = await fetch("/api/sample-photo?name=" + name);
+      if (!response.ok)
+        throw new Error("The sample image could not be loaded.");
+      const file = new File([await response.blob()], name + ".png", {
+        type: "image/png",
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      $("photo-file").files = transfer.files;
+      $("input-kind").value = "synthetic_test_image";
+      $("checked-station").value = "";
+      $("capture-time").value = state.assessment.as_of_time + 1;
+      $("photo-file").dispatchEvent(new Event("change"));
+      $("capture-dialog").showModal();
+      document
+        .querySelectorAll(".sample-photo")
+        .forEach((x) => x.classList.remove("chosen"));
+      b.classList.add("chosen");
+    } catch (e) {
+      notice(e.message, true);
+    } finally {
+      b.disabled = false;
+    }
+  });
+  $("sample-photos").append(b);
+}
+
 const initialParams = new URLSearchParams(location.search);
 load(initialParams.get("project"), initialParams.get("snapshot"))
   .then(() => {
+    setView(initialParams.get("view") || "plan");
     if (location.pathname === "/capture") {
       $("capture-time").value = state.assessment.as_of_time + 1;
       $("capture-dialog").showModal();

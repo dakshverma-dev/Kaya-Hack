@@ -8,12 +8,15 @@ import asyncio
 import base64
 import binascii
 import hmac
+import io
 import json
 import os
 from pathlib import Path
 import secrets
 import socket
 import sqlite3
+import tempfile
+import zipfile
 from urllib.parse import urlsplit
 
 from starlette.applications import Starlette
@@ -24,6 +27,7 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
 from .photos import MAX_BYTES, PhotoFlow, tesseract_command
+from .import_csv import COLUMNS
 from .seed import seed
 from .store import ProjectError, Store
 
@@ -77,6 +81,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                         if demo_data and project == demo_data["project"] else next(iter(snapshots), None))
             assessment = store.assess(project, selected) if selected else None
             captures = PhotoFlow(store).list(project)
+            payload = store.load(project, selected) if selected else {}
             labels = {v: k for k, v in demo_data["snapshots"].items()} if demo_data and project == demo_data["project"] else {}
             photo_refs = {c["reading"]["source"] for c in captures if c["reading"]}
             if assessment:
@@ -85,9 +90,22 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 assessment["evidence_label"] = (f"{count} uploaded crop(s) + project records" if count
                     else "Synthetic recorded replay · no photos" if project == "two-halls" and demo_data
                     else "Imported records · check source provenance")
+            source_labels = {}
+            file_labels = {"bom.csv": "Material list", "tally.csv": "Accepted tally", "slip.csv": "Delivery note",
+                           "schedule.csv": "Shift priority", "reservations.csv": "Reservation", "events.csv": "Stock event"}
+            for ref in assessment.get("source_references", []) if assessment else []:
+                row = store.db.execute("SELECT metadata FROM sources WHERE project=? AND ref=?", (project, ref)).fetchone()
+                if row:
+                    source = json.loads(row[0])
+                    source_labels[ref] = file_labels.get(source.get("file"),
+                        "Photo reading" if source.get("kind") == "observation" else
+                        "Sighting · " + source.get("row", {}).get("station", "record") if source.get("file") == "observations.csv" else "Project record")
             return {"projects": projects, "project": project, "snapshot": selected,
                     "snapshots": [{"id": s, "label": labels.get(s, "Saved observation")} for s in snapshots],
                     "assessment": assessment, "captures": captures,
+                    "records": {key: payload.get(key, []) for key in
+                                ("requirements", "priority", "priority_groups", "reservations", "tally", "slip", "observations", "events", "record_sources")},
+                    "source_labels": source_labels,
                     "ocr_available": bool(tesseract_command()), "demo": bool(demo_data and project == "two-halls")}
 
     async def api(request):
@@ -95,6 +113,19 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             path = request.url.path
             if path == "/api/state":
                 return JSONResponse(await asyncio.to_thread(state, request.query_params))
+            if path == "/api/sample-photo":
+                name = request.query_params.get("name")
+                if name not in {"j17-g1", "j17-r1", "j18-r2", "unreadable-r2"}:
+                    raise ProjectError("missing_sample", "Choose one of the supplied sample images")
+                return Response((STATIC.parent.parent / "fixtures" / "photos" / (name + ".png")).read_bytes(), media_type="image/png")
+            if path == "/api/records-template":
+                output = io.BytesIO()
+                with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+                    for name, columns in COLUMNS.items():
+                        archive.writestr(name + ".csv", ",".join(sorted(columns)) + "\n")
+                    archive.writestr("READ-ME.txt", "Fill the CSV files with your project records. Keep all seven files, including headers for empty tables. BOM quantities are indivisible kit units. Each physical unit has its own ID. A delivery slip is only a claim; accepted tally contents and a readable current sighting are also required. Do not include people or confidential information.\n")
+                return Response(output.getvalue(), media_type="application/zip",
+                                headers={"Content-Disposition": 'attachment; filename="kitproof-record-templates.zip"'})
             if path in {"/api/source", "/api/asset", "/api/change"}:
                 query = request.query_params
                 project = required(query, "project")
@@ -119,6 +150,24 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 result.pop("content_base64", None)
                 return JSONResponse(result)
             data = await body(request)
+            if path == "/api/import":
+                project = required(data, "project")
+                files = data.get("files")
+                allowed = {name + ".csv" for name in COLUMNS}
+                if not isinstance(files, dict) or set(files) != allowed:
+                    raise ProjectError("invalid_records", "Choose all seven CSV files from the template")
+                if any(not isinstance(text, str) or len(text.encode("utf-8")) > 1024 * 1024 for text in files.values()):
+                    raise ProjectError("too_large", "Each CSV file must be text under 1 MB")
+                if demo_data and project == demo_data["project"]:
+                    raise ProjectError("sample_project", "Use a different project name so the sample stays available")
+
+                def import_records():
+                    with tempfile.TemporaryDirectory(prefix="kitproof-import-") as folder:
+                        for name, text in files.items():
+                            (Path(folder) / name).write_text(text, encoding="utf-8", newline="")
+                        with Store(database) as store:
+                            return {"project": project, "snapshot": store.import_csv(project, folder)}
+                return JSONResponse(await asyncio.to_thread(import_records))
             project, snapshot = required(data, "project"), required(data, "snapshot")
 
             def mutate():
@@ -146,15 +195,16 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
     async def page(request):
         name = {"/": "index.html", "/capture": "index.html", "/print": "print.html",
                 "/labels": "labels.html", "/app.css": "app.css", "/app.js": "app.js",
-                "/print.js": "print.js"}[request.url.path]
-        mime = "text/css" if name.endswith("css") else "text/javascript" if name.endswith("js") else "text/html"
+                "/print.js": "print.js", "/fonts/source-sans-3.woff2": "fonts/source-sans-3.woff2"}[request.url.path]
+        mime = "font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css") else "text/javascript" if name.endswith("js") else "text/html"
         return Response((STATIC / name).read_bytes(), media_type=mime)
 
     routes = [Route(path, api, methods=methods) for path, methods in (
         ("/api/state", ["GET"]), ("/api/source", ["GET"]), ("/api/asset", ["GET"]),
+        ("/api/sample-photo", ["GET"]), ("/api/records-template", ["GET"]), ("/api/import", ["POST"]),
         ("/api/change", ["GET"]), ("/api/capture", ["POST"]),
         ("/api/observe", ["POST"]), ("/api/replay", ["POST"]))]
-    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js")]
+    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/source-sans-3.woff2")]
     routes += [Route("/health", lambda request: JSONResponse({"status": "ok"}))]
     app = Starlette(routes=routes)
     app.state.pairing_token = token
