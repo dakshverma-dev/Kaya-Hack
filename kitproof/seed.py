@@ -16,8 +16,13 @@ def seed(database=".kitproof/kitproof.sqlite3", project="two-halls"):
         initial = dict(full, observations=[o for o in full["observations"] if o["unit_id"] != "J18"])
         b_only = store.save(project, initial)
         reserved = store.save(project, dict(full, reservations=reservation))
+        # Begin a photo demonstration without any typed carton sightings.
+        # The dedicated rails keep their explicitly synthetic verified records.
+        photo_start = store.save(project, dict(full, observations=[o for o in full["observations"]
+                                                                  if o["unit_id"] not in {"J17", "J18", "J19"}]))
         return {"project": project, "evidence_mode": "synthetic_recorded_replay_no_photos",
-                "snapshots": {"b_only": b_only, "j18": j18, "reserved_b": reserved}}
+                "snapshots": {"b_only": b_only, "j18": j18, "reserved_b": reserved,
+                              "photo_start": photo_start}}
 
 
 def main():

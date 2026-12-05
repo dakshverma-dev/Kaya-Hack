@@ -135,7 +135,16 @@ class Store:
         with self.db:
             return self._save(project, corroborate(payload))
 
-    def register_observation(self, project, observation, asset_path):
+    def register_asset(self, project, name, content):
+        """Archive bytes from a trusted local importer; callers validate image uploads."""
+        digest = hashlib.sha256(content).hexdigest()
+        ref = "asset:" + digest
+        with self.db:
+            self._source(project, ref, {"kind": "asset", "file": Path(name).name,
+                                       "file_hash": digest}, content)
+        return ref
+
+    def register_observation(self, project, observation, asset_path, *, provenance=None):
         """Local upload adapter for Member 3. Archive a permissioned crop, then observe it.
 
         This method does no OCR. The caller supplies an honest extracted reading.
@@ -145,13 +154,14 @@ class Store:
         if observation.get("image_hash") != digest:
             raise ProjectError("source_mismatch", "image_hash must match the uploaded crop bytes")
         row = {key: "" if value is None else str(value) for key, value in observation.items() if key != "source"}
-        raw = canonical(row).encode()
+        raw = canonical(row if provenance is None else {"reading": row, "provenance": provenance}).encode()
         ref = "observation:" + hashlib.sha256(raw).hexdigest()
         with self.db:
             self._source(project, "asset:" + digest,
                          {"kind": "asset", "file": Path(asset_path).name, "file_hash": digest}, content)
             self._source(project, ref, {"kind": "observation", "row": row,
-                         "file_hash": hashlib.sha256(raw).hexdigest(), "asset_ref": "asset:" + digest}, raw)
+                         "file_hash": hashlib.sha256(raw).hexdigest(), "asset_ref": "asset:" + digest,
+                         **({"provenance": provenance} if provenance is not None else {})}, raw)
         return dict(observation, source=ref)
 
     def load(self, project, snapshot):
