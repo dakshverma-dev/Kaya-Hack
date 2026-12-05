@@ -1,6 +1,6 @@
 # Member 2/3 photo and view handoff
 
-Software: [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5).
+Software: [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5), with the clearer workflow and browser import in [PR #9](https://github.com/dakshverma-dev/Kaya-Hack/pull/9).
 The product README is the runnable setup reference. Daksh took Member 3's
 software assignment at the user's request on 5 December; work continued into
 6 December IST. No blind cases or answer keys were opened.
@@ -18,6 +18,8 @@ software assignment at the user's request on 5 December; work continued into
 - Printable J17/J18/J19 labels and G1/R1/R2 station cards at `/labels`.
 - A real separate-process OCR-to-MCP smoke check using labelled synthetic cards.
 
+The app has three views: **Shift plan**, **Carton evidence** and **Project records**. **Try the sample workflow** supplies synthetic cards to the real OCR path; a physical trial must use genuine camera photos instead. New project records can be imported in the app with the downloadable seven-file CSV template.
+
 Run `python -m kitproof.web --demo`. Open the paired URL printed by the server.
 For a phone on the same trusted network, add `--host 0.0.0.0` and open its printed
 Phone URL. The native file input opens the phone camera or gallery. No public
@@ -30,17 +32,17 @@ Photograph objects only, with one unit label and its current rack card together.
 The existing CSV records form a clearly staged project; they are not customer
 records. Do not use the private blind shot list or blind labels for this trial.
 
-1. Choose **photo start**. Neither crew is ready. Only the dedicated rails have
+1. Open **Version history** and choose **Start · no carton sightings**. Neither crew is ready. Only the dedicated rails have
    the preverified synthetic sightings; there are no typed carton sightings.
 2. Capture J17 beside G1, then the same physical object beside R1. Use increasing
-   project ticks for genuine later captures. Preview each reading, inspect the
+   **Capture order** values for genuine later captures. Preview each reading, inspect the
    crop and save it. J17 counts once, and B alone is proposed.
 3. Cover a digit on J18 at R2. Save the unresolved observation. No extra shared
    kit appears. Open its source crop and the requested closer-photo check.
 4. Uncover J18 and take a new photograph at R2. The accepted tally corroborates
    its contents; saving the reading should change the proposal from B to A.
    Open both snapshots and the change explanation.
-5. Select **reserved b** and replay that saved J18 reading. B keeps J17 and the
+5. In **Version history**, choose **B reservation protected** and reuse that saved J18 reading. B keeps J17 and the
    proposal remains B. A proposal itself never creates a reservation.
 6. Replay the gate image after the rack image. Keep its original capture tick.
    The current rack must stay R1, and no unit may be counted twice.

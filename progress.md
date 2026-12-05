@@ -98,6 +98,9 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
 
+### 2026-12-06 · Workflow documentation aligned with the app
+Updated PHOTO_CAPTURE.md, ENGINEERING.md and HANDOFF.md for the plan/evidence/records navigation, browser import, blank templates, sample walkthrough and renamed version choices. The handoff now records 86 tests. The existing physical trial remains prepared rather than completed. The underlying development evaluation and all open validation gates retain their original scope.
+
 ### 2026-12-06 · Clear workflow and redesigned app
 User rejected the old interface and asked what the product actually does. Its job stays the same: determine which crew has every material required for the next shift, with evidence and a useful missing-stock check. Product [PR #9](https://github.com/dakshverma-dev/Kaya-Hack/pull/9), head `054267e`, merged at `7eee6b7`. Used the user's supplied ElevenLabs/Perplexity design-kit references and the open-licensed Source Sans font from Doddsville. New navigation: Shift plan, Carton evidence, Project records. Verified quantities are shown against each crew's requirements; snapshot hashes and score definitions are in details rather than the primary task. Version history, source navigation, fresh capture preview and cached replay remain available.
 
