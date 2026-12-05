@@ -100,6 +100,8 @@ def single_prompt(payload):
             raise ValueError("Model findings must identify units and list evidence")
         if not all(isinstance(r, dict) for r in result["review_requests"]):
             raise ValueError("Model review requests must be objects")
+        if not isinstance(result.get("human_review_required"), bool):
+            raise ValueError("Model human review flag must be boolean")
         if result.get("next_useful_check") is not None and not isinstance(result["next_useful_check"], dict):
             raise ValueError("Model next check must be an object or null")
         if response.get("done_reason") == "length":

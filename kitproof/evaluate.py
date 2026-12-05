@@ -82,6 +82,7 @@ def _case_to_scene(case):
     if "must_not_be_ready" in exp:
         entry["expected"]["must_not_be_ready"] = exp["must_not_be_ready"]
     payload = dict(case["snapshot"])
+    entry["hall_ids"] = sorted(payload.get("requirements", {}))
     slip = (case.get("inputs") or {}).get("packing_slip")
     if "slip" not in payload and isinstance(slip, dict) and "lists_units" in slip:
         payload["slip"] = {"count": len(slip["lists_units"]), "source": slip.get("source", "")}
@@ -98,7 +99,7 @@ def load_manifest(path):
     for entry in manifest["scenes"]:
         scene_path = base / entry["input"]
         payload = json.loads(scene_path.read_text(encoding="utf-8"))
-        scenes.append((entry, payload))
+        scenes.append((dict(entry, hall_ids=sorted(payload.get("requirements", {}))), payload))
     return manifest, scenes
 
 
@@ -161,7 +162,8 @@ def score_scene(entry, result) -> dict:
     needs_review = bool(expected.get("needs_human_review", False))
     resolvable = bool(expected.get("resolvable", not needs_review))
     acceptable = expected.get("acceptable_checks", [])
-    all_halls = set(result.get("halls", {})) or exp_halls
+    # The system under test cannot define its own denominator or invent halls.
+    all_halls = set(entry.get("hall_ids", result.get("halls", {}))) or exp_halls
 
     got = set(result.get("proposal", {}).get("promised_halls", []))
     flagged = _flagged_review(result)
@@ -172,7 +174,7 @@ def score_scene(entry, result) -> dict:
         false_ready = got & not_ready
     else:
         not_ready = all_halls - exp_halls
-        false_ready = set() if halls_match else got - exp_halls
+        false_ready = set() if halls_match else got & not_ready
 
     return {
         "id": entry["id"],
@@ -181,6 +183,7 @@ def score_scene(entry, result) -> dict:
         "got": sorted(got),
         "exact": halls_match and (flagged or not needs_review) and not result.get("system_error"),
         "false_ready": sorted(false_ready),
+        "invalid_promised_halls": sorted(got - all_halls),
         "truly_not_ready": sorted(not_ready),
         "needs_review": needs_review,
         "flagged_review": flagged,
@@ -237,6 +240,7 @@ def summarise(name, rows, cold_ms, warm_ms) -> dict:
         "next_check_ok": _ratio(sum(bool(r["check_ok"]) for r in checks), len(checks)),
         "unsupported_units": sum(len(r["unsupported_units"]) for r in rows),
         "system_failures": sum(bool(r.get("system_error")) for r in rows),
+        "invalid_promised_halls": sum(len(r.get("invalid_promised_halls", [])) for r in rows),
         "latency_ms": {
             "cold_mean": round(sum(cold_ms) / n, 3) if n else 0.0,
             "warm_mean": round(sum(warm_ms) / n, 3) if n else 0.0,
@@ -259,7 +263,11 @@ def _commit() -> str:
 
 def evaluate(manifest_path, systems=("kitproof", "slip_count")) -> dict:
     manifest, scenes = load_manifest(manifest_path)
-    return {
+    model = None
+    if "single_prompt" in systems:
+        from .model_baseline import describe_model
+        model = describe_model()
+    report = {
         "manifest": str(manifest_path),
         "set_name": set_name(manifest),
         "level": manifest.get("level", "decision"),
@@ -270,6 +278,9 @@ def evaluate(manifest_path, systems=("kitproof", "slip_count")) -> dict:
         "cache_state": "No saved response cache; local model runtime may reuse loaded weights and prompt prefixes" if "single_prompt" in systems else "none (local computation, no model calls)",
         "systems": [run_system(name, scenes) for name in systems],
     }
+    if model:
+        report["model_baseline"] = model
+    return report
 
 
 # --- Format check (runs no system) ------------------------------------------------------------
@@ -341,6 +352,8 @@ def format_scorecard(report) -> str:
         ("Ambiguous scenes sent to review", lambda s: _fmt(s["sent_to_review"])),
         ("Useful next check named", lambda s: _fmt(s["next_check_ok"])),
         ("Promised units without evidence", lambda s: str(s["unsupported_units"])),
+        ("Invented hall IDs", lambda s: str(s["invalid_promised_halls"])),
+        ("System failures", lambda s: str(s["system_failures"])),
         ("Mean latency, first pass (ms)", lambda s: f"{s['latency_ms']['cold_mean']:.3f}"),
         ("Mean latency, second pass (ms)", lambda s: f"{s['latency_ms']['warm_mean']:.3f}"),
         ("Cost per run (USD)", lambda s: f"{s['cost_per_run_usd']:.2f}"),

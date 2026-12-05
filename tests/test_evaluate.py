@@ -42,6 +42,22 @@ def write_set(folder, scene, expected):
 
 class TestScoring(unittest.TestCase):
 
+    def test_system_cannot_change_hall_denominator_or_invent_real_halls(self):
+        entry = {"id": "x", "hall_ids": ["A", "B"], "expected": {"promised_halls": ["B"]}}
+        result = {"proposal": {"promised_halls": ["A", "J17"], "assignments": {}},
+                  "halls": {"R1": {}, "R2": {}, "R3": {}}}
+        row = score_scene(entry, result)
+        self.assertEqual(row["truly_not_ready"], ["A"])
+        self.assertEqual(row["false_ready"], ["A"])
+        self.assertEqual(row["invalid_promised_halls"], ["J17"])
+        self.assertFalse(row["exact"])
+
+    def test_failed_system_abstention_is_not_a_correct_ambiguous_decision(self):
+        entry = {"id": "x", "hall_ids": ["A"], "expected": {"promised_halls": [], "needs_human_review": True}}
+        result = {"proposal": {"promised_halls": [], "assignments": {}},
+                  "human_review_required": True, "system_error": "connection failed"}
+        self.assertFalse(score_scene(entry, result)["exact"])
+
     def test_duplicate_scene_kitproof_exact_and_slip_count_false_ready(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = write_set(tmp, DUPLICATE_SCENE, {"promised_halls": ["B"], "needs_human_review": False})
