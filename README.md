@@ -132,8 +132,121 @@ python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/s
 
 These minimal examples retain the original single-item interface. The CSV seed adds the complete rail requirements and source navigation.
 
-## Remaining team work
+## Photo capture, evidence board and printable sheet
 
-Real photographs, OCR, phone/print views belong to Member 3; independent blind evaluation and the video belong to Member 4. Product-wide code/model freeze is the team's 4 Dec gate, not implied by completing this component. The MCP smoke test verifies transport and deterministic replay, not a particular desktop host or real photo inference.
+Install the Python dependencies above, then check local OCR. Windows can install
+the pinned Tesseract build into this checkout's ignored `.tools/` folder:
+
+```powershell
+.\.venv\Scripts\python.exe -m kitproof.setup_ocr --install-windows
+.\.venv\Scripts\python.exe -m kitproof.web --demo
+```
+
+On Ubuntu install `tesseract-ocr` and `tesseract-ocr-eng`; on macOS use
+`brew install tesseract`. Then use the environment's Python for the commands.
+`python -m kitproof.setup_ocr` checks the executable and English data. An existing
+installation can be selected with `TESSERACT_CMD`. The Windows download comes
+from the official Tesseract 5.5.3 release; its SHA-256 is pinned and verified
+before installation. Installation refuses an existing incomplete target folder.
+No API key or paid model service is used.
+
+Open the **paired URL printed in the terminal**. The board shows the selected
+snapshot, complete picks by crew, material gaps, protected reservations,
+evidence sources and the next useful check. Every source opens its archived row
+or image. A photo reading also opens the full metadata-free frame and its crop
+coordinates, OCR word boxes, threshold and extraction method. The URL preserves
+the selected snapshot; old results remain printable after new observations.
+
+Use **Add a photo** to capture or select one JPEG, PNG or WebP under 12 MB and
+24 megapixels. Drag on the preview to choose a crop containing both the carton
+label and the rack card, or keep the whole image. Set the **capture time**, in
+the project's integer ticks, to when it was taken: uploading an older photo
+must not give it a newer capture time. The default next tick is only for a new
+capture. If the rack card is outside the crop, a person may explicitly enter
+the rack they physically checked; the saved provenance records this.
+
+The current label reader handles `J` plus 2–6 digits, and rack/gate cards `R` or
+`G` plus 1–4 digits, for this staged project. It never repairs an `O` into a zero,
+matches a partial ID against the tally, or chooses between two visible labels.
+Words must meet the fixed Tesseract score threshold of 85, which is an
+unvalidated heuristic, not a probability. Inspect the preview before saving.
+Unreadable and ambiguous labels keep `unit_id: null`, add a sourced review
+request and never increase free stock. A missing or conflicting rack prevents
+application. OCR failure stays unresolved instead of guessing.
+
+**Save observation & reassess** applies the published Member 2 observation
+contract through `Store.observe`, the same service used by MCP. Acceptance,
+items and quantities still come only from the current tally. A label for an
+unknown carton is insufficient to create accepted stock. Proposals remain
+advisory. **Replay saved reading** reuses archived OCR without another OCR call,
+retains its original capture time and event ID, and is labelled cached replay.
+
+The server preserves an EXIF-oriented, metadata-free full frame and crop as PNG
+assets, plus the original input hash. It does **not** retain uploaded raw bytes
+containing EXIF/GPS/XMP. Pixel content must itself be object-only and permissioned.
+The source record keeps both assets, pixel crop coordinates, word rectangles,
+engine/version, OCR timing, input type and any operator-checked rack. These are
+stored in the project SQLite database, so they survive moving the original file.
+
+To use a phone on the same trusted network:
+
+```powershell
+.\.venv\Scripts\python.exe -m kitproof.web --demo --host 0.0.0.0
+```
+
+Open a printed **Phone** URL on the phone. The phone's native file input can
+open its camera or gallery over local HTTP. The paired link grants access to
+this local project database; share it only with the intended operator. Requests
+require the paired cookie, an allowed host and the same origin for writes.
+This is a local demonstration server, not an internet deployment. No public
+hosting or firewall changes are needed for desktop use; phone access depends on
+the devices' network and firewall. A new server start uses a new pairing token.
+
+**Print staging sheet** opens a view of that exact saved snapshot, with physical
+IDs, quantities, racks, gaps, review requests, effective tick and BOM revisions.
+Use the browser's print dialog to print or save a PDF. **Print carton labels**
+prepares J17–J19 and G1/R1/R2 cards for physical capture. The sheet and phone view
+contain no allocation logic.
+
+### Reproducible photo-boundary checks
+
+```powershell
+.\.venv\Scripts\python.exe -m kitproof.photo_smoke
+```
+
+This runs **actual local OCR on explicitly synthetic test cards**, archives the
+image evidence, then sends those exact sourced readings to an external stdio
+MCP client/server from another working directory. It verifies duplicate J17,
+stale replay, unreadable input, B → A, a preserved B reservation, unknown J42,
+old snapshots, source crops and idempotence. `--out result.json` saves its report.
+It does not validate camera photographs, a physical new-photo challenge,
+practitioner usability or an independent blind result. CI runs it on Windows
+and Ubuntu as well as the original MCP smoke and unit tests.
+
+For a command-line camera image, use an existing snapshot ID from the seed or
+CSV import:
+
+```powershell
+python -m kitproof.photos two-halls <snapshot-id> photo.jpg --time 4 --apply
+```
+
+`--station R2` means a person physically checked R2. Without `--apply`, this
+only previews and archives the reading, leaving every stock snapshot unchanged.
+Use `--synthetic-test` for a generated development input. Committed test-card
+hashes and the synthetic text banner are also recognised and labelled.
+Saved readings are available in the board's photo history and in the SQLite
+`photo_captures` table; the CLI JSON includes the reading, source and provenance.
+Keep the project database for the recorded replay. No blind data are read.
+
+## Remaining physical and team checks
+
+The Member 2/3 software is implemented: local OCR, paired phone uploads, crop and
+source navigation, printable views, saved replay and the real MCP handoff.
+**Genuine object-camera captures, the fresh-camera-photo challenge and a real
+storekeeper walkthrough remain unverified.** Use the printable labels to run
+those trials and record actual failures as well as successes. Member 1 joins
+the walkthrough. No practitioner quote or real-photo success is invented.
+Independent blind evaluation and the video remain Member 4's work; the final
+team code/model freeze is separate from a Member 2/3 software checkpoint.
 
 Specifications and the shared log live on [`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs). Read [AGENTS.md](AGENTS.md) before contributing.

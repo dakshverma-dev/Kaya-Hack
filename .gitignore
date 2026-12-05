@@ -13,3 +13,4 @@ __pycache__/
 data/blind/
 .cold-checkout/
 .integration-check/
+.tools/
