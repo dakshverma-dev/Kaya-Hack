@@ -1,0 +1,58 @@
+{
+  "requirements": {
+    "A": 3,
+    "B": 2
+  },
+  "priority": [
+    "A",
+    "B"
+  ],
+  "observations": [
+    {
+      "event_id": "obs-J50-R1-2",
+      "station": "R1",
+      "image_hash": "sha-J50-phoneA",
+      "time": 2,
+      "unit_id": "J50",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R1#label/J50/t2"
+    },
+    {
+      "event_id": "obs-J50-R1-2b",
+      "station": "R1",
+      "image_hash": "sha-J50-phoneB",
+      "time": 2,
+      "unit_id": "J50",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R1#label/J50/t2"
+    },
+    {
+      "event_id": "obs-J50-R1-2",
+      "station": "R1",
+      "image_hash": "sha-J50-phoneA",
+      "time": 2,
+      "unit_id": "J50",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R1#label/J50/t2"
+    },
+    {
+      "event_id": "obs-J51-R2-2",
+      "station": "R2",
+      "image_hash": "sha-J51-R2-2",
+      "time": 2,
+      "unit_id": "J51",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R2#label/J51/t2"
+    }
+  ],
+  "events": [],
+  "reservations": [],
+  "slip": {
+    "count": 3,
+    "source": "slip:delivery#signed"
+  }
+}

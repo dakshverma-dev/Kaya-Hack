@@ -1,0 +1,48 @@
+{
+  "requirements": {
+    "A": 3,
+    "B": 2
+  },
+  "priority": [
+    "A",
+    "B"
+  ],
+  "observations": [
+    {
+      "event_id": "obs-J90-R2-1",
+      "station": "R2",
+      "image_hash": "sha-J90-R2-1",
+      "time": 1,
+      "unit_id": "J90",
+      "evidence_quality": "legible",
+      "contents_accepted": false,
+      "source": "photo:R2#label/J90/t1"
+    },
+    {
+      "event_id": "obs-J91-R3-1",
+      "station": "R3",
+      "image_hash": "sha-J91-R3-1",
+      "time": 1,
+      "unit_id": "J91",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R3#label/J91/t1"
+    },
+    {
+      "event_id": "obs-J92-R4-1",
+      "station": "R4",
+      "image_hash": "sha-J92-R4-1",
+      "time": 1,
+      "unit_id": "J92",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R4#label/J92/t1"
+    }
+  ],
+  "events": [],
+  "reservations": [],
+  "slip": {
+    "count": 3,
+    "source": "slip:delivery#signed"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "requirements": {
+    "A": 2,
+    "B": 1
+  },
+  "priority": [
+    "B",
+    "A"
+  ],
+  "observations": [
+    {
+      "event_id": "obs-J130-R1-1",
+      "station": "R1",
+      "image_hash": "sha-J130-R1-1",
+      "time": 1,
+      "unit_id": "J130",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R1#label/J130/t1"
+    },
+    {
+      "event_id": "obs-J131-R2-1",
+      "station": "R2",
+      "image_hash": "sha-J131-R2-1",
+      "time": 1,
+      "unit_id": "J131",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R2#label/J131/t1"
+    },
+    {
+      "event_id": "obs-J132-R3-1",
+      "station": "R3",
+      "image_hash": "sha-J132-R3-1",
+      "time": 1,
+      "unit_id": "J132",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R3#label/J132/t1"
+    }
+  ],
+  "events": [
+    {
+      "type": "issued",
+      "unit_id": "J130",
+      "time": 5,
+      "source": "ledger:issue#9"
+    }
+  ],
+  "reservations": [
+    {
+      "unit_id": "J130",
+      "hall": "B",
+      "source": "ledger:reservation#6"
+    }
+  ],
+  "slip": {
+    "count": 3,
+    "source": "slip:delivery#signed"
+  }
+}

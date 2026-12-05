@@ -135,7 +135,7 @@ These minimal examples retain the original single-item interface. The CSV seed a
 ## Score it
 
 ```powershell
-# Score KitProof and the "trust the delivery note" baseline on the 12 practice scenes
+# Score KitProof and the "trust the delivery note" baseline on the 24 practice scenes
 python -m kitproof.evaluate run data/dev/manifest.json
 
 # Print the fingerprint that proves a test set hasn't changed since it was frozen
