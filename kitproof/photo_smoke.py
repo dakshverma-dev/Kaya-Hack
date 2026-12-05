@@ -46,10 +46,12 @@ async def check(database, working_directory):
             result = await call("observe_delivery", snapshot=snapshot, observation=captures[name]["reading"])
             return result["snapshot"], await call("assess_staging", snapshot=result["snapshot"])
 
-        initial = await call("assess_staging", snapshot=ids["b_only"])
-        assert initial["proposal"]["promised_halls"] == ["B"]
-        duplicate, seen = await observe(ids["b_only"], "j17-g1")
+        initial = await call("assess_staging", snapshot=ids["photo_start"])
+        assert initial["proposal"]["promised_halls"] == []
+        duplicate, seen = await observe(ids["photo_start"], "j17-g1")
+        assert seen["proposal"]["promised_halls"] == ["B"]
         duplicate, seen = await observe(duplicate, "j17-r1")
+        duplicate, seen = await observe(duplicate, "j17-g1")
         assert seen["eligible_units"].count("J17") == 1
         assert seen["proposal"]["promised_halls"] == ["B"]
         assert next(f for f in seen["findings"] if f["unit_id"] == "J17")["location"] == "R1"

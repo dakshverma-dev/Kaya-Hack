@@ -18,13 +18,14 @@ python -m venv .venv
 
 On macOS/Linux use `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`. That platform has not been cold-tested here. `requirements.txt` pins `mcp==2.3.0`; `constraints.txt` records the tested dependency versions (the Windows dependency has a platform marker).
 
-The seed creates `.kitproof/kitproof.sqlite3` and prints three immutable snapshot IDs:
+The seed creates `.kitproof/kitproof.sqlite3` and prints four immutable snapshot IDs:
 
 | Seed name | Expected simultaneous proposal |
 | --- | --- |
 | `b_only` | B; the two J17 sightings count once |
 | `j18` | A; J18 adds the second shared kit |
 | `reserved_b` | B; J17 remains reserved for B |
+| `photo_start` | Neither; carton sightings must come from new photo readings |
 
 Dedicated rails are included as separate BOM lines and verified units. Removing a rail blocks that hall. J19 remains unverified despite appearing on the slip and tally. Rerunning the seed preserves the same IDs for the same input bytes and creates no duplicate events. IDs include the project, complete inputs and revisions; paths and wall-clock time do not affect them.
 
@@ -164,6 +165,14 @@ the project's integer ticks, to when it was taken: uploading an older photo
 must not give it a newer capture time. The default next tick is only for a new
 capture. If the rack card is outside the crop, a person may explicitly enter
 the rack they physically checked; the saved provenance records this.
+
+For a complete photo demonstration, choose **photo start** in the snapshot
+selector. It has no J17/J18/J19 sightings. Upload J17 at G1, then the same J17
+at R1: only one shared kit is eligible and B becomes ready. Upload unreadable
+J18, then readable J18 at R2: the first requests review; the second can change
+the proposal to A. The dedicated rail sightings and project records remain
+explicitly synthetic in this staged demonstration. Use **reserved b** to show
+that the same J18 evidence cannot take J17 away from B.
 
 The current label reader handles `J` plus 2–6 digits, and rack/gate cards `R` or
 `G` plus 1–4 digits, for this staged project. It never repairs an `O` into a zero,
