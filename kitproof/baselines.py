@@ -9,9 +9,9 @@ them all.
                reservations and uses the same priority policy. It never asks
                for a check and cites no photo evidence.
 
-Baseline 1 (a single-prompt multimodal model with the same output schema and
-cost ceiling) is not implemented yet. It needs an API key in .env and an agreed
-budget. Add it here as another entry in SYSTEMS, and report its real cost.
+Baseline 1 is single_prompt: one call to an installed local vision-capable model.
+The public scenes carry typed observations, so its measured run is decision-level.
+It uses no KitProof decision code and never receives an expected answer.
 """
 
 from __future__ import annotations

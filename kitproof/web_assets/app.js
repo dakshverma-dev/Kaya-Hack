@@ -95,6 +95,7 @@ function render() {
       ? "The best plans have equal priority. No crew is promised until a person resolves the tie."
       : "Keep the crew unpromised. Check the gaps and the evidence below.";
   $("evidence-mode").textContent = a.evidence_label;
+  $("confidence-basis").textContent = `Evidence completeness ${a.confidence.score}/100 · not a probability`;
   $("as-of").textContent =
     `Project tick ${a.as_of_time} · ${Object.keys(a.revisions).length} BOM revision(s)`;
   $("snapshot-id").textContent = `Snapshot ${state.snapshot}`;
@@ -207,6 +208,7 @@ function render() {
       );
       const status = node("td");
       status.append(node("span", `pill ${f.status}`, human(f.status)));
+      status.append(node("small", "muted", ` ${Object.values(f.evidence_checks).filter(Boolean).length}/3 evidence checks`));
       row.append(status);
       const sources = node("td"),
         links = node("div", "source-links");

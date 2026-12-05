@@ -198,7 +198,7 @@ def score_scene(entry, result) -> dict:
 def run_system(name, scenes):
     fn = SYSTEMS[name]
     passes = []
-    for _ in range(2):  # first pass = cold, second pass = warm
+    for _ in range(2):  # legacy cold/warm keys mean first/second sequential pass
         timings, results = [], []
         for _entry, payload in scenes:
             start = time.perf_counter()
@@ -267,7 +267,7 @@ def evaluate(manifest_path, systems=("kitproof", "slip_count")) -> dict:
         "commit": _commit(),
         "date": _dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "python": platform.python_version(),
-        "cache_state": "none (local computation, no model calls)",
+        "cache_state": "No saved response cache; local model runtime may reuse loaded weights and prompt prefixes" if "single_prompt" in systems else "none (local computation, no model calls)",
         "systems": [run_system(name, scenes) for name in systems],
     }
 
@@ -341,8 +341,8 @@ def format_scorecard(report) -> str:
         ("Ambiguous scenes sent to review", lambda s: _fmt(s["sent_to_review"])),
         ("Useful next check named", lambda s: _fmt(s["next_check_ok"])),
         ("Promised units without evidence", lambda s: str(s["unsupported_units"])),
-        ("Mean latency, cold (ms)", lambda s: f"{s['latency_ms']['cold_mean']:.3f}"),
-        ("Mean latency, warm (ms)", lambda s: f"{s['latency_ms']['warm_mean']:.3f}"),
+        ("Mean latency, first pass (ms)", lambda s: f"{s['latency_ms']['cold_mean']:.3f}"),
+        ("Mean latency, second pass (ms)", lambda s: f"{s['latency_ms']['warm_mean']:.3f}"),
         ("Cost per run (USD)", lambda s: f"{s['cost_per_run_usd']:.2f}"),
     ]
     for label, get in measures:

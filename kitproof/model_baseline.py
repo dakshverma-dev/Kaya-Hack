@@ -34,6 +34,26 @@ No tools, code execution, lookups or follow-up prompts are available. Keep the J
 SNAPSHOT:
 """
 MODEL_RECORDS = []
+CHECK_SCHEMA = {"type": "object", "properties": {
+    "unit_id": {"type": ["string", "null"]}, "station": {"type": ["string", "null"]},
+    "check": {"type": "string"}, "source": {"type": "string"}},
+    "required": ["unit_id", "station", "check", "source"], "additionalProperties": False}
+OUTPUT_SCHEMA = {"type": "object", "properties": {
+    "proposal": {"type": "object", "properties": {
+        "promised_halls": {"type": "array", "items": {"type": "string"}},
+        "assignments": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}},
+        "required": ["promised_halls", "assignments"], "additionalProperties": False},
+    "halls": {"type": "object", "additionalProperties": {"type": "object"}},
+    "human_review_required": {"type": "boolean"},
+    "review_requests": {"type": "array", "items": CHECK_SCHEMA},
+    "findings": {"type": "array", "items": {"type": "object", "properties": {
+        "unit_id": {"type": "string"}, "status": {"type": "string"},
+        "evidence": {"type": "array", "items": {"type": "string"}}},
+        "required": ["unit_id", "status", "evidence"], "additionalProperties": False}},
+    "next_useful_check": {"anyOf": [CHECK_SCHEMA, {"type": "null"}]}},
+    "required": ["proposal", "halls", "human_review_required", "review_requests", "findings", "next_useful_check"],
+    "additionalProperties": False}
+SCHEMA_HASH = hashlib.sha256(json.dumps(OUTPUT_SCHEMA, sort_keys=True).encode()).hexdigest()
 
 
 def _post(path, data, timeout=120):
@@ -49,13 +69,14 @@ def single_prompt(payload):
     raw_input = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     message = {"role": "user", "content": PROMPT + raw_input}
     request = {"model": MODEL, "messages": [message], "stream": False,
-               "format": "json", "options": OPTIONS, "keep_alive": "30m"}
+               "format": OUTPUT_SCHEMA, "options": OPTIONS, "keep_alive": "30m"}
     started = time.perf_counter()
     metadata = {"model": MODEL, "endpoint": ENDPOINT, "options": OPTIONS,
-                "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(),
+                "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(), "output_schema_sha256": SCHEMA_HASH,
                 "input_sha256": hashlib.sha256(raw_input.encode()).hexdigest(),
                 "input_level": "typed_snapshot_decision", "response_cache": False,
                 "api_cost_usd": 0, "cost_scope": "No API charge; hardware and electricity excluded"}
+    response = None
     try:
         response = _post("/api/chat", request)
         metadata.update({k: response.get(k) for k in ("total_duration", "load_duration", "prompt_eval_count", "eval_count", "done_reason")})
@@ -93,7 +114,7 @@ def single_prompt(payload):
     MODEL_RECORDS.append(metadata)
     folder = Path(os.environ.get("KITPROOF_BASELINE_RECORDS", ".kitproof/model-runs"))
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / (uuid.uuid4().hex + ".json")).write_text(json.dumps({"request": request, "result": result}, indent=2), encoding="utf-8")
+    (folder / (uuid.uuid4().hex + ".json")).write_text(json.dumps({"request": request, "response": response, "result": result}, indent=2), encoding="utf-8")
     return result
 
 
@@ -104,5 +125,5 @@ def describe_model():
     record = next((m for m in tags.get("models", []) if m.get("name") == MODEL), {})
     return {"name": MODEL, "digest": record.get("digest"), "details": model.get("details"),
             "capabilities": model.get("capabilities"), "options": OPTIONS,
-            "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(),
+            "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(), "output_schema_sha256": SCHEMA_HASH,
             "input_level": "typed_snapshot_decision"}
