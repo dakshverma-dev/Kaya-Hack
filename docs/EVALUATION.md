@@ -29,3 +29,10 @@ Compare the candidate with (1) a single-prompt multimodal model with the same in
 | Cost and speed | Report live cost and latency by model and cache state, sample size and measurement date. Show one failure and how it affects the user. |
 
 The example arithmetic is a development aid. Its five scenarios are **not** independent model trials. Report mutations separately. If blind data are used for a fix, retain that version’s original result and test the fix on new scenes. No score or pilot outcome is claimed in this starter pack.
+
+
+## Completion-pass evidence · 6 December 2026
+
+The scorer, slip-count baseline and 24 typed development scenes are integrated in product PR #7. A strict-schema local single-prompt Gemma baseline records every request/response and configuration. It receives the same typed snapshot but no images; it is a decision-level baseline, not a completed multimodal-photo comparison. Invalid output is a system failure, never a repaired decision. Hall denominators come from input requirements; invented promised hall IDs are separate exact misses. See [development results and retained failures](DEVELOPMENT_RESULTS.md) for counts, denominators, original outputs and limits.
+
+The original private manifest was unavailable in this pass. No blind run or replacement set was made. `python -m kitproof.blind_eval data/blind/manifest.json` verifies its recorded fingerprint before inference and separates private rows from public aggregates. First-pass accuracy and second-pass repeated-call timing remain distinct. The blind and physical acceptance gates above are still open.

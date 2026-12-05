@@ -1,5 +1,7 @@
 # Demo, submission and sources
 
+**6 December update:** Daksh has assigned the video and PPT to his friend. Further authoring here is stopped. The beat sheet below is an earlier plan, not a completed recording or a requirement to claim unavailable results. Use [the written handoff](HANDOFF.md), [verified official requirements](OFFICIAL_REQUIREMENTS.md) and [development scorecard](DEVELOPMENT_RESULTS.md). Replace planned blind/field outcomes with their actual unperformed status. No final submission is recorded.
+
 ## Four minutes and forty seconds
 
 | Time | Show |
@@ -37,7 +39,7 @@ Use object-only camera views; use synthetic voices if site recordings are part o
 
 - [Challenge and track-specific requirements](https://kaya-ai-grand-challenge.devpost.com/)
 - [Official eligibility and submission rules](https://kaya-ai-grand-challenge.devpost.com/rules)
-- [Judging weights and Round 2](https://kaya-ai-grand-challenge.devpost.com/resources) · [Schedule](https://kaya-ai-grand-challenge.devpost.com/details/dates)
+- [Judging criteria and Round 2](https://kaya-ai-grand-challenge.devpost.com/resources) · [Schedule](https://kaya-ai-grand-challenge.devpost.com/details/dates)
 - [Kaya Last Mile](https://usekaya.ai/funnel/dsr) describes existing delivery-photo and slip capture.
 - [Eaton PowerWave 2 leaflet](https://www.eaton.com/content/dam/eaton/products/low-voltage-power-distribution-controls-systems/busway/eaton-busway-instruction-leaflet-powerwave-2-il017003en-en-us.pdf), printed page 10, describes reconciliation of actual busway deliveries. Our project quantities and policies are synthetic.
 - [Construction workface planning, figure 1](https://www.iaarc.org/publications/fulltext/S12-4.pdf) connects material allocation, reservation and issue to planned work.
