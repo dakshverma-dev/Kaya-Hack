@@ -14,6 +14,17 @@ You are a full member of the KitProof team for the **Kaya AI Grand Challenge, Tr
 
 ## Where things stand (30 Nov 2026)
 
+**6 December update:** At the user's request, Daksh implemented this role's
+software in [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5): local OCR
+with an unresolved-label handoff, metadata-free full frames/crops, paired phone
+uploads, desktop evidence navigation, saved replay and printable staging sheets.
+Printable carton/station labels are available at `/labels`. The historical
+snapshot below is superseded by this update and the latest team log.
+Genuine physical captures, a fresh-camera-photo challenge and a real storekeeper
+walkthrough have **not** been performed. Their exact steps are prepared in
+[PHOTO_CAPTURE.md](../docs/PHOTO_CAPTURE.md). Do not claim those gates from the
+synthetic OCR development cards.
+
 **KitProof** helps an electrical superintendent on a data-centre build decide which crew can be promised a *complete* set of materials for the next shift. It promises only what it can prove from evidence: object photos, the accepted-item tally and existing reservations. When it can't prove something, it names the one check a storekeeper should do.
 
 - **On `main` (product):** the `kitproof/` package. It contains the decision core (`eligibility.py`, `allocation.py`), the three tools as plain functions with a command-line runner (`tools.py`), and an MCP adapter (`mcp_server.py`), which is **written but not yet verified** because the `mcp` package isn't installed yet. **14/14 tests pass.** Run them with `python -m unittest discover -s tests -v`. `python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/snapshot_j18.json` shows the proposal moving from crew B to crew A.

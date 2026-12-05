@@ -42,6 +42,14 @@ Make the product **run for anyone**: from an external MCP client, from a clean c
 
 ## Handoff · 2 December 2026
 
+**6 December software update:** Daksh also implemented Member 3's local OCR,
+phone upload, evidence viewer, printable sheet and saved replay in [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5).
+The exact observation contract is connected, with actual local OCR and a real
+separate-process MCP check on explicitly synthetic cards. Source crops, unknown
+labels, stale replay and reservations are exercised. See [PHOTO_CAPTURE.md](../docs/PHOTO_CAPTURE.md)
+for the capture protocol and honest physical checks still outstanding. A software
+checkpoint is separate from the final full-team code/model freeze.
+
 Implementation: [PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2), commits `d08da02` and `3dd3e94`. Tasks 1, 3, 4 and 5 are implemented and verified on synthetic recorded observations. Task 2's exact JSON/upload contract is published in the product README; Member 3 acknowledgement and real-photo integration remain. Task 7 was brought forward: clean source copy plus fresh Windows/Python 3.13 environment passes 43 tests and the external MCP check. Task 6 remains the scheduled 4 Dec team freeze; model/OCR for this component are both **none**. See the dated team log for evidence and limits.
 
 ## Your tasks

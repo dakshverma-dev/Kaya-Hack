@@ -42,6 +42,14 @@ The score illustrates shape. Publish the score definition and observed performan
 
 ## Implemented interface · Member 2, 2 December 2026
 
+The photo boundary and views added in [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5)
+are described in [the Member 2/3 handoff](PHOTO_CAPTURE.md). They use the same
+stored observation contract and decision service documented below. OCR runs
+locally before registration; it never supplies contents acceptance. The
+`photo_start` seed snapshot has no typed carton sightings, allowing a complete
+image-reading demonstration without preloading J17/J18 readiness. Genuine
+camera and practitioner trials remain explicitly unverified.
+
 [Product PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2) implements the stored-project core and MCP transport with `mcp==2.3.0`, `mcp.server.MCPServer` and typed structured outputs. The following specifies the actual interface; the photo extractor and views remain Member 3's work.
 
 - `observe_delivery(project, snapshot, observation)`: `snapshot` is the base snapshot ID; the reading has `event_id`, nullable `unit_id`, `station`, `image_hash`, integer `time`, `evidence_quality` (`legible`, `unreadable`, `ambiguous`) and `source`. A local upload adapter archives the crop with `Store.register_observation(project, reading, crop_path)` and assigns the source. This is an explicit photo-reading handoff, not an MCP tool that performs OCR. Caller-supplied acceptance is rejected; the tool derives item, acceptance and tally references from the snapshot's current tally. It returns a new immutable snapshot ID, findings and review requests.
