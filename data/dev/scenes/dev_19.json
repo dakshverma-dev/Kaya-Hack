@@ -1,0 +1,38 @@
+{
+  "requirements": {
+    "A": 2,
+    "B": 1
+  },
+  "priority": [
+    "A",
+    "B"
+  ],
+  "observations": [
+    {
+      "event_id": "obs-J80-R1-1",
+      "station": "R1",
+      "image_hash": "sha-J80-R1-1",
+      "time": 1,
+      "unit_id": "J80",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R1#label/J80/t1"
+    },
+    {
+      "event_id": "obs-unknown-R7-1",
+      "station": "R7",
+      "image_hash": "sha-unknown-R7-1",
+      "time": 1,
+      "unit_id": null,
+      "evidence_quality": "unreadable",
+      "contents_accepted": false,
+      "source": "photo:R7#label/unknown/t1"
+    }
+  ],
+  "events": [],
+  "reservations": [],
+  "slip": {
+    "count": 2,
+    "source": "slip:delivery#signed"
+  }
+}

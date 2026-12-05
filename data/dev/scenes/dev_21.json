@@ -1,0 +1,45 @@
+{
+  "requirements": {
+    "A": 3,
+    "B": 2
+  },
+  "priority": [
+    "A",
+    "B"
+  ],
+  "observations": [
+    {
+      "event_id": "obs-J100-R1-1",
+      "station": "R1",
+      "image_hash": "sha-J100-R1-1",
+      "time": 1,
+      "unit_id": "J100",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R1#label/J100/t1"
+    },
+    {
+      "event_id": "obs-J101-R2-1",
+      "station": "R2",
+      "image_hash": "sha-J101-R2-1",
+      "time": 1,
+      "unit_id": "J101",
+      "evidence_quality": "legible",
+      "contents_accepted": true,
+      "source": "photo:R2#label/J101/t1"
+    }
+  ],
+  "events": [],
+  "reservations": [],
+  "slip": {
+    "count": 3,
+    "source": "slip:delivery#signed"
+  },
+  "tally": [
+    {
+      "unit_id": "J102",
+      "item_id": "C",
+      "source": "tally:receiving#row3"
+    }
+  ]
+}

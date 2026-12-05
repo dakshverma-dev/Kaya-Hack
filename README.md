@@ -133,6 +133,23 @@ python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/s
 
 These minimal examples retain the original single-item interface. The CSV seed adds the complete rail requirements and source navigation.
 
+## Score it
+
+```powershell
+# Score KitProof and the "trust the delivery note" baseline on the 24 practice scenes
+python -m kitproof.evaluate run data/dev/manifest.json
+
+# Print the fingerprint that proves a test set hasn't changed since it was frozen
+python -m kitproof.evaluate fingerprint data/dev/manifest.json
+
+# Check a test set's format without running KitProof or any baseline
+python -m kitproof.evaluate check data/blind/manifest.json
+```
+
+The scoring tool reads two layouts: the practice set's `scenes` (one file per scene) and the blind set's `cases` (everything in one file, with a `snapshot` per case). See the top of `kitproof/evaluate.py` for both. Systems only ever receive a case's snapshot, never its expected answer.
+
+The scorecard reports exact decisions, false-ready halls (promising a hall materials the evidence doesn't support), decisive coverage, ambiguous scenes sent to review, whether a useful next check was named, promised units without evidence, latency and cost. The practice scenes in `data/dev/` use typed-in observations rather than photos, and the team wrote them, so they are a development check, not a result. Results we report come from the secret test set in `data/blind/`, which is never committed.
+
 ## Photo capture, evidence board and printable sheet
 
 Install the Python dependencies above, then check local OCR. Windows can install
