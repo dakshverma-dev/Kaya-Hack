@@ -1,7 +1,9 @@
 import base64
+import io
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 from starlette.testclient import TestClient
@@ -72,6 +74,44 @@ class WebBoundaryTests(unittest.TestCase):
             self.assertEqual(response.status_code, 400, response.text)
         response = self.client.post("/api/capture", content="[]", headers={"origin": "http://testserver", "content-type": "application/json"})
         self.assertEqual(response.status_code, 400)
+
+    def test_csv_import_creates_a_sourced_project_from_the_browser(self):
+        self.pair()
+        folder = Path(__file__).parents[1] / "fixtures/project"
+        files = {p.name: p.read_text(encoding="utf-8") for p in folder.glob("*.csv")}
+        response = self.client.post("/api/import", json={"project": "west-hall", "files": files}, headers={"origin": "http://testserver"})
+        self.assertEqual(response.status_code, 200, response.text)
+        saved = response.json()
+        state = self.client.get("/api/state", params=saved).json()
+        self.assertEqual(state["project"], "west-hall")
+        self.assertEqual(state["assessment"]["proposal"]["promised_halls"], ["B"])
+        self.assertEqual(state["records"]["requirements"]["A"], {"C": 2, "RA": 1})
+        tally = state["records"]["tally"][0]
+        source = self.client.get("/api/source", params={"project": "west-hall", "ref": tally["source"]}).json()
+        self.assertEqual(source["row"]["unit_id"], tally["unit_id"])
+        self.assertEqual(state["source_labels"][tally["source"]], "Accepted tally")
+
+    def test_import_rejects_extra_paths_bad_csv_and_sample_replacement(self):
+        self.pair()
+        folder = Path(__file__).parents[1] / "fixtures/project"
+        files = {p.name: p.read_text(encoding="utf-8") for p in folder.glob("*.csv")}
+        for project, content in (("two-halls", files), ("bad-path", dict(files, **{"../bom.csv": "bad"})),
+                                 ("bad-csv", dict(files, **{"bom.csv": "wrong,headers\n"}))):
+            response = self.client.post("/api/import", json={"project": project, "files": content}, headers={"origin": "http://testserver"})
+            self.assertEqual(response.status_code, 400, response.text)
+        self.assertEqual(self.client.get("/api/state").json()["projects"], ["two-halls"])
+        self.assertEqual(self.client.post("/api/import", json={}).status_code, 403)
+
+    def test_blank_templates_and_whitelisted_sample_images(self):
+        self.pair()
+        response = self.client.get("/api/records-template")
+        self.assertEqual(response.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+            self.assertEqual(len([name for name in archive.namelist() if name.endswith(".csv")]), 7)
+            self.assertEqual(len(archive.read("observations.csv").decode().splitlines()), 1)
+        self.assertEqual(self.client.get("/api/sample-photo", params={"name": "j17-r1"}).headers["content-type"], "image/png")
+        self.assertEqual(self.client.get("/api/sample-photo", params={"name": "../../secret"}).status_code, 404)
+        self.assertEqual(self.client.get("/fonts/source-sans-3.woff2").headers["content-type"], "font/woff2")
 
 
 if __name__ == "__main__":

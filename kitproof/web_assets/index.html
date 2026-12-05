@@ -3,144 +3,329 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>KitProof · Staging board</title>
+    <meta
+      name="description"
+      content="Find which crew has a complete material kit, check the evidence, and print a pick list for the next shift."
+    />
+    <title>KitProof · Plan the next shift</title>
     <link rel="stylesheet" href="/app.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="KitProof staging board"
-        ><span class="brand-mark" aria-hidden="true">K<span>✓</span></span
-        >KitProof</a
+    <a class="skip-link" href="#main-content">Skip to the plan</a>
+    <aside class="sidebar" aria-label="Workspace">
+      <a href="/" class="brand" aria-label="KitProof home"
+        ><svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 9 16 3 28 9v14l-12 6L4 23Z M4 9l12 6 12-6 M16 15v14" />
+          <path d="m11 19 3 3 7-7" /></svg
+        >KitProof<span class="brand-period">.</span></a
       >
-      <span class="topbar-note">Materials, with proof.</span>
-      <a class="text-link" href="/labels" target="_blank" rel="noopener"
-        >Print carton labels ↗</a
-      >
-    </header>
-    <main class="workspace">
-      <div class="page-heading">
-        <div>
-          <p class="eyebrow">Shift preparation</p>
-          <h1>Staging board</h1>
-          <p class="muted">
-            Promise a complete kit. Keep the evidence with it.
-          </p>
-        </div>
-        <button id="capture-open" class="primary" type="button">
-          ＋ Add a photo
-        </button>
-      </div>
-      <div
-        id="notice"
-        class="notice hidden"
-        role="status"
-        aria-live="polite"
-      ></div>
-      <form class="context-bar" id="context-form">
-        <label
-          >Project<select id="project-select" aria-label="Project"></select
-        ></label>
-        <label class="snapshot-select"
-          >Evidence snapshot<select
-            id="snapshot-select"
-            aria-label="Evidence snapshot"
-          ></select
-        ></label>
-        <a
-          id="print-link"
-          class="button secondary"
-          href="/print"
-          target="_blank"
-          rel="noopener"
-          >Print staging sheet ↗</a
+      <div class="workspace-label">Your workspace</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button
+          type="button"
+          class="nav-item active"
+          data-view="plan"
+          aria-current="page"
         >
-      </form>
-      <section class="decision-banner" aria-labelledby="decision-title">
-        <div class="decision-copy">
-          <p class="eyebrow">Current proposal · advisory</p>
-          <h2 id="decision-title">Loading the project…</h2>
-          <p id="decision-detail"></p>
-        </div>
-        <div class="evidence-stamp">
-          <span class="stamp-dot" aria-hidden="true"></span
-          ><span id="evidence-mode">Checking evidence</span
-          ><small id="as-of"></small>
-          <small id="confidence-basis"></small>
-        </div>
-      </section>
-      <div class="board-grid">
-        <section aria-labelledby="crews-title">
-          <div class="section-heading">
-            <h2 id="crews-title">Complete kits by crew</h2>
-            <span class="muted">One unit, one allocation.</span>
-          </div>
-          <div id="halls" class="hall-list"></div>
-          <p id="alternatives" class="footnote"></p>
-        </section>
-        <aside class="next-check" aria-labelledby="next-title">
-          <p class="eyebrow">Before the next promise</p>
-          <h2 id="next-title">The next useful check</h2>
-          <div id="next-check"></div>
-        </aside>
-      </div>
-      <section
-        id="change-section"
-        class="change-section hidden"
-        aria-labelledby="change-title"
-      >
-        <p class="eyebrow">After the new observation</p>
-        <h2 id="change-title">What changed</h2>
-        <p id="change-text"></p>
-        <button id="previous-snapshot" class="text-button" type="button">
-          Open the previous snapshot
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+            <path d="M8 9h8M8 13h5M8 17h3" /></svg
+          >Shift plan
         </button>
-      </section>
-      <section class="evidence-section" aria-labelledby="evidence-title">
-        <div class="section-heading">
+        <button type="button" class="nav-item" data-view="evidence">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m3 7 9-4 9 4v11l-9 4-9-4Zm0 0 9 5 9-5M12 12v10" /></svg
+          >Carton evidence<span id="nav-evidence-count" class="nav-count"
+            >—</span
+          >
+        </button>
+        <button type="button" class="nav-item" data-view="records">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 3h9l4 4v14H6Z M15 3v5h4M9 12h7M9 16h7" /></svg
+          >Project records
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button id="how-open" type="button" class="nav-item">
+          <span class="help-icon">?</span>How it works
+        </button>
+        <div class="local-label"><span></span>Runs on your computer</div>
+      </div>
+    </aside>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="project-switch">
+          <span class="project-icon" aria-hidden="true">▧</span
+          ><label class="sr-only" for="project-select">Project</label
+          ><select id="project-select" aria-label="Project">
+            <option>Loading project…</option></select
+          ><span id="project-kind" class="sample-badge">Sample project</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="versions-open" type="button" class="quiet-button">
+            Version history</button
+          ><button type="button" class="quiet-button import-open">
+            ＋ New project
+          </button>
+        </div>
+      </header>
+      <main id="main-content" class="workspace">
+        <div class="page-heading">
           <div>
-            <h2 id="evidence-title">Physical units &amp; evidence</h2>
-            <p class="muted">
-              Repeated sightings stay with the same physical unit.
+            <p id="project-label" class="eyebrow">Materials / Next shift</p>
+            <h1 id="page-title">Plan the next shift</h1>
+            <p id="page-description" class="page-description">
+              Know which crew has every material it needs. See the proof behind
+              each pick.
             </p>
           </div>
-          <span id="unit-count" class="small-count"></span>
+          <button id="capture-open" class="primary" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5h8l2 3h3v12H3V8h3Z" />
+              <circle cx="12" cy="13" r="4" /></svg
+            >Add carton photo
+          </button>
         </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Physical unit</th>
-                <th scope="col">Current rack</th>
-                <th scope="col">Evidence status</th>
-                <th scope="col">Open the proof</th>
-              </tr>
-            </thead>
-            <tbody id="findings"></tbody>
-          </table>
-        </div>
-        <div id="reviews" class="review-list"></div>
-      </section>
-      <section class="capture-history" aria-labelledby="history-title">
-        <div class="section-heading">
-          <div>
-            <h2 id="history-title">Saved photo readings</h2>
-            <p class="muted">
-              Replay reuses a saved reading. It does not run OCR again.
-            </p>
+        <div
+          id="notice"
+          class="notice hidden"
+          role="status"
+          aria-live="polite"
+        ></div>
+        <section id="view-plan" class="view-panel">
+          <div id="welcome-strip" class="welcome-strip">
+            <div class="intro-symbol" aria-hidden="true">↳</div>
+            <div>
+              <strong
+                >Delivery notes say what arrived. Photos show what’s
+                here.</strong
+              >
+              <p>
+                Match both to the crew’s material list. Then take a complete
+                pick list to the floor.
+              </p>
+            </div>
+            <button id="walkthrough-start" class="text-button" type="button">
+              Try the sample workflow <span aria-hidden="true">→</span>
+            </button>
           </div>
-        </div>
-        <div id="capture-list"></div>
-      </section>
-      <footer class="app-footer">
-        <p>
-          Advisory staging only. A proposal does not reserve stock or authorise
-          installation.
-        </p>
-        <p id="snapshot-id" class="mono"></p>
-      </footer>
-    </main>
-
+          <nav class="workflow" aria-label="Planning workflow">
+            <button id="step-records" type="button">
+              <span class="step-number">1</span
+              ><span
+                ><b>Add project records</b
+                ><small id="records-step-detail"
+                  >Material lists, tally &amp; priorities</small
+                ></span
+              ><span class="step-done" aria-hidden="true">✓</span></button
+            ><button id="step-photos" type="button">
+              <span class="step-number">2</span
+              ><span
+                ><b>Check cartons</b
+                ><small id="photos-step-detail"
+                  >Read a label and its rack</small
+                ></span
+              ><span class="step-done" aria-hidden="true">→</span></button
+            ><button id="step-picks" class="current" type="button">
+              <span class="step-number">3</span
+              ><span
+                ><b>Review the pick list</b
+                ><small id="picks-step-detail"
+                  >Only complete kits go forward</small
+                ></span
+              ><span class="step-done" aria-hidden="true">↓</span>
+            </button>
+          </nav>
+          <section
+            id="walkthrough"
+            class="walkthrough hidden"
+            aria-label="Sample walkthrough"
+          >
+            <div class="walkthrough-heading">
+              <div>
+                <span class="sample-badge">Synthetic sample images</span>
+                <h2>Watch the plan change as the evidence arrives</h2>
+                <p>
+                  Start with no carton sightings. Read J17, see why it counts
+                  once, then add J18.
+                </p>
+              </div>
+              <button
+                id="walkthrough-close"
+                type="button"
+                class="icon-button"
+                aria-label="Close sample walkthrough"
+              >
+                ×
+              </button>
+            </div>
+            <div id="sample-photos" class="sample-photos"></div>
+            <p class="footnote">
+              These labelled test cards run through the real local reader. They
+              are not camera or field validation.
+            </p>
+          </section>
+          <section
+            id="decision-banner"
+            class="decision-banner"
+            aria-labelledby="decision-title"
+          >
+            <div class="decision-icon" id="decision-icon" aria-hidden="true">
+              ✓
+            </div>
+            <div class="decision-copy">
+              <p class="eyebrow">Ready for the next shift</p>
+              <h2 id="decision-title">Checking the evidence…</h2>
+              <p id="decision-detail">
+                Opening project records and saved carton sightings.
+              </p>
+            </div>
+            <a
+              id="print-link"
+              class="button print-button"
+              href="/print"
+              target="_blank"
+              rel="noopener"
+              >Print pick list <span aria-hidden="true">↗</span></a
+            >
+          </section>
+          <div class="board-grid">
+            <section aria-labelledby="crews-title">
+              <div class="section-heading">
+                <h2 id="crews-title">Your crews</h2>
+                <span class="muted">One carton. One allocation.</span>
+              </div>
+              <div id="halls" class="hall-list"></div>
+              <p id="alternatives" class="footnote"></p>
+            </section>
+            <aside class="next-check" aria-labelledby="next-title">
+              <div class="section-heading">
+                <span class="small-symbol" aria-hidden="true">⌕</span>
+                <h2 id="next-title">What to check next</h2>
+              </div>
+              <div id="next-check"></div>
+              <button id="next-photo" type="button" class="secondary full">
+                Add a photo to check it
+              </button>
+            </aside>
+          </div>
+          <section
+            id="change-section"
+            class="change-section hidden"
+            aria-labelledby="change-title"
+          >
+            <div class="change-marker" aria-hidden="true">↗</div>
+            <div>
+              <h2 id="change-title">The plan has been updated</h2>
+              <p id="change-text"></p>
+              <button id="previous-snapshot" class="text-button" type="button">
+                Compare with the previous plan
+              </button>
+            </div>
+          </section>
+          <details class="plan-basis">
+            <summary>
+              What is this plan based on?<span id="evidence-mode"></span>
+            </summary>
+            <div class="basis-content">
+              <p id="as-of"></p>
+              <p id="confidence-basis"></p>
+              <p>
+                Evidence completeness describes identity, accepted contents and
+                location checks across the project. It is not a probability.
+                Holds and reservations still apply.
+              </p>
+              <p id="snapshot-id" class="mono"></p>
+            </div>
+          </details>
+        </section>
+        <section
+          id="view-evidence"
+          class="view-panel hidden"
+          aria-labelledby="evidence-title"
+        >
+          <div class="section-heading">
+            <div>
+              <h2 id="evidence-title">Every carton, with its proof</h2>
+              <p class="muted">
+                Repeated sightings stay with the same physical unit.
+              </p>
+            </div>
+            <span id="unit-count" class="small-count"></span>
+          </div>
+          <label class="search-field"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="6" />
+              <path d="m15 15 6 6" /></svg
+            ><input
+              id="evidence-search"
+              type="search"
+              placeholder="Find a carton, rack or evidence status"
+              aria-label="Search carton evidence"
+          /></label>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Physical unit</th>
+                  <th scope="col">Current rack</th>
+                  <th scope="col">Evidence status</th>
+                  <th scope="col">Open the proof</th>
+                </tr>
+              </thead>
+              <tbody id="findings"></tbody>
+            </table>
+          </div>
+          <div id="reviews" class="review-list"></div>
+          <section class="capture-history" aria-labelledby="history-title">
+            <div class="section-heading">
+              <div>
+                <h2 id="history-title">Photo readings</h2>
+                <p class="muted">
+                  Review the crop or reuse an existing reading.
+                </p>
+              </div>
+            </div>
+            <div id="capture-list"></div>
+          </section>
+        </section>
+        <section
+          id="view-records"
+          class="view-panel hidden"
+          aria-labelledby="records-title"
+        >
+          <div class="records-intro">
+            <div>
+              <h2 id="records-title">Start with what each crew needs</h2>
+              <p>
+                The material list defines a complete kit. The accepted tally
+                confirms contents. The schedule and reservations decide who goes
+                first.
+              </p>
+            </div>
+            <button type="button" class="secondary import-open">
+              Import CSV records
+            </button>
+          </div>
+          <div id="record-groups"></div>
+          <div class="template-note">
+            <p>Starting your own project?</p>
+            <a href="/api/records-template" class="text-link" download
+              >Download the blank CSV templates ↗</a
+            ><span>Fill the seven files, then import them together.</span>
+          </div>
+        </section>
+        <footer class="app-footer">
+          <span
+            >KitProof helps you plan. It does not reserve stock or authorise
+            installation.</span
+          ><a href="/labels" target="_blank" rel="noopener"
+            >Print sample carton labels ↗</a
+          >
+        </footer>
+      </main>
+    </div>
     <dialog
       id="capture-dialog"
       class="capture-dialog"
@@ -149,8 +334,8 @@
       <form id="capture-form">
         <div class="dialog-heading">
           <div>
-            <p class="eyebrow">New evidence</p>
-            <h2 id="capture-title">Read a carton photo</h2>
+            <p class="eyebrow">Carton evidence</p>
+            <h2 id="capture-title">Add a carton photo</h2>
           </div>
           <button
             type="button"
@@ -186,15 +371,15 @@
         </div>
         <div class="field-row">
           <label
-            >Capture time · project tick<input
+            >Capture order<input
               id="capture-time"
               type="number"
               min="0"
               step="1"
               required
             /><small
-              >Use when it was taken. Older photos keep their earlier
-              tick.</small
+              >Higher means later. Keep the original order for an older
+              photo.</small
             ></label
           ><label
             >Evidence type<select id="input-kind">
@@ -216,7 +401,7 @@
         <p id="ocr-note" class="field-note"></p>
         <p id="capture-error" class="error" role="alert"></p>
         <button id="read-photo" class="primary full" type="submit">
-          Read photo
+          Read label &amp; rack
         </button>
       </form>
       <section
@@ -229,11 +414,11 @@
         <div id="reading-summary"></div>
         <p id="reading-basis" class="field-note"></p>
         <button id="save-reading" type="button" class="primary full">
-          Save observation &amp; reassess
+          Save &amp; update plan
         </button>
         <p class="footnote">
-          The accepted tally decides contents and quantity. Reading a label adds
-          no acceptance.
+          A readable label proves identity. The accepted tally must still
+          confirm what is inside.
         </p>
       </section>
     </dialog>
@@ -258,6 +443,147 @@
         </button>
       </div>
       <div id="source-content"></div>
+    </dialog>
+
+    <dialog id="versions-dialog" aria-labelledby="versions-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Saved evidence</p>
+          <h2 id="versions-title">Version history</h2>
+        </div>
+        <button
+          id="versions-close"
+          type="button"
+          class="icon-button"
+          aria-label="Close version history"
+        >
+          ×
+        </button>
+      </div>
+      <p class="muted">
+        Open an earlier plan without changing its evidence. Adding a new reading
+        creates a new version.
+      </p>
+      <form id="context-form" class="version-form">
+        <label
+          >Saved plan<select
+            id="snapshot-select"
+            aria-label="Evidence snapshot"
+          ></select
+        ></label>
+      </form>
+      <p class="field-note">
+        The sample versions are prepared scenarios. Uploaded readings are
+        labelled separately.
+      </p>
+    </dialog>
+    <dialog id="import-dialog" aria-labelledby="import-title">
+      <form id="import-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Project setup</p>
+            <h2 id="import-title">Bring your material records</h2>
+          </div>
+          <button
+            id="import-close"
+            type="button"
+            class="icon-button"
+            aria-label="Close project import"
+          >
+            ×
+          </button>
+        </div>
+        <p class="muted">
+          Use a complete set of records so missing materials and existing
+          reservations stay visible.
+        </p>
+        <label
+          >Project name<input
+            id="import-project"
+            required
+            maxlength="64"
+            placeholder="For example, west-hall-fit-out"
+            autocomplete="off" /></label
+        ><label class="file-drop"
+          >Choose the seven CSV files<input
+            id="records-files"
+            type="file"
+            accept=".csv,text/csv"
+            multiple
+            required
+          /><small
+            >bom, tally, slip, schedule, reservations, observations and events ·
+            1 MB each</small
+          ></label
+        >
+        <div id="import-file-list" class="import-file-list"></div>
+        <a href="/api/records-template" class="text-link" download
+          >Download blank templates ↗</a
+        >
+        <p class="field-note">
+          Keep the header in an empty file. Photos are added after import. An
+          existing project's confirmed reservations and events must be retained.
+        </p>
+        <p id="import-error" class="error" role="alert"></p>
+        <button id="import-submit" type="submit" class="primary full">
+          Import &amp; open project
+        </button>
+      </form>
+    </dialog>
+    <dialog id="how-dialog" aria-labelledby="how-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">The idea behind KitProof</p>
+          <h2 id="how-title">A delivery note isn’t a ready-to-work kit</h2>
+        </div>
+        <button
+          id="how-close"
+          type="button"
+          class="icon-button"
+          aria-label="Close workflow explanation"
+        >
+          ×
+        </button>
+      </div>
+      <p class="how-lead">
+        A crew can only start when every required material is verified, at a
+        known rack, and available to that crew.
+      </p>
+      <ol class="how-steps">
+        <li>
+          <b>Add the project records</b>
+          <p>
+            Import the material lists, accepted tally, delivery note, shift
+            priority and reservations.
+          </p>
+        </li>
+        <li>
+          <b>Photograph the carton and rack</b>
+          <p>
+            Check the reading before saving it. Seeing J17 twice still means one
+            carton. An unreadable label stays unresolved.
+          </p>
+        </li>
+        <li>
+          <b>Take a complete pick list to the floor</b>
+          <p>
+            See which crew can be supplied, open the proof behind every pick,
+            and print the saved plan. When evidence is missing, KitProof tells
+            you what to check.
+          </p>
+        </li>
+      </ol>
+      <div class="how-example">
+        <strong>The sample, in plain words</strong>
+        <p>
+          A needs two Item C kits; B needs one. With J17 verified, B can go. Add
+          J18 and the earlier shift A can go. If B already owns J17, its
+          reservation wins.
+        </p>
+      </div>
+      <button id="how-try" type="button" class="primary full">
+        Try it with the sample project
+      </button>
     </dialog>
   </body>
 </html>
