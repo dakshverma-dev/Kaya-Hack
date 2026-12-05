@@ -6,6 +6,12 @@ KitProof is our entry for the **Kaya AI Grand Challenge, Track 02 · Contextual 
 
 ## Start here
 
+The 6 December written handoff is [here](docs/HANDOFF.md), with the confirmed
+team, submission copy and remaining physical/access steps. See [the development
+results](docs/DEVELOPMENT_RESULTS.md) for the actual counts and limitations.
+Daksh's friend now handles the video and PPT; the original member prompts below
+are historical assignments and do not override that change.
+
 1. Open **[progress.md](progress.md)**, the team's single log: the status, the strategy review, decisions, risks and next steps.
 2. Open **your own prompt** in [`prompts/`](prompts/). Each team member has one, and it contains everything they need.
 3. Read the build gate for today in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
@@ -30,5 +36,8 @@ KitProof is our entry for the **Kaya AI Grand Challenge, Track 02 · Contextual 
 | Plan the day | [Build gates](docs/BUILD_PLAN.md) |
 | Prepare the video, deck, repository and finale | [Demo and submission](docs/SUBMISSION.md) |
 | Discuss buyers, value or a future pilot | [Business Model Canvas](docs/BMC.md) |
+| Use the final roster and written submission copy | [Written handoff](docs/HANDOFF.md) |
+| Check actual development results and raw model records | [Development results](docs/DEVELOPMENT_RESULTS.md) |
+| Check verified official entry requirements | [Official requirements](docs/OFFICIAL_REQUIREMENTS.md) |
 
 [Official challenge](https://kaya-ai-grand-challenge.devpost.com/) · [Rules](https://kaya-ai-grand-challenge.devpost.com/rules) · [Judging](https://kaya-ai-grand-challenge.devpost.com/resources) · [Schedule](https://kaya-ai-grand-challenge.devpost.com/details/dates)

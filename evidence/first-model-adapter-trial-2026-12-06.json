@@ -1,0 +1,2950 @@
+{
+  "manifest": "data/dev/manifest.json",
+  "set_name": "KitProof practice set v2 (24 scenes)",
+  "level": "decision",
+  "fingerprint": "16055013184bff8b7ecab901c77f80efcaf97e96c59901de0837bf8f12adf227",
+  "commit": "693511f",
+  "date": "2026-12-06T01:14:19+05:30",
+  "python": "3.13.7",
+  "cache_state": "none (local computation, no model calls)",
+  "systems": [
+    {
+      "system": "kitproof",
+      "scenes": 24,
+      "exact": {
+        "num": 24,
+        "den": 24
+      },
+      "false_ready": {
+        "num": 0,
+        "den": 23
+      },
+      "decisive_coverage": {
+        "num": 17,
+        "den": 17
+      },
+      "sent_to_review": {
+        "num": 7,
+        "den": 7
+      },
+      "next_check_ok": {
+        "num": 6,
+        "den": 6
+      },
+      "unsupported_units": 0,
+      "system_failures": 0,
+      "latency_ms": {
+        "cold_mean": 0.148,
+        "warm_mean": 0.138
+      },
+      "cost_per_run_usd": 0.0,
+      "rows": [
+        {
+          "id": "dev_01",
+          "kind": "clean",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_02",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "B"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_03",
+          "kind": "clean",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_04",
+          "kind": "duplicate",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_05",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_06",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_07",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": true,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_08",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": true,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_09",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": true,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_10",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_11",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_12",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_13",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "C"
+          ],
+          "got": [
+            "A",
+            "C"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_14",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "B"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_15",
+          "kind": "clean",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_16",
+          "kind": "duplicate",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_17",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_18",
+          "kind": "duplicate",
+          "expected": [
+            "B",
+            "C"
+          ],
+          "got": [
+            "B",
+            "C"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_19",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": true,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_20",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": true,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_21",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": true,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_22",
+          "kind": "competing",
+          "expected": [],
+          "got": [],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A",
+            "B"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_23",
+          "kind": "competing",
+          "expected": [
+            "B",
+            "C"
+          ],
+          "got": [
+            "B",
+            "C"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_24",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        }
+      ],
+      "run_metadata": [],
+      "timing_definition": "First and second sequential passes; model load time is recorded separately when available"
+    },
+    {
+      "system": "slip_count",
+      "scenes": 24,
+      "exact": {
+        "num": 9,
+        "den": 24
+      },
+      "false_ready": {
+        "num": 14,
+        "den": 23
+      },
+      "decisive_coverage": {
+        "num": 9,
+        "den": 17
+      },
+      "sent_to_review": {
+        "num": 0,
+        "den": 7
+      },
+      "next_check_ok": {
+        "num": 0,
+        "den": 6
+      },
+      "unsupported_units": 57,
+      "system_failures": 0,
+      "latency_ms": {
+        "cold_mean": 0.1,
+        "warm_mean": 0.061
+      },
+      "cost_per_run_usd": 0.0,
+      "rows": [
+        {
+          "id": "dev_01",
+          "kind": "clean",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2"
+          ]
+        },
+        {
+          "id": "dev_02",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "B"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "B:slip-unit-3"
+          ]
+        },
+        {
+          "id": "dev_03",
+          "kind": "clean",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "B:slip-unit-1"
+          ]
+        },
+        {
+          "id": "dev_04",
+          "kind": "duplicate",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2"
+          ]
+        },
+        {
+          "id": "dev_05",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": false,
+          "false_ready": [
+            "B"
+          ],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "B:slip-unit-3"
+          ]
+        },
+        {
+          "id": "dev_06",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2"
+          ]
+        },
+        {
+          "id": "dev_07",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": false,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "B:slip-unit-3"
+          ]
+        },
+        {
+          "id": "dev_08",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": false,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2"
+          ]
+        },
+        {
+          "id": "dev_09",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": false,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2"
+          ]
+        },
+        {
+          "id": "dev_10",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "B:J17"
+          ]
+        },
+        {
+          "id": "dev_11",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "B:slip-unit-1"
+          ]
+        },
+        {
+          "id": "dev_12",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "B:J17"
+          ]
+        },
+        {
+          "id": "dev_13",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "C"
+          ],
+          "got": [
+            "A",
+            "C"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "C:slip-unit-1",
+            "A:slip-unit-2",
+            "A:slip-unit-3"
+          ]
+        },
+        {
+          "id": "dev_14",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "B"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "B:slip-unit-2"
+          ]
+        },
+        {
+          "id": "dev_15",
+          "kind": "clean",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": true,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": true,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2"
+          ]
+        },
+        {
+          "id": "dev_16",
+          "kind": "duplicate",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "A:slip-unit-3"
+          ]
+        },
+        {
+          "id": "dev_17",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": false,
+          "false_ready": [
+            "B"
+          ],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "B:slip-unit-3"
+          ]
+        },
+        {
+          "id": "dev_18",
+          "kind": "duplicate",
+          "expected": [
+            "B",
+            "C"
+          ],
+          "got": [
+            "A",
+            "B",
+            "C"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "B:slip-unit-1",
+            "C:slip-unit-2",
+            "A:slip-unit-3",
+            "A:slip-unit-4"
+          ]
+        },
+        {
+          "id": "dev_19",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": false,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2"
+          ]
+        },
+        {
+          "id": "dev_20",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": false,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "A:slip-unit-3"
+          ]
+        },
+        {
+          "id": "dev_21",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": false,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "A:slip-unit-3"
+          ]
+        },
+        {
+          "id": "dev_22",
+          "kind": "competing",
+          "expected": [],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A",
+            "B"
+          ],
+          "needs_review": true,
+          "flagged_review": false,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_23",
+          "kind": "competing",
+          "expected": [
+            "B",
+            "C"
+          ],
+          "got": [
+            "A",
+            "C"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "A:slip-unit-1",
+            "A:slip-unit-2",
+            "A:slip-unit-3",
+            "C:J120"
+          ]
+        },
+        {
+          "id": "dev_24",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [
+            "A",
+            "B"
+          ],
+          "exact": false,
+          "false_ready": [
+            "A"
+          ],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": false,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": null,
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": [
+            "B:J130",
+            "A:slip-unit-1",
+            "A:slip-unit-2"
+          ]
+        }
+      ],
+      "run_metadata": [],
+      "timing_definition": "First and second sequential passes; model load time is recorded separately when available"
+    },
+    {
+      "system": "single_prompt",
+      "scenes": 24,
+      "exact": {
+        "num": 0,
+        "den": 24
+      },
+      "false_ready": {
+        "num": 0,
+        "den": 23
+      },
+      "decisive_coverage": {
+        "num": 0,
+        "den": 17
+      },
+      "sent_to_review": {
+        "num": 7,
+        "den": 7
+      },
+      "next_check_ok": {
+        "num": 0,
+        "den": 6
+      },
+      "unsupported_units": 0,
+      "system_failures": 24,
+      "latency_ms": {
+        "cold_mean": 12595.832,
+        "warm_mean": 12386.431
+      },
+      "cost_per_run_usd": 0.0,
+      "rows": [
+        {
+          "id": "dev_01",
+          "kind": "clean",
+          "expected": [
+            "A"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_02",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_03",
+          "kind": "clean",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_04",
+          "kind": "duplicate",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_05",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_06",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_07",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_08",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": "JSONDecodeError: Unterminated string starting at: line 1 column 2077 (char 2076)",
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_09",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_10",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_11",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_12",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_13",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "C"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_14",
+          "kind": "clean",
+          "expected": [
+            "A",
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_15",
+          "kind": "clean",
+          "expected": [
+            "A"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_16",
+          "kind": "duplicate",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_17",
+          "kind": "duplicate",
+          "expected": [
+            "A"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "B"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_18",
+          "kind": "duplicate",
+          "expected": [
+            "B",
+            "C"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_19",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_20",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model output lacks valid findings",
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_21",
+          "kind": "ambiguous",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": true,
+          "check_ok": false,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_22",
+          "kind": "competing",
+          "expected": [],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A",
+            "B"
+          ],
+          "needs_review": true,
+          "flagged_review": true,
+          "resolvable": false,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_23",
+          "kind": "competing",
+          "expected": [
+            "B",
+            "C"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        },
+        {
+          "id": "dev_24",
+          "kind": "competing",
+          "expected": [
+            "B"
+          ],
+          "got": [],
+          "exact": false,
+          "false_ready": [],
+          "truly_not_ready": [
+            "A"
+          ],
+          "needs_review": false,
+          "flagged_review": true,
+          "resolvable": true,
+          "decisive_correct": false,
+          "system_error": "ValueError: Model assignments must contain unit-ID lists",
+          "check_scored": false,
+          "check_ok": null,
+          "unsupported_units": []
+        }
+      ],
+      "run_metadata": [
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "178f06d12ea670011076d473b95c2dd45e6823e38f62feac29d13fd93fb18952",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 18824044300,
+          "load_duration": 5346356700,
+          "prompt_eval_count": 542,
+          "eval_count": 126,
+          "done_reason": "stop",
+          "elapsed_ms": 18869.62,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "4687cfbed590d46c8cb188057bfb6fdb7d02d6a76aecc37d13c432281705becd",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 12788724900,
+          "load_duration": 611454900,
+          "prompt_eval_count": 618,
+          "eval_count": 176,
+          "done_reason": "stop",
+          "elapsed_ms": 12801.29,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "a134a20933d57c20c5ec329d4d9abe023e00d7d76e6af0aa1705c0b9d3958812",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 5823569400,
+          "load_duration": 317622200,
+          "prompt_eval_count": 466,
+          "eval_count": 87,
+          "done_reason": "stop",
+          "elapsed_ms": 5838.45,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "6691c83b696fc42ead193a7b76f4191b2cc1dec3eb752fae916fbd54c77b6c59",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 8013244200,
+          "load_duration": 283345100,
+          "prompt_eval_count": 542,
+          "eval_count": 112,
+          "done_reason": "stop",
+          "elapsed_ms": 8018.53,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "e950cf89be3fb3993c8b5172e97b140118f5565c5b20d6ce195825254c8e19af",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 17494345900,
+          "load_duration": 267518400,
+          "prompt_eval_count": 770,
+          "eval_count": 270,
+          "done_reason": "stop",
+          "elapsed_ms": 17515.34,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "75f6cc227e690492cee1a70125640c20357c6ab5dae503e10cccba7b793fb807",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 16136146400,
+          "load_duration": 287981600,
+          "prompt_eval_count": 694,
+          "eval_count": 199,
+          "done_reason": "stop",
+          "elapsed_ms": 16143.86,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "93fa2142aa405a97da6b8b309de8b903b9a94cfb6dda0890d4b982792ec4b1af",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 6693192100,
+          "load_duration": 294161800,
+          "prompt_eval_count": 542,
+          "eval_count": 91,
+          "done_reason": "stop",
+          "elapsed_ms": 6706.48,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "c53485c90df5ad6a7e5e193f7dd0e8a566f22ef2e631b89279a46d9624a0e1ad",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 44342065200,
+          "load_duration": 278564700,
+          "prompt_eval_count": 534,
+          "eval_count": 768,
+          "done_reason": "length",
+          "elapsed_ms": 44346.67,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "de4b98b4286078b6cf4c36496e8a9bc899eeac753fe7207504a19cf32753f1cf",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 12708570300,
+          "load_duration": 351946700,
+          "prompt_eval_count": 618,
+          "eval_count": 140,
+          "done_reason": "stop",
+          "elapsed_ms": 12712.85,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "8b5de8a20b988a52baf7c585667a7ba3c5ef8c8087a6b906d853eb0f76c8dd0a",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 8838504100,
+          "load_duration": 358882400,
+          "prompt_eval_count": 562,
+          "eval_count": 122,
+          "done_reason": "stop",
+          "elapsed_ms": 8843.26,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "aec2714a594d96f9834bcce3d16f7d98a312f721a77252a211fdbac64b2f476b",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 8152164400,
+          "load_duration": 293984100,
+          "prompt_eval_count": 542,
+          "eval_count": 126,
+          "done_reason": "stop",
+          "elapsed_ms": 8154.03,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "ec015dcb29db22e0a2ba01a3b362b6a6d5452cec476b73d248b11308815dbdef",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 10930977600,
+          "load_duration": 285600000,
+          "prompt_eval_count": 662,
+          "eval_count": 147,
+          "done_reason": "stop",
+          "elapsed_ms": 10933.05,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "729a4920807040a1b78be77aee88d92190c2a0030712d5160404a91d6ecf22f2",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 14679746000,
+          "load_duration": 268161700,
+          "prompt_eval_count": 700,
+          "eval_count": 204,
+          "done_reason": "stop",
+          "elapsed_ms": 14696.89,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "435c3809c51c1dfb2b4d6018922858c4962c3f2f0dec659ebda6818d50c460a6",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 9748859500,
+          "load_duration": 268531300,
+          "prompt_eval_count": 573,
+          "eval_count": 132,
+          "done_reason": "stop",
+          "elapsed_ms": 9783.3,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "898ac96603f69db774f988e591f85d7036803628cb70f468dd80f80a74cb0e17",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 8918206400,
+          "load_duration": 271835400,
+          "prompt_eval_count": 592,
+          "eval_count": 121,
+          "done_reason": "stop",
+          "elapsed_ms": 8927.94,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "c8e6e41f9320175bb8e91084998b3c6855233d97dd2fd8da5837958fe2c19384",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 11345943200,
+          "load_duration": 281404900,
+          "prompt_eval_count": 689,
+          "eval_count": 149,
+          "done_reason": "stop",
+          "elapsed_ms": 11359.4,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "e5dbd4c4a25e01913a263c324f54498bb16523e425010ec47587278ee4683639",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 13628539300,
+          "load_duration": 273234300,
+          "prompt_eval_count": 618,
+          "eval_count": 193,
+          "done_reason": "stop",
+          "elapsed_ms": 13632.86,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "316ba0d4da94a752c977000f78b89bb089baf5576250a8807948b4320468a6b7",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 10927536700,
+          "load_duration": 293655000,
+          "prompt_eval_count": 624,
+          "eval_count": 145,
+          "done_reason": "stop",
+          "elapsed_ms": 10951.28,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "5f1347b84584bbf56896f78304162446c5b60d9674ea22d7e5117b8befc4e177",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 6605745200,
+          "load_duration": 290122300,
+          "prompt_eval_count": 534,
+          "eval_count": 85,
+          "done_reason": "stop",
+          "elapsed_ms": 6611.73,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "5c868c0c77e22cacf47129f59f5068f0c562edaf03a717ae68b47ba6ef786e2a",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 11202961200,
+          "load_duration": 279661500,
+          "prompt_eval_count": 618,
+          "eval_count": 146,
+          "done_reason": "stop",
+          "elapsed_ms": 11208.33,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "b44e6d8bf79fdceaf87c5b41a1acc86ad12133bf82307db4c31b1d4fb58d0149",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 12379938200,
+          "load_duration": 265044000,
+          "prompt_eval_count": 580,
+          "eval_count": 177,
+          "done_reason": "stop",
+          "elapsed_ms": 12385.24,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "4bbb5ef63caf9f8368d37dd6cd777e577c534535d6dbc9ff05c9797ff4518e41",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 6624239500,
+          "load_duration": 277218400,
+          "prompt_eval_count": 477,
+          "eval_count": 92,
+          "done_reason": "stop",
+          "elapsed_ms": 6632.28,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "98e6f37155970a3b7a4b57cd7f44ec7c26f42122f005ee0460ace051113702ed",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 12511668000,
+          "load_duration": 291098600,
+          "prompt_eval_count": 657,
+          "eval_count": 170,
+          "done_reason": "stop",
+          "elapsed_ms": 12516.28,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "b9f7693190f997bed1b16b676ff12ab1c1c4f39bfddc605854682baf135095e3",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 12644735300,
+          "load_duration": 283939800,
+          "prompt_eval_count": 676,
+          "eval_count": 168,
+          "done_reason": "stop",
+          "elapsed_ms": 12654.95,
+          "measurement_pass": 1
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "178f06d12ea670011076d473b95c2dd45e6823e38f62feac29d13fd93fb18952",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 9356091600,
+          "load_duration": 297862100,
+          "prompt_eval_count": 542,
+          "eval_count": 126,
+          "done_reason": "stop",
+          "elapsed_ms": 9370.66,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "4687cfbed590d46c8cb188057bfb6fdb7d02d6a76aecc37d13c432281705becd",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 9764318800,
+          "load_duration": 274192000,
+          "prompt_eval_count": 618,
+          "eval_count": 146,
+          "done_reason": "stop",
+          "elapsed_ms": 9777.5,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "a134a20933d57c20c5ec329d4d9abe023e00d7d76e6af0aa1705c0b9d3958812",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 5518610800,
+          "load_duration": 267721900,
+          "prompt_eval_count": 466,
+          "eval_count": 84,
+          "done_reason": "stop",
+          "elapsed_ms": 5525.72,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "6691c83b696fc42ead193a7b76f4191b2cc1dec3eb752fae916fbd54c77b6c59",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 8463384700,
+          "load_duration": 284062900,
+          "prompt_eval_count": 542,
+          "eval_count": 112,
+          "done_reason": "stop",
+          "elapsed_ms": 8469.55,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "e950cf89be3fb3993c8b5172e97b140118f5565c5b20d6ce195825254c8e19af",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 18256024400,
+          "load_duration": 276593400,
+          "prompt_eval_count": 770,
+          "eval_count": 270,
+          "done_reason": "stop",
+          "elapsed_ms": 18258.35,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "75f6cc227e690492cee1a70125640c20357c6ab5dae503e10cccba7b793fb807",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 16412442300,
+          "load_duration": 291030500,
+          "prompt_eval_count": 694,
+          "eval_count": 199,
+          "done_reason": "stop",
+          "elapsed_ms": 16441.43,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "93fa2142aa405a97da6b8b309de8b903b9a94cfb6dda0890d4b982792ec4b1af",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 7045606000,
+          "load_duration": 277697700,
+          "prompt_eval_count": 542,
+          "eval_count": 91,
+          "done_reason": "stop",
+          "elapsed_ms": 7049.78,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "c53485c90df5ad6a7e5e193f7dd0e8a566f22ef2e631b89279a46d9624a0e1ad",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 47146661900,
+          "load_duration": 284776300,
+          "prompt_eval_count": 534,
+          "eval_count": 768,
+          "done_reason": "length",
+          "elapsed_ms": 47149.31,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "de4b98b4286078b6cf4c36496e8a9bc899eeac753fe7207504a19cf32753f1cf",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 13591216100,
+          "load_duration": 321740400,
+          "prompt_eval_count": 618,
+          "eval_count": 140,
+          "done_reason": "stop",
+          "elapsed_ms": 13619.64,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "8b5de8a20b988a52baf7c585667a7ba3c5ef8c8087a6b906d853eb0f76c8dd0a",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 9071834800,
+          "load_duration": 296222900,
+          "prompt_eval_count": 562,
+          "eval_count": 122,
+          "done_reason": "stop",
+          "elapsed_ms": 9081.76,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "aec2714a594d96f9834bcce3d16f7d98a312f721a77252a211fdbac64b2f476b",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 8487551700,
+          "load_duration": 299492500,
+          "prompt_eval_count": 542,
+          "eval_count": 126,
+          "done_reason": "stop",
+          "elapsed_ms": 8491.81,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "ec015dcb29db22e0a2ba01a3b362b6a6d5452cec476b73d248b11308815dbdef",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 11234719900,
+          "load_duration": 287666400,
+          "prompt_eval_count": 662,
+          "eval_count": 147,
+          "done_reason": "stop",
+          "elapsed_ms": 11260.44,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "729a4920807040a1b78be77aee88d92190c2a0030712d5160404a91d6ecf22f2",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 15212871000,
+          "load_duration": 285883300,
+          "prompt_eval_count": 700,
+          "eval_count": 204,
+          "done_reason": "stop",
+          "elapsed_ms": 15219.87,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "435c3809c51c1dfb2b4d6018922858c4962c3f2f0dec659ebda6818d50c460a6",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 10159070000,
+          "load_duration": 285812300,
+          "prompt_eval_count": 573,
+          "eval_count": 132,
+          "done_reason": "stop",
+          "elapsed_ms": 10162.2,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "898ac96603f69db774f988e591f85d7036803628cb70f468dd80f80a74cb0e17",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 9178297100,
+          "load_duration": 285708800,
+          "prompt_eval_count": 592,
+          "eval_count": 121,
+          "done_reason": "stop",
+          "elapsed_ms": 9184.35,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "c8e6e41f9320175bb8e91084998b3c6855233d97dd2fd8da5837958fe2c19384",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 11674702400,
+          "load_duration": 288588300,
+          "prompt_eval_count": 689,
+          "eval_count": 149,
+          "done_reason": "stop",
+          "elapsed_ms": 11677.52,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "e5dbd4c4a25e01913a263c324f54498bb16523e425010ec47587278ee4683639",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 13841410100,
+          "load_duration": 283268400,
+          "prompt_eval_count": 618,
+          "eval_count": 193,
+          "done_reason": "stop",
+          "elapsed_ms": 13858.33,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "316ba0d4da94a752c977000f78b89bb089baf5576250a8807948b4320468a6b7",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 10833286600,
+          "load_duration": 280818600,
+          "prompt_eval_count": 624,
+          "eval_count": 145,
+          "done_reason": "stop",
+          "elapsed_ms": 10842.35,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "5f1347b84584bbf56896f78304162446c5b60d9674ea22d7e5117b8befc4e177",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 6852155000,
+          "load_duration": 281263200,
+          "prompt_eval_count": 534,
+          "eval_count": 85,
+          "done_reason": "stop",
+          "elapsed_ms": 6861.37,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "5c868c0c77e22cacf47129f59f5068f0c562edaf03a717ae68b47ba6ef786e2a",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 10930689400,
+          "load_duration": 278415300,
+          "prompt_eval_count": 618,
+          "eval_count": 146,
+          "done_reason": "stop",
+          "elapsed_ms": 10944.19,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "b44e6d8bf79fdceaf87c5b41a1acc86ad12133bf82307db4c31b1d4fb58d0149",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 12176551400,
+          "load_duration": 280685300,
+          "prompt_eval_count": 580,
+          "eval_count": 177,
+          "done_reason": "stop",
+          "elapsed_ms": 12185.1,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "4bbb5ef63caf9f8368d37dd6cd777e577c534535d6dbc9ff05c9797ff4518e41",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 6609583500,
+          "load_duration": 283861600,
+          "prompt_eval_count": 477,
+          "eval_count": 92,
+          "done_reason": "stop",
+          "elapsed_ms": 6627.37,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "98e6f37155970a3b7a4b57cd7f44ec7c26f42122f005ee0460ace051113702ed",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 12607874200,
+          "load_duration": 282047000,
+          "prompt_eval_count": 657,
+          "eval_count": 170,
+          "done_reason": "stop",
+          "elapsed_ms": 12622.61,
+          "measurement_pass": 2
+        },
+        {
+          "model": "gemma3:4b",
+          "endpoint": "http://127.0.0.1:11434",
+          "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "prompt_sha256": "13bed157d2647ab5b5e729da0a0728832a23e0a6f5f0a7f3aab6819fa27e1909",
+          "input_sha256": "b9f7693190f997bed1b16b676ff12ab1c1c4f39bfddc605854682baf135095e3",
+          "input_level": "typed_snapshot_decision",
+          "response_cache": false,
+          "api_cost_usd": 0,
+          "cost_scope": "No API charge; hardware and electricity excluded",
+          "total_duration": 12524121400,
+          "load_duration": 289131100,
+          "prompt_eval_count": 676,
+          "eval_count": 168,
+          "done_reason": "stop",
+          "elapsed_ms": 12545.27,
+          "measurement_pass": 2
+        }
+      ],
+      "timing_definition": "First and second sequential passes; model load time is recorded separately when available"
+    }
+  ]
+}
