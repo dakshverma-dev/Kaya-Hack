@@ -290,7 +290,9 @@ source navigation, printable views, saved replay and the real MCP handoff.
 storekeeper walkthrough remain unverified.** Use the printable labels to run
 those trials and record actual failures as well as successes. Member 1 joins
 the walkthrough. No practitioner quote or real-photo success is invented.
-Independent blind evaluation and the video remain Member 4's work; the final
-team code/model freeze is separate from a Member 2/3 software checkpoint.
+The development comparison is implemented; independent blind evaluation still
+needs the original frozen manifest. The user has assigned the video and deck
+to a friend. Final media links and submission confirmation remain separate
+from the verified software checkpoint.
 
 Specifications and the shared log live on [`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs). Read [AGENTS.md](AGENTS.md) before contributing.
