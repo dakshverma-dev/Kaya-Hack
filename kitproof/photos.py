@@ -64,6 +64,26 @@ def prepare_image(content, crop=None):
     return png(clean), png(clean.crop(tuple(box))), box, list(clean.size)
 
 
+def registered_installations():
+    """Find existing Windows installs without changing registry or PATH."""
+    if os.name != "nt":
+        return []
+    import winreg
+    paths = []
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+            try:
+                with winreg.OpenKey(hive, r"SOFTWARE\Tesseract-OCR", 0, winreg.KEY_READ | view) as key:
+                    try:
+                        location = winreg.QueryValueEx(key, "Path")[0]
+                    except OSError:
+                        location = ""
+                    paths.append(location)
+            except OSError:
+                pass
+    return list(dict.fromkeys(paths))
+
+
 def tesseract_command():
     configured = os.environ.get("TESSERACT_CMD")
     if configured:
@@ -72,7 +92,8 @@ def tesseract_command():
     if found:
         return found
     for location in (Path(__file__).resolve().parent.parent / ".tools/tesseract/tesseract.exe",
-                     Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Tesseract-OCR/tesseract.exe"):
+                     Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Tesseract-OCR/tesseract.exe",
+                     *(Path(p) / "tesseract.exe" for p in registered_installations() if p)):
         if location.is_file():
             return str(location.resolve())
     return None

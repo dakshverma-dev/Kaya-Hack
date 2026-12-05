@@ -149,7 +149,9 @@ On Ubuntu install `tesseract-ocr` and `tesseract-ocr-eng`; on macOS use
 installation can be selected with `TESSERACT_CMD`. The Windows download comes
 from the official Tesseract 5.5.3 release; its SHA-256 is pinned and verified
 before installation. Installation refuses an existing incomplete target folder.
-No API key or paid model service is used.
+An existing Windows installation is reused from its recorded path; setup never
+silently replaces it. A first Windows installation may request normal Windows
+installation permission. No API key or paid model service is used.
 
 Open the **paired URL printed in the terminal**. The board shows the selected
 snapshot, complete picks by crew, material gaps, protected reservations,
