@@ -133,6 +133,39 @@ python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/s
 
 These minimal examples retain the original single-item interface. The CSV seed adds the complete rail requirements and source navigation.
 
+## Score it
+
+```powershell
+# Score KitProof and the "trust the delivery note" baseline on the 24 practice scenes
+python -m kitproof.evaluate run data/dev/manifest.json
+
+# Print the fingerprint that proves a test set hasn't changed since it was frozen
+python -m kitproof.evaluate fingerprint data/dev/manifest.json
+
+# Check a test set's format without running KitProof or any baseline
+python -m kitproof.evaluate check data/blind/manifest.json
+```
+
+The scoring tool reads two layouts: the practice set's `scenes` (one file per scene) and the blind set's `cases` (everything in one file, with a `snapshot` per case). See the top of `kitproof/evaluate.py` for both. Systems only ever receive a case's snapshot, never its expected answer.
+
+The scorecard reports exact decisions, false-ready halls (promising a hall materials the evidence doesn't support), decisive coverage, ambiguous scenes sent to review, whether a useful next check was named, promised units without evidence, system failures, latency and cost. The 24 practice scenes in `data/dev/` use typed observations and were written by the team. They are development checks, not independent blind or camera accuracy results. The original frozen private manifest was unavailable during the 6 December completion pass; no blind score is claimed.
+
+The optional single-prompt baseline uses an installed local **Gemma 3 4B** through Ollama. Install Ollama and pull `gemma3:4b`, start the local service, then run:
+
+```powershell
+python -m kitproof.evaluate run data/dev/manifest.json --systems kitproof,slip_count,single_prompt --out .kitproof/development-results.json
+```
+
+It sends the same typed snapshot in one request, with a strict JSON output schema, no tools and no expected answers. Although the model supports vision, this comparison sends no images and cannot measure vision quality. Temperature is 0, seed 17, context 4096 and output limit 768 tokens. Reports record the model digest, prompt/schema hashes, call timings and failure count. Raw requests, responses and normalized outputs are saved under ignored `.kitproof/model-runs/`. Invalid or truncated responses are scored as system failures and never repaired using KitProof. API cost is $0; hardware and electricity are excluded. First/second-pass timings are sequential calls, not individually cold-loaded model calls; Ollama may reuse weights and prompt prefixes. Optional overrides: `KITPROOF_BASELINE_MODEL`, `KITPROOF_OLLAMA_URL` and `KITPROOF_BASELINE_RECORDS`.
+
+To evaluate the original private set, use `python -m kitproof.blind_eval data/blind/manifest.json`. The runner checks the recorded frozen fingerprint before inference, keeps detailed rows private and writes a separate aggregate summary. A missing or changed manifest stops the run; it never manufactures a replacement set.
+
+## Evidence scores and limits
+
+Findings expose `confidence_score` and `evidence_checks` for readable identity, accepted contents and an undisputed current location. The root `confidence` object averages those completed checks, including unresolved observations as zero. This is **evidence completeness out of 100, not a calibrated probability** of recognition or correctness. Holds, reservations, BOM requirements and allocation rules still decide availability. Source resolution's separate `source_integrity` score means the archived bytes match their SHA-256, not that the source is true.
+
+Real carton photography, a physical phone/network trial, a practitioner walkthrough and the original blind evaluation remain unperformed. The automated photo tests use clearly labelled synthetic image cards. No customer validation, time saved or field accuracy is claimed.
+
 ## Photo capture, evidence board and printable sheet
 
 Install the Python dependencies above, then check local OCR. Windows can install
@@ -257,7 +290,9 @@ source navigation, printable views, saved replay and the real MCP handoff.
 storekeeper walkthrough remain unverified.** Use the printable labels to run
 those trials and record actual failures as well as successes. Member 1 joins
 the walkthrough. No practitioner quote or real-photo success is invented.
-Independent blind evaluation and the video remain Member 4's work; the final
-team code/model freeze is separate from a Member 2/3 software checkpoint.
+The development comparison is implemented; independent blind evaluation still
+needs the original frozen manifest. The user has assigned the video and deck
+to a friend. Final media links and submission confirmation remain separate
+from the verified software checkpoint.
 
 Specifications and the shared log live on [`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs). Read [AGENTS.md](AGENTS.md) before contributing.

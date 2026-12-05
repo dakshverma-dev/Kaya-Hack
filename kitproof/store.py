@@ -181,6 +181,9 @@ class Store:
         if hashlib.sha256(content).hexdigest() != metadata["file_hash"]:
             raise ProjectError("source_corrupt", "Stored source hash does not match")
         result = dict(metadata, project=project, reference=reference, schema_version=SCHEMA_VERSION)
+        result["confidence"] = {"score": 100, "scale": "0-100", "kind": "source_integrity",
+                                "calibrated_probability": False,
+                                "definition": "The archived bytes match the cited SHA-256; this is not a claim that the source is true"}
         if metadata["kind"] == "asset":
             result["content_base64"] = base64.b64encode(content).decode("ascii")
         return result

@@ -22,6 +22,7 @@ def build_server(database=None):
                 return action(store)
         except (ValueError, OSError) as exc:
             return {"schema_version": tools.SCHEMA_VERSION,
+                    "confidence": {"score": 0, "scale": "0-100", "kind": "unresolved_error", "calibrated_probability": False},
                     "error": {"code": getattr(exc, "code", "invalid_input"), "message": str(exc)},
                     "review_requests": [{"check": "Correct or provide the referenced project record"}]}
 
