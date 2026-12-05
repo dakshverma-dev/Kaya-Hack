@@ -4,10 +4,12 @@ _Last updated: 2026-12-06 IST, by Daksh_
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
-- **6 Dec update:** Daksh implemented the remaining Member 2 integration and Member 3 software in [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5), merged into `main` at `aa2ef675`. Local OCR, paired phone upload, evidence/crop navigation, saved replay and printable views are tested. Genuine camera captures, a practitioner walkthrough and the fresh-camera-photo trial remain unverified. No blind inputs or answer keys were opened.
-- **Problem statement (one line):** KitProof is a staging agent. It promises an electrical crew a *complete* material kit only when it can prove every unit from evidence, and it tells the superintendent the one check that would change its answer.
-- **Status:** **software ready; physical and submission evidence incomplete.** PR #5 adds the Member 2/3 photo/view integration to the existing backend. **61 tests pass**, both MCP smoke checks pass, and Windows/Ubuntu CI passes on `e10ece8`. A clean archived source copy and fresh Windows/Python 3.13 environment pass installation checks. The unchanged evaluation harness in a temporary combined copy passes **74 tests** and the 24 practice scenes; no blind result is claimed.
-- **Next gate:** run the prepared real-camera and storekeeper trials, finish Member 4's independent scorecard and complete the presentation/submission. The repository's internal submission target remains 6 Dec, 19:00 IST; Member 1 owns confirmation of official rules. The blind set was logged as frozen on 3 Dec, superseding older pending bullets.
+- **Current status · 6 Dec:** software and development evaluation are complete in [PR #7](https://github.com/dakshverma-dev/Kaya-Hack/pull/7), head `c366655`. **83 tests pass**, external MCP and synthetic photo-to-MCP checks pass. Explicit evidence scores, the 24-scene scoring tools and a recorded local-model baseline are implemented. CI/merge verification is in progress.
+- **Development result:** KitProof 24/24 exact, false-ready 0/23; slip-count 9/24, 14/23; configured single-prompt Gemma 3 4B 2/24, 8/23 plus 28 invented hall IDs. Typed public development scenes only; no blind or camera-accuracy claim. Full records and retained failed experiment are being added to the canonical docs.
+- **Team:** Daksh Verma, Srishti, Yash Shindel and Kartik Chilkoti; all IIT Madras students. Students division. Official criteria: accuracy, customer value, trustworthiness and build quality; no published numerical weights found. Deadline 6 Dec, 23:45 IST.
+- **User scope change:** Daksh's friend now handles the video and PPT. Further media/deck authoring is stopped. Finish software, truthful written submission copy and handoff; wait for the friend's final links before the actual entry can be complete.
+- **Open:** genuine carton photos, physical phone/network test, practitioner walkthrough, original private blind manifest/run, judge access to the private repo, final media links and submission confirmation. No physical result, feedback or accepted entry has been invented.
+- **Problem:** promise a crew a complete material kit only when every physical unit has evidence, and name the useful next check when it does not.
 
 ## Repository layout
 - **`main`** is the product only: `kitproof/`, `tests/`, `fixtures/` (sample data), `README.md` (product and how to run it) and `AGENTS.md`.
@@ -26,17 +28,15 @@ _Last updated: 2026-12-06 IST, by Daksh_
 - **Restructured the repository:** product-only `main`, the `prompts-and-docs` branch, and one prompt per team member. (2026-11-30)
 
 ## In progress (what, who, expected by when)
-- **Member 2 (Daksh):** backend and Member 3 software integration implemented and cold-tested in PR #5. No teammate acknowledgement is needed for the interface he now implemented on both sides. The full-team freeze remains distinct from the software checkpoint.
-Owners and dates come from the member prompts in `prompts/`. Each member writes their name in their prompt and in this section.
-- **Member 1 (product lead):** confirm the judging rules (1 Dec 12:00); write the final pitch (end of 1 Dec).
-- **Member 2/3:** physical capture protocol and printable J17–J19/G1/R1/R2 cards are ready; genuine captures, a fresh-camera-photo challenge and a practitioner walkthrough still require actual physical work.
-- **Member 4 (proof and video):** the decision-level blind set was logged as frozen on 3 Dec. The scoring tool, delivery-note baseline and 24 practice scenes are on `feat/evaluate` (`70f58c4` after PR #4). The multimodal baseline and completed independent scorecard/video are not recorded. Keep blind case contents private.
+- **Daksh:** final software CI/merge, fresh archived-source install and canonical written handoff. Product head `c366655`; the last change records the user's media handoff in the README.
+- **Daksh's friend:** video and PPT, explicitly reassigned by the user. No further authoring here. Final links are needed for submission.
+- **Physical trials:** printable cards and protocol are ready; genuine captures, actual phone/network use and a practitioner walkthrough still require physical work.
 
-## Pending (ordered by impact on winning)
-1. **Genuine physical photo trial:** use the implemented photo path and printable labels; record the actual captures, including an unreadable label and a fresh-camera challenge. See [PHOTO_CAPTURE.md](docs/PHOTO_CAPTURE.md).
-2. **Independent blind scorecard and both baselines** (Member 4). The freeze was recorded on 3 Dec; no blind run was performed in this session.
-3. **Practitioner walkthrough, judging rules and pitch** (Member 1 with Member 3). Phone, evidence and printable views are implemented, but real practitioner feedback is not recorded.
-4. **Final team freeze, video, deck and submission** (Members 1, 4 and 2). The software checkpoint and same-machine clean install do not establish these gates.
+## Pending (ordered by impact on submission)
+1. Friend's final video/deck links, judge access to the private repository, final Devpost submission and confirmation. Official close: 6 Dec, 23:45 IST.
+2. Genuine carton photo and fresh-camera trials. See [PHOTO_CAPTURE.md](docs/PHOTO_CAPTURE.md).
+3. Original frozen private manifest, followed by an independently frozen-code evaluation. No blind score exists from this pass.
+4. Practitioner walkthrough and matched manual timing study. Feedback is none yet; no time-saving or commercial validation is claimed.
 
 ## Decisions and changes (newest first: date, decision, why, what it replaces)
 - **2026-12-02: keep the existing product and JSON API; add a stored-project interface.** Use the confirmed `mcp.server.MCPServer` API from installed `mcp==2.3.0`, typed structured responses, and a separate source resolver. Multi-item BOMs check rails instead of assuming them; equal schedule ranks go to human choice. An unknown label's next check no longer claims it will create a new unit. This strengthens the agreed track without a pivot.
@@ -47,18 +47,15 @@ Owners and dates come from the member prompts in `prompts/`. Each member writes 
 - **2026-11-30: `progress.md` is the single team log.** It replaces `WHATS_HAPPENING.md`.
 
 ## Risks and blockers
-- **R1: Physical validation remains incomplete (highest).** The photo/MCP/view integration is implemented and tested on synthetic images. Genuine object-camera captures and practitioner use have not been verified. Cut live-demo fragility before cutting evidence quality.
-- **R2: The demo doesn't land, or the domain feels too niche.** Mitigation: one clear switch moment, the printed sheet, plain language (Member 1 and Member 4).
-- **R3: Live vision is fragile.** Mitigation: replay first, marked as replay on screen.
-- **Practice-set gap resolved in PR #2:** unknown unreadable labels now return a sourced closer-crop check at R2 and request review without incrementing stock. Regression: `test_unknown_label_has_a_sourced_next_check_without_promising_new_stock`. Member 4 should rerun the practice harness after merge; no new score is claimed here.
-- **R4 (new): Four owners, one log.** The log can fall out of sync, and the owners depend on each other. Mitigation: each prompt names its dependencies. Agree the observation JSON (Members 2 and 3) on 1 Dec. Everyone updates this log at least once a day.
-- **BLOCKER (info): The official judging weights are unverified.** The Devpost pages return **HTTP 403** to automated fetches (checked 2026-11-30). **Member 1** must confirm them in a browser by 1 Dec 12:00.
-- **Team roster and names:** not recorded yet. Each member fills in their prompt.
+- **Physical validation:** synthetic OCR checks establish software integration only. Real lighting, camera angle, labels and site use remain untested.
+- **Independent evaluation:** the original private manifest is unavailable. A perfect development score cannot establish generalization.
+- **Submission access:** repository is private, final media links are with the friend and no submitted-entry confirmation exists.
+- **Resolved:** official pages are accessible; criteria and requirements are recorded. Four names, IIT Madras affiliation and Students division are confirmed. There are no published numeric judging weights on the inspected pages.
 
 ## Next steps (the next 3 actions, each one runnable by anyone)
-1. Follow PR #5's product README: install dependencies, check local OCR with `python -m kitproof.setup_ocr`, run `python -m kitproof.photo_smoke`, then `python -m kitproof.web --demo` and open its paired URL.
-2. Print `/labels`, choose **photo start**, and carry out the object-camera capture sequence in `docs/PHOTO_CAPTURE.md`. Save and inspect actual observations rather than treating the synthetic card smoke as physical proof.
-3. Member 4 finishes the independent evaluation using the frozen set and recorded candidate configuration. Keep cached replay, synthetic image checks, real-camera results and blind scores distinct.
+1. Follow the product README: `python -m kitproof.setup_ocr`, `python -m kitproof.photo_smoke`, then `python -m kitproof.web --demo` and open its paired URL.
+2. Use [HANDOFF.md](docs/HANDOFF.md) and [DEVELOPMENT_RESULTS.md](docs/DEVELOPMENT_RESULTS.md) for accurate submission copy and numbers. Add the friend's final video/deck links and arrange judge access before submitting.
+3. Carry out the prepared physical capture/walkthrough steps; recover the original blind manifest and run the fingerprint guard before inference. Keep every unperformed gate marked open.
 
 ---
 
@@ -98,6 +95,16 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-06 · Final software/evaluation checks and media handoff
+Product [PR #7](https://github.com/dakshverma-dev/Kaya-Hack/pull/7), inference head `2f55bd7`, scoring/final head `c366655`, brings in `feat/evaluate`, retains the full photo README and adds the explicit evidence score. Evidence completeness is not a probability or an allocation override. Local Gemma 3 4B baseline: one typed-snapshot prompt, strict output schema, no tools/answers, full raw calls saved. All **83 tests pass**; external stdio MCP and photo smoke pass. Photo smoke performs actual OCR on synthetic cards and covers duplicates, stale replay, unreadable identity, B→A, reservations, unknown ID and archived sources.
+
+Failed experiment retained: first adapter trial had 24/24 format failures; it cannot support model reasoning claims. After a generic strict-schema fix, the full 48-call development run completed with no protocol failures. Model outputs exposed an existing scorer bug where returned hall names could set the false-ready denominator. Fixed the denominator to input requirements and rescored saved outputs without further inference. Candidate: exact 24/24, false-ready 0/23; slip-count: 9/24 and 14/23; Gemma: 2/24 and 8/23, plus 28 invented hall IDs and 18 units lacking a located evidence finding. No tuning or blind answers were involved. Mean first-pass typed times: 0.144 ms, 0.057 ms and 10,150.752 ms respectively; model weights/prompt prefixes may be reused. Paid API cost zero, hardware/electricity excluded. Details and configuration go in docs/DEVELOPMENT_RESULTS.md with raw development records.
+
+Official Devpost pages are now accessible. Roster confirmed by user: Daksh Verma, Srishti, Yash Shindel, Kartik Chilkoti; IIT Madras students. The original blind manifest was absent from expected project copies and connected Drive search; no replacement created. The blind runner's missing-file guard was verified. Physical/practitioner trials remain unperformed. **Scope correction:** user explicitly gave video/PPT to a friend; further work on both was stopped. Existing partial media work is not a final deliverable. Next: verify CI/merge, publish canonical written handoff, arrange judge access and combine the friend's final media links for submission. No submitted entry is claimed.
+
+### 2026-12-06 · Final evaluation and submission preparation started
+User requested completion of the remaining work and confirmed the four IIT Madras student team members listed above. Official Devpost home/rules/resources/schedule pages are now accessible, superseding the earlier automated-403 blocker. The home page confirms a 6 Dec 2026 23:45 IST close, a video up to five minutes, an 8–10 slide deck and all team names/affiliations. The four published judging criteria are accuracy, customer value, trustworthiness and build quality; no numeric weights are published on the inspected pages. Every answer needs a confidence score, so the textual-only confidence basis will gain an explicitly defined evidence-completeness score, never an invented probability. Merge of `feat/evaluate` preserves both README sections; its 74 combined tests passed before confidence changes. The frozen private manifest was not found at the expected repository locations and has not been read. Next: verify the product changes, run the local-model development comparison, build the honest replay demonstration and final deck, then prepare the actual submission without inventing physical or blind results.
 
 ### 2026-12-06 · Member 2/3 photo and view software verified
 Release record: product PR #5 is merged into `main` at `aa2ef675cf31f03696b41df92b706de725ffcd67`. The component tag is `member-2-and-3-ready-2026-12-06`; it explicitly leaves physical camera and practitioner gates open. This is not the final full-team code/model freeze.
