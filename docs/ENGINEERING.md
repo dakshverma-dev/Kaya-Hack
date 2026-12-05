@@ -67,3 +67,12 @@ Snapshot IDs hash canonical project inputs, source revisions and policy. Event i
 ## Evidence completeness · 6 December 2026
 
 The product now returns an explicit root `confidence` object, per-finding `confidence_score` and `evidence_checks`. Each finding scores the proportion of completed identity, accepted-contents and undisputed-current-location checks. The root averages finding scores and zero for each unknown-ID observation. This is evidence completeness out of 100, with `calibrated_probability: false`; it never overrides holds, reservations or BOM/allocation rules. Source resolution separately uses `source_integrity` for SHA-256 agreement with archived bytes, not source truth. Structured missing-data errors return a zero evidence score and human repair check. The app displays the same definitions.
+
+
+## Browser setup and workflow · 6 December 2026
+
+PR #9 adds `POST /api/import` with `{project, files}`. `files` must contain exactly bom.csv, tally.csv, slip.csv, schedule.csv, reservations.csv, observations.csv and events.csv, each UTF-8 text under 1 MB. Same-origin pairing remains required. The endpoint writes only those fixed filenames into a temporary directory and delegates to `Store.import_csv`; source bytes are archived before cleanup. Confirmed reservations and event-history checks are unchanged. The sample project cannot be replaced through this endpoint. External image assets referenced inside CSVs are not part of this browser import; photos are added through the separate capture flow.
+
+`GET /api/records-template` returns blank headers in a ZIP. `GET /api/sample-photo` serves only four whitelisted synthetic cards for the walkthrough. `/api/state` now also returns the current saved records and readable source labels. Priority groups retain their order and ties. The app has plan/evidence/records views, searchable sources, saved version selection and an in-app workflow explanation.
+
+Crew quantity indicators count eligible physical units of each required item while excluding units reserved to other crews. They describe material coverage; only the existing service's simultaneous proposal marks a crew ready. No allocation decision is made by the interface.
