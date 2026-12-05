@@ -1,18 +1,20 @@
 # Progress
-_Last updated: 2026-12-03 17:49 IST, by Claude (teammate agent, helping Member 4)_
+_Last updated: 2026-12-06 IST, by Daksh_
 
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
+- **6 Dec update:** Daksh implemented the remaining Member 2 integration and Member 3 software in [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5), merged into `main` at `aa2ef675`. Local OCR, paired phone upload, evidence/crop navigation, saved replay and printable views are tested. Genuine camera captures, a practitioner walkthrough and the fresh-camera-photo trial remain unverified. No blind inputs or answer keys were opened.
 - **Problem statement (one line):** KitProof is a staging agent. It promises an electrical crew a *complete* material kit only when it can prove every unit from evidence, and it tells the superintendent the one check that would change its answer.
-- **Status:** **at risk, improving.** Member 2 product work is merged into `main` through [PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2): verified external MCP transport, CSV import, SQLite snapshots, source lookup, complete BOM allocation and a cold install. 43 tests pass. `main` now contains the verified 43-test build. Real photos, views, the independent blind evaluation, video and deck remain team dependencies.
-- **Next gate and deadline:** G3 on 2 Dec: Member 3 supplies real J18 evidence and Member 4 freezes the independent blind set. The MCP/data/replay portion is verified in PR #2; G1 is not fully met without actual photos. Submission remains 6 Dec, 19:00 IST internal target; Member 1 owns confirmation of official rules.
+- **Status:** **software ready; physical and submission evidence incomplete.** PR #5 adds the Member 2/3 photo/view integration to the existing backend. **61 tests pass**, both MCP smoke checks pass, and Windows/Ubuntu CI passes on `e10ece8`. A clean archived source copy and fresh Windows/Python 3.13 environment pass installation checks. The unchanged evaluation harness in a temporary combined copy passes **74 tests** and the 24 practice scenes; no blind result is claimed.
+- **Next gate:** run the prepared real-camera and storekeeper trials, finish Member 4's independent scorecard and complete the presentation/submission. The repository's internal submission target remains 6 Dec, 19:00 IST; Member 1 owns confirmation of official rules. The blind set was logged as frozen on 3 Dec, superseding older pending bullets.
 
 ## Repository layout
 - **`main`** is the product only: `kitproof/`, `tests/`, `fixtures/` (sample data), `README.md` (product and how to run it) and `AGENTS.md`.
 - **`prompts-and-docs`** (this branch) holds `progress.md`, `docs/`, `prompts/` (one prompt per team member), `AGENTS.md`, a docs `README.md` and the `WHATS_HAPPENING.md` pointer.
 
 ## Done
+- **Member 2/3 software:** [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5), final software head `e10ece8`: conservative local OCR, metadata-free full frame/crop, exact sourced readings, phone upload, desktop evidence board, printable sheet/labels, saved replay and a carton-photo starter snapshot. Actual OCR on synthetic cards runs through external stdio MCP. Desktop and 390px phone layouts pass browser workflows with no console errors; the sheet and label PDFs were visually checked. Details and physical trial protocol: [PHOTO_CAPTURE.md](docs/PHOTO_CAPTURE.md). (2026-12-06)
 - **Member 2 implementation and clean install** ready in [PR #2](https://github.com/dakshverma-dev/Kaya-Hack/pull/2), commits `d08da02` and `3dd3e94`: CSV records with row hashes, archived crop registration, immutable project snapshots, separate-process MCP calls, source resolution, reservation-safe multi-item allocation, tie review and unreadable-label next checks. Fresh Windows/Python 3.13 environment: 43 tests pass, seed works, external stdio smoke passes, `pip check` passes. Synthetic recorded observations only. (2026-12-02)
 - Read the full spec: PRD, ENGINEERING, EVALUATION, BUILD_PLAN, SUBMISSION, BMC and fixtures. (2026-11-30)
 - Verified the allocation fixture: `python fixtures/check_example.py` → `5 example cases passed`. (2026-11-30)
@@ -20,24 +22,21 @@ _Last updated: 2026-12-03 17:49 IST, by Claude (teammate agent, helping Member 4
 - Moved the team log into this file. (2026-11-30)
 - **Built the decision core** (`kitproof/`: `models.py`, `eligibility.py`, `allocation.py`). (2026-11-30)
 - **Built the tool and command-line layer** (`kitproof/tools.py`): `observe_delivery`, `assess_staging`, `explain_change` and `next_useful_check`. **14/14 tests pass.** The command line shows "B only" and the B→A switch. (2026-11-30)
-- **Wrote the MCP adapter** (`kitproof/mcp_server.py`). It is **unverified** because `mcp` isn't installed. (2026-11-30)
+- **MCP adapter verified:** external stdio SDK client, stored project data, source resolution and the photo-reading handoff all pass. The earlier 30 Nov transport limitation is resolved. (2026-12-06)
 - **Restructured the repository:** product-only `main`, the `prompts-and-docs` branch, and one prompt per team member. (2026-11-30)
 
 ## In progress (what, who, expected by when)
-- **Member 2 (Daksh):** implementation complete and cold-tested; merged into `main`; awaiting Member 3 acknowledgement of the observation handoff in its README. Product-wide code/model freeze is still the 4 Dec team gate.
+- **Member 2 (Daksh):** backend and Member 3 software integration implemented and cold-tested in PR #5. No teammate acknowledgement is needed for the interface he now implemented on both sides. The full-team freeze remains distinct from the software checkpoint.
 Owners and dates come from the member prompts in `prompts/`. Each member writes their name in their prompt and in this section.
 - **Member 1 (product lead):** confirm the judging rules (1 Dec 12:00); write the final pitch (end of 1 Dec).
-- **Member 2 (core and MCP):** verified with `mcp==2.3.0` and a separate-process SDK client; pair the published upload contract with Member 3's actual photo path next.
-- **Member 3 (photos and views):** physical labels J17–J19, station cards and the first object-only photos (1 Dec, G1).
-- **Member 4 (proof and video):** design and freeze the blind set (end of 2 Dec, G3). The scoring tool, the "trust the delivery note" baseline and 12 practice scenes are ready for review on `feat/evaluate`. The secret blind scenes and their answers are still to be written by Member 4 only.
+- **Member 2/3:** physical capture protocol and printable J17–J19/G1/R1/R2 cards are ready; genuine captures, a fresh-camera-photo challenge and a practitioner walkthrough still require actual physical work.
+- **Member 4 (proof and video):** the decision-level blind set was logged as frozen on 3 Dec. The scoring tool, delivery-note baseline and 24 practice scenes are on `feat/evaluate` (`70f58c4` after PR #4). The multimodal baseline and completed independent scorecard/video are not recorded. Keep blind case contents private.
 
 ## Pending (ordered by impact on winning)
-1. Finish the Member 3 photo handoff using the merged product on `main`; the docs/log change is PR #3 into `prompts-and-docs`.
-2. **Real photos → observations**, with a clear unreadable result and labelled replay (Member 3). The local upload/storage adapter and JSON contract are ready.
-3. **Independent blind set frozen before tuning, scoring harness and two baselines** (Member 4). Member 2 did not inspect or change blind data.
-4. **Printable staging sheet and phone page** (Member 3); per-hall `picks` now include item, quantity, rack and evidence.
-5. **Practitioner walkthrough, judging rules and pitch** (Member 1).
-6. **4 Dec team code/model freeze, video, deck and final submission** (Members 1, 4 and 2). Member 2's Windows cold install is complete; another machine/operator remains useful confirmation.
+1. **Genuine physical photo trial:** use the implemented photo path and printable labels; record the actual captures, including an unreadable label and a fresh-camera challenge. See [PHOTO_CAPTURE.md](docs/PHOTO_CAPTURE.md).
+2. **Independent blind scorecard and both baselines** (Member 4). The freeze was recorded on 3 Dec; no blind run was performed in this session.
+3. **Practitioner walkthrough, judging rules and pitch** (Member 1 with Member 3). Phone, evidence and printable views are implemented, but real practitioner feedback is not recorded.
+4. **Final team freeze, video, deck and submission** (Members 1, 4 and 2). The software checkpoint and same-machine clean install do not establish these gates.
 
 ## Decisions and changes (newest first: date, decision, why, what it replaces)
 - **2026-12-02: keep the existing product and JSON API; add a stored-project interface.** Use the confirmed `mcp.server.MCPServer` API from installed `mcp==2.3.0`, typed structured responses, and a separate source resolver. Multi-item BOMs check rails instead of assuming them; equal schedule ranks go to human choice. An unknown label's next check no longer claims it will create a new unit. This strengthens the agreed track without a pivot.
@@ -48,7 +47,7 @@ Owners and dates come from the member prompts in `prompts/`. Each member writes 
 - **2026-11-30: `progress.md` is the single team log.** It replaces `WHATS_HAPPENING.md`.
 
 ## Risks and blockers
-- **R1: Integration remains incomplete (highest).** The MCP/data core is merged on `main`; Member 3's real photos/views still need integration. Cut live OCR before cutting evidence quality.
+- **R1: Physical validation remains incomplete (highest).** The photo/MCP/view integration is implemented and tested on synthetic images. Genuine object-camera captures and practitioner use have not been verified. Cut live-demo fragility before cutting evidence quality.
 - **R2: The demo doesn't land, or the domain feels too niche.** Mitigation: one clear switch moment, the printed sheet, plain language (Member 1 and Member 4).
 - **R3: Live vision is fragile.** Mitigation: replay first, marked as replay on screen.
 - **Practice-set gap resolved in PR #2:** unknown unreadable labels now return a sourced closer-crop check at R2 and request review without incrementing stock. Regression: `test_unknown_label_has_a_sourced_next_check_without_promising_new_stock`. Member 4 should rerun the practice harness after merge; no new score is claimed here.
@@ -57,9 +56,9 @@ Owners and dates come from the member prompts in `prompts/`. Each member writes 
 - **Team roster and names:** not recorded yet. Each member fills in their prompt.
 
 ## Next steps (the next 3 actions, each one runnable by anyone)
-1. Pull `main` (PR #2 is merged), then follow its README: create `.venv`, install `requirements.txt`, run `python -m kitproof.seed` and `python -m kitproof.mcp_smoke` with that environment's Python.
-2. Member 3 supplies a permissioned object-only crop plus the documented reading JSON, then runs `python -m kitproof.project observe two-halls <old-snapshot> reading.json crop.png`. The returned ID feeds MCP `assess_staging`.
-3. Member 4 freezes independent blind data separately and reruns the practice harness against the merged tool layer. Keep replay/photo evidence and development/blind scores distinct.
+1. Follow PR #5's product README: install dependencies, check local OCR with `python -m kitproof.setup_ocr`, run `python -m kitproof.photo_smoke`, then `python -m kitproof.web --demo` and open its paired URL.
+2. Print `/labels`, choose **photo start**, and carry out the object-camera capture sequence in `docs/PHOTO_CAPTURE.md`. Save and inspect actual observations rather than treating the synthetic card smoke as physical proof.
+3. Member 4 finishes the independent evaluation using the frozen set and recorded candidate configuration. Keep cached replay, synthetic image checks, real-camera results and blind scores distinct.
 
 ---
 
@@ -99,6 +98,19 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-06 · Member 2/3 photo and view software verified
+Release record: product PR #5 is merged into `main` at `aa2ef675cf31f03696b41df92b706de725ffcd67`. The component tag is `member-2-and-3-ready-2026-12-06`; it explicitly leaves physical camera and practitioner gates open. This is not the final full-team code/model freeze.
+Product: [PR #5](https://github.com/dakshverma-dev/Kaya-Hack/pull/5), commits `dc2dc20`, `843174f`, `e10ece8`. Added local Tesseract extraction, metadata stripping/orientation, immutable original/crop evidence, preview-before-apply, paired local uploads, the staging board, source/crop/full-frame navigation, cached replay, printable staging sheets and physical label cards. `photo_start` has no typed J17/J18/J19 sightings; the photo smoke goes from neither to B via J17, then A via J18, with B preserved under its reservation.
+Evidence: `python -m unittest discover -s tests` → **61 tests OK**. `python -m kitproof.mcp_smoke` and `python -m kitproof.photo_smoke` → **passed** with real separate-process stdio MCP. The latter performs actual OCR on five explicitly synthetic cards; unreadable J1?, unknown J42, duplicate/stale J17 and source hash verification all pass. Headless Chromium checks desktop and 390px phone layouts, upload preview, B→A, replay idempotence, reload preserving a snapshot, source crops/full frames, reservations and unknown IDs; no console errors. Printed output: staging sheet one A4 page; label cards one page plus a capture-instruction page, all visually inspected.
+Clean install: archived final committed source, created a fresh Windows/Python 3.13 environment and installed only requirements. `pip check`, **61 tests**, setup/seed and both external MCP checks pass. The existing verified Tesseract 5.5.3/English engine is discovered through its Windows installation record; this is a fresh Python environment on the same computer, not a second-device test. CI passes on Windows and Ubuntu for exact head `e10ece8` ([run](https://github.com/dakshverma-dev/Kaya-Hack/actions/runs/47555106509)).
+Failure found and fixed: the first clean-source OCR setup hit Windows error 740 when Python directly launched the installer. Windows setup now reuses a registered installation, refuses silent replacement or an incomplete target, and delegates a first install's elevation manifest to Windows when required. The original local OCR installation was retained. An installer test was stopped after its replacement behaviour was discovered; no replacement is part of the documented reuse path.
+Compatibility: a temporary copy overlays Member 4's unchanged `evaluate.py`, `baselines.py`, `tests/test_evaluate.py` and `data/dev/` from `70f58c4`; **74 tests OK**. The unchanged 24-scene practice fingerprint is `16055013184bff8b7ecab901c77f80efcaf97e96c59901de0837bf8f12adf227`: exact **24/24**, false-ready **0/23**, review **7/7**, next check **6/6**, unsupported picks **0**. This is a development result in a combined copy, not a blind score or a merge of Member 4's branch. A trial merge had a README-only conflict and was aborted before overlay testing; a future evaluation PR must preserve both README sections.
+Configuration: deterministic decision core; no generative model; local Tesseract 5 (Windows runtime 5.5.3.20260724), English, PSM 11, minimum word score 85; no digit repair/fuzzy ID matching. API cost zero. Cold-copy OCR process times were approximately **0.36–0.42 seconds per synthetic image**, including process startup; no camera latency or production throughput is claimed.
+Still open: genuine physical photo captures, a fresh-camera-photo challenge, actual phone/network trial and a real storekeeper walkthrough. No physical objects, practitioner quote, live-camera success, blind score or final full-team freeze was invented. The user had no known photos available. The exact physical trial and feedback steps are prepared in `docs/PHOTO_CAPTURE.md`.
+
+### 2026-12-05 · Member 2 and Member 3 integration started
+Daksh requested completion of his remaining work and Member 3's assignment. Taking that scope on `feat/photos-and-views`, from `main` at `b38ba5e`. First checks: clean product working tree; all seven remote branches inspected; no committed photo reader, upload page, evidence view or printable sheet. Member 4 has now merged the 24 practice scenes into `feat/evaluate` (`70f58c4`); that work remains separately owned. This work will preserve the decision function and publish evidence for duplicate handling, unreadable input, reservations and source lookup. Real camera evidence and practitioner feedback are not yet available. Next: implement and test the photo/view boundary, then run it through the existing external MCP server.
 
 ### 2026-12-03 · Blind set frozen (Member 4); scoring tool reads its format
 Changed: Member 4 prepared the blind set in `data/blind/` (git-ignored, never committed). It has three files: `manifest.json` (24 cases, 6 each of clean, duplicate, ambiguous and competing, `frozen_on: 2026-12-03`), `manifest.sha256` and `SHOT_LIST.md` (a private photo plan). Each case carries a typed `snapshot`, raw `inputs` (slip, tally, photos) and an `expected` answer. Branch `feat/evaluate` (local commits `b6c13bf` and `0e29377`, not yet pushed) merges `main` (Member 2's work) and teaches `kitproof/evaluate.py` this "cases" format. Systems receive only the snapshot, never the answer. An acceptable alternative promise counts as correct, and `must_not_be_ready` defines false-ready halls. A new `check` command validates format without running anything.
