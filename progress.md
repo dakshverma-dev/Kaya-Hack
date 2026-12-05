@@ -5,7 +5,7 @@ _Last updated: 2026-12-06 IST, by Daksh_
 
 ## Snapshot
 - **Current status · 6 Dec:** software and development evaluation are merged through [PR #7](https://github.com/dakshverma-dev/Kaya-Hack/pull/7), merge `b58383df0d4c588f7e06f1a09de135c1d19b56e7`. **83 tests pass**, external MCP and synthetic photo-to-MCP checks pass. Explicit evidence scores, the 24-scene scoring tools and a recorded local-model baseline are implemented. Windows/Ubuntu CI passes on final head `c366655`; a fresh environment and archived source pass all checks too.
-- **Development result:** KitProof 24/24 exact, false-ready 0/23; slip-count 9/24, 14/23; configured single-prompt Gemma 3 4B 2/24, 8/23 plus 28 invented hall IDs. Typed public development scenes only; no blind or camera-accuracy claim. Full records and retained failed experiment are being added to the canonical docs.
+- **Development result:** KitProof 24/24 exact, false-ready 0/23; slip-count 9/24, 14/23; configured single-prompt Gemma 3 4B 2/24, 8/23 plus 28 invented hall IDs. Typed public development scenes only; no blind or camera-accuracy claim. Full records and the retained failed experiment are published in [docs PR #8](https://github.com/dakshverma-dev/Kaya-Hack/pull/8), merged at `edbcae7`.
 - **Team:** Daksh Verma, Srishti, Yash Shindel and Kartik Chilkoti; all IIT Madras students. Students division. Official criteria: accuracy, customer value, trustworthiness and build quality; no published numerical weights found. Deadline 6 Dec, 23:45 IST.
 - **User scope change:** Daksh's friend now handles the video and PPT. Further media/deck authoring is stopped. Finish software, truthful written submission copy and handoff; wait for the friend's final links before the actual entry can be complete.
 - **Open:** genuine carton photos, physical phone/network test, practitioner walkthrough, original private blind manifest/run, judge access to the private repo, final media links and submission confirmation. No physical result, feedback or accepted entry has been invented.
@@ -28,7 +28,7 @@ _Last updated: 2026-12-06 IST, by Daksh_
 - **Restructured the repository:** product-only `main`, the `prompts-and-docs` branch, and one prompt per team member. (2026-11-30)
 
 ## In progress (what, who, expected by when)
-- **Daksh:** software merged, clean-source install verified; publishing canonical written handoff and preserving the development evidence. Final head `c366655`; product merge `b58383d`.
+- **Daksh:** software and written handoff merged, clean-source install verified, development evidence preserved. Final head `c366655`; product merge `b58383d`, docs merge `edbcae7`. Software tag: `software-ready-2026-12-06`.
 - **Daksh's friend:** video and PPT, explicitly reassigned by the user. No further authoring here. Final links are needed for submission.
 - **Physical trials:** printable cards and protocol are ready; genuine captures, actual phone/network use and a practitioner walkthrough still require physical work.
 
@@ -95,6 +95,9 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-06 · Final release verification
+Product merge `b58383df0d4c588f7e06f1a09de135c1d19b56e7` passes Windows/Ubuntu CI on `main` ([run](https://github.com/dakshverma-dev/Kaya-Hack/actions/runs/47564928493)). Docs PR #8 merged at `edbcae74705982ddd207fc8e35bdb5dd1d1e86ae`. Published `software-ready-2026-12-06` at the product merge; this names the verified software checkpoint, not completed physical/blind validation or an accepted submission. Restarted the user-ready app on merged main and verified its paired HTTP page/API, B seed proposal and explicit non-probability evidence score. Temporary recording and model helpers started for this task were stopped. Further media/PPT authoring remains stopped under the user's reassignment. Written submission copy, final roster and development records are in docs/HANDOFF.md, docs/OFFICIAL_REQUIREMENTS.md and docs/DEVELOPMENT_RESULTS.md. Remaining gates are unchanged and explicit in the snapshot.
 
 ### 2026-12-06 · Product merged; written submission handoff prepared
 PR #7 merged to `main` at `b58383df0d4c588f7e06f1a09de135c1d19b56e7`. Exact pre-merge head `c366655` passes Windows and Ubuntu CI ([run](https://github.com/dakshverma-dev/Kaya-Hack/actions/runs/47564713836)). A clean archive of that head with a newly created Python 3.13 environment installed from requirements passes `pip check`, **83 tests**, external MCP and synthetic OCR-to-MCP checks. This is a fresh environment on the same computer, not an independent machine/physical trial.
