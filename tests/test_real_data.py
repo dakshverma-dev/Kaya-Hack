@@ -202,7 +202,16 @@ class FieldTestTests(unittest.TestCase):
             self.assertEqual(len(csv_text.strip().splitlines()), 5)
             bad = client.post("/api/field-trial", headers=ORIGIN, json=dict(body, conditions={"light": "moon"}))
             self.assertEqual(bad.status_code, 400)
-            self.assertEqual(client.get("/api/field-kit/qr", params={"text": "KP-0101"}).headers["content-type"], "image/png")
+            qr = client.get("/api/field-kit/qr", params={"text": "KP-0101"})
+            try:
+                import cv2  # noqa: F401
+                import numpy  # noqa: F401
+            except ImportError:
+                self.assertEqual(qr.status_code, 404)
+                self.assertEqual(qr.json()["error"]["code"], "missing_qr")
+            else:
+                self.assertEqual(qr.status_code, 200)
+                self.assertEqual(qr.headers["content-type"], "image/png")
             self.assertEqual(client.get("/api/field-kit/qr", params={"text": "<script>"}).status_code, 400)
             self.assertEqual(client.get("/field-kit").status_code, 200)
 
