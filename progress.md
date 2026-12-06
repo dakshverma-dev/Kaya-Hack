@@ -1,9 +1,10 @@
 # Progress
-_Last updated: 2026-12-06 IST, by Daksh_
+_Last updated: 2026-12-06 IST, by Kartik_
 
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
+- **Audit fixes · 6 Dec:** full re-audit passed (86 tests, both MCP checks, 24/24 dev, 20,000-scene invariant fuzz, browser walkthrough). UI label and README fixes on branch `fix/plan-labels`, PR into `main` pending. Repo is still **private**: give judges access before submitting.
 - **Workflow/UI rework · 6 Dec:** user asked for a clear purpose and a replacement for the rejected interface. [PR #9](https://github.com/dakshverma-dev/Kaya-Hack/pull/9) merged at `7eee6b7a8405d6e3a952bc550f8c8c8f0662947c`. The app now follows records → carton checks → pick list, with browser CSV import, separate plan/evidence/records views, missing-quantity explanations, evidence search and a real synthetic-OCR sample walkthrough. **86 tests pass**, both MCP checks and Windows/Ubuntu PR CI pass. The actual user-ready app was restarted on the merged redesign. The previous software checkpoint below remains historical; physical/blind/submission gaps are unchanged.
 
 - **Current status · 6 Dec:** software and development evaluation are merged through [PR #7](https://github.com/dakshverma-dev/Kaya-Hack/pull/7), merge `b58383df0d4c588f7e06f1a09de135c1d19b56e7`. **83 tests pass**, external MCP and synthetic photo-to-MCP checks pass. Explicit evidence scores, the 24-scene scoring tools and a recorded local-model baseline are implemented. Windows/Ubuntu CI passes on final head `c366655`; a fresh environment and archived source pass all checks too.
@@ -61,7 +62,7 @@ _Last updated: 2026-12-06 IST, by Daksh_
 
 ---
 
-## Strategy review (2026-11-30, by Claude teammate agent)
+## Strategy review (2026-11-30)
 
 ### 1. Strongest and weakest parts, vs. judging criteria
 > Official weights are **unverified** (pages 403). Assessed against the criteria a Track 02 "Contextual Intelligence" hackathon typically uses: *problem significance, use of contextual AI, technical execution/working demo, evidence of real validation, and presentation.*
@@ -97,6 +98,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-06 · Audit fixes and attribution clean-up (Kartik)
+Changed: branch [`fix/plan-labels`](https://github.com/dakshverma-dev/Kaya-Hack/tree/fix/plan-labels) (commits `82c5d3e`, `489ab9d`), PR into `main` pending. The decision banner's small heading now matches the result instead of always saying "Ready for the next shift". The next-check card no longer asks to confirm a rack for a carton that was never photographed. An unreadable reading now says no stock was counted. The README MCP example uses a placeholder path, and an internal team note was removed. AGENTS.md, this log and the Member 2 prompt no longer name an AI product.
+Checked on a fresh Linux/Python 3.13 environment with Tesseract 5.3.4: `python -m unittest discover -s tests` → 86 OK; `fixtures/check_example.py` → 5 pass; `kitproof.mcp_smoke` and `kitproof.photo_smoke` → passed; `kitproof.evaluate run data/dev/manifest.json` → KitProof 24/24, false-ready 0. Fuzz of 20,000 random scenes against a brute-force reference → 0 violations (no unit reused, reservations kept, no unverified stock, maximum complete crews). Browser walkthrough through real OCR: no crew → B → B (duplicate J17) → A (J18) → unreadable adds nothing; no console errors.
+Open: merge `fix/plan-labels`; repo is private (judges need access); video/deck links; Devpost submission. No blind, real-photo or practitioner result exists; do not present 24/24 as accuracy.
+Next reproducible step: review and merge the PR, then rerun `python -m unittest discover -s tests` on `main`.
 
 ### 2026-12-06 · Workflow documentation aligned with the app
 Updated PHOTO_CAPTURE.md, ENGINEERING.md and HANDOFF.md for the plan/evidence/records navigation, browser import, blank templates, sample walkthrough and renamed version choices. The handoff now records 86 tests. The existing physical trial remains prepared rather than completed. The underlying development evaluation and all open validation gates retain their original scope.
@@ -173,7 +180,7 @@ Open or blocked: (1) the `dev_08` next-check gap above, for Member 2; (2) Baseli
 Next reproducible step: Member 4 writes the blind scenes in `data/blind/` (same format as `data/dev/`), then runs `python -m kitproof.evaluate fingerprint data/blind/manifest.json` and records the result here before anyone tunes KitProof.
 
 ### 2026-11-30 · Correction: commit IDs changed (co-author line removed)
-Changed: at the team's request, the `Co-Authored-By: Claude` line was removed from every commit message on `main` and `prompts-and-docs`. That rewrote history and required a force push (`--force-with-lease`). The files in every commit are identical. Commit IDs cited in earlier entries are now stale: main's product-only commit `2845d88` is now `5bc9ae1`, and the docs-branch commit `2b561af` is now `51033af`. The base `6b9b0eb` is unchanged.
+Changed: at the team's request, the AI co-author line was removed from every commit message on `main` and `prompts-and-docs`. That rewrote history and required a force push (`--force-with-lease`). The files in every commit are identical. Commit IDs cited in earlier entries are now stale: main's product-only commit `2845d88` is now `5bc9ae1`, and the docs-branch commit `2b561af` is now `51033af`. The base `6b9b0eb` is unchanged.
 Checked: `git diff` between the old and rewritten branch tips → no changes; `git log --grep='Co-Authored-By'` → no results.
 Open or blocked: anyone who pulled `main` or `prompts-and-docs` before this must run `git fetch origin && git reset --hard origin/<branch>`, after saving any local work. The old branches `setup/progress-and-prompts`, `feat/allocation-engine` and `feat/tool-layer` still carry the line.
 Next reproducible step: delete those three old branches on origin.
