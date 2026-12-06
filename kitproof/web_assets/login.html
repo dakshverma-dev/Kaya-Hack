@@ -10,6 +10,7 @@
     />
     <title>KitProof · Sign in</title>
     <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/field.css" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script src="/login.js" defer></script>
@@ -30,7 +31,10 @@
             <span>I</span>
             <div>
               <b>Delivery notes are claims</b>
-              <p>Only an accepted tally and a readable sighting make stock usable.</p>
+              <p>
+                Only an accepted tally and a readable sighting make stock
+                usable.
+              </p>
             </div>
           </li>
           <li>
@@ -44,30 +48,52 @@
             <span>III</span>
             <div>
               <b>Every pick has a source</b>
-              <p>Open the photo, the tally row and its SHA-256 behind any decision.</p>
+              <p>
+                Open the photo, the tally row and its SHA-256 behind any
+                decision.
+              </p>
             </div>
           </li>
         </ol>
       </div>
-      <p class="auth-cover-foot">Advisory planning · it never reserves stock or dispatches crews.</p>
+      <p class="auth-cover-foot">
+        Advisory planning · it never reserves stock or dispatches crews.
+      </p>
     </aside>
     <main class="auth-main">
       <section class="auth-card" aria-labelledby="auth-title">
         <div class="auth-tabs" role="tablist" aria-label="Account">
-          <button id="tab-signin" role="tab" type="button" aria-selected="true" aria-controls="auth-form">
+          <button
+            id="tab-signin"
+            role="tab"
+            type="button"
+            aria-selected="true"
+            aria-controls="auth-form"
+          >
             Sign in
           </button>
-          <button id="tab-signup" role="tab" type="button" aria-selected="false" aria-controls="auth-form">
+          <button
+            id="tab-signup"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="auth-form"
+          >
             Create account
           </button>
         </div>
         <h2 id="auth-title">Welcome back</h2>
         <p id="auth-lead" class="muted">
-          Your projects, photo readings and plan history are kept with your account.
+          Your projects, photo readings and plan history are kept with your
+          account.
         </p>
         <form id="auth-form" novalidate>
           <label id="name-field" class="hidden"
-            >Your name<input id="auth-name" name="name" autocomplete="name" maxlength="60"
+            >Your name<input
+              id="auth-name"
+              name="name"
+              autocomplete="name"
+              maxlength="60"
           /></label>
           <label
             >Email<input
@@ -88,7 +114,8 @@
                 autocomplete="current-password"
                 required
                 minlength="10"
-                maxlength="200" /><button
+                maxlength="200"
+              /><button
                 id="toggle-password"
                 type="button"
                 class="text-button"
@@ -106,13 +133,17 @@
             <span></span><span></span><span></span><span></span>
           </div>
           <p id="auth-error" class="error" role="alert"></p>
-          <button id="auth-submit" type="submit" class="primary full">Sign in</button>
+          <button id="auth-submit" type="submit" class="primary full">
+            Sign in
+          </button>
         </form>
         <div class="auth-divider"><span>or</span></div>
-        <a href="/" class="secondary full guest-link">Explore the sample as a guest</a>
+        <a href="/" class="secondary full guest-link"
+          >Explore the sample as a guest</a
+        >
         <p class="footnote auth-note">
-          Guest work stays in this browser for a day. Creating an account keeps it, including the
-          sample you were working on.
+          Guest work stays in this browser for a day. Creating an account keeps
+          it, including the sample you were working on.
         </p>
       </section>
     </main>

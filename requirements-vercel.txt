@@ -1,0 +1,5 @@
+-r requirements.txt
+tesserocr==2.13.0
+vercel-blob==0.6.2
+vercel-internal-core==0.3.2
+vercel-oidc==0.12.0

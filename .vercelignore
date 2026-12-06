@@ -1,0 +1,11 @@
+.git
+.github
+.venv
+.kitproof
+.tools
+.team-docs
+tests
+assets
+__pycache__
+*.sqlite3
+data/blind

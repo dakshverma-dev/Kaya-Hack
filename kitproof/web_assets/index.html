@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta
       name="description"
       content="Find which crew has a complete material kit, check the evidence, and print a pick list for the next shift."
@@ -15,6 +18,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="KitProof" />
     <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/field.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -55,15 +59,17 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="8.5" />
             <path d="M12 7.5V12l3 2" /></svg
-          >Plan history<span id="nav-history-count" class="nav-count"
-            >—</span
-          >
+          >Plan history<span id="nav-history-count" class="nav-count">—</span>
         </button>
         <button type="button" class="nav-item" data-view="checks">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 6h11M9 12h11M9 18h11" />
-            <path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5 2.5-2.5" /></svg
-          >Storekeeper checks<span id="nav-checks-count" class="nav-count">—</span>
+            <path
+              d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5 2.5-2.5"
+            /></svg
+          >Storekeeper checks<span id="nav-checks-count" class="nav-count"
+            >—</span
+          >
         </button>
         <button type="button" class="nav-item" data-view="proof">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -80,9 +86,16 @@
           <span></span>Runs on your computer
         </div>
         <div id="public-panel" class="public-panel hidden">
-          <p class="public-title"><span></span><b id="public-title">Guest workspace</b></p>
-          <p id="public-copy">You have a private copy of the sample for a day. Nothing you add is seen by anyone else.</p>
-          <a id="public-signup" class="text-button" href="/login?mode=signup">Create an account to keep it</a>
+          <p class="public-title">
+            <span></span><b id="public-title">Guest workspace</b>
+          </p>
+          <p id="public-copy">
+            You have a private copy of the sample for a day. Nothing you add is
+            seen by anyone else.
+          </p>
+          <a id="public-signup" class="text-button" href="/login?mode=signup"
+            >Create an account to keep it</a
+          >
           <button id="reset-demo" type="button" class="text-button">
             Restore the original sample
           </button>
@@ -104,9 +117,24 @@
           ><button type="button" class="quiet-button import-open">
             ＋ New project
           </button>
-          <a id="signin-link" class="button secondary topbar-signin hidden" href="/login">Sign in</a>
-          <button id="account-open" type="button" class="account-chip hidden" aria-haspopup="dialog">
-            <span id="account-initial" class="account-initial" aria-hidden="true">K</span>
+          <a
+            id="signin-link"
+            class="button secondary topbar-signin hidden"
+            href="/login"
+            >Sign in</a
+          >
+          <button
+            id="account-open"
+            type="button"
+            class="account-chip hidden"
+            aria-haspopup="dialog"
+          >
+            <span
+              id="account-initial"
+              class="account-initial"
+              aria-hidden="true"
+              >K</span
+            >
             <span id="account-name">Account</span>
           </button>
         </div>
@@ -115,25 +143,25 @@
         <div class="page-heading">
           <div>
             <p id="project-label" class="eyebrow">Materials / Next shift</p>
-            <h1 id="page-title">Plan the next shift</h1>
+            <h1 id="page-title">Before the next shift.</h1>
             <p id="page-description" class="page-description">
               Know which crew has every material it needs. See the proof behind
               each pick.
             </p>
           </div>
           <div class="heading-actions">
-          <button id="event-open" class="secondary" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h16M4 12h10M4 17h7" />
-              <circle cx="18" cy="16" r="3.5" /></svg
-            >Record stock event
-          </button>
-          <button id="capture-open" class="primary" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 5h8l2 3h3v12H3V8h3Z" />
-              <circle cx="12" cy="13" r="4" /></svg
-            >Add carton photo
-          </button>
+            <button id="event-open" class="secondary" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h16M4 12h10M4 17h7" />
+                <circle cx="18" cy="16" r="3.5" /></svg
+              >Record stock event
+            </button>
+            <button id="capture-open" class="primary" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 5h8l2 3h3v12H3V8h3Z" />
+                <circle cx="12" cy="13" r="4" /></svg
+              >Add carton photo
+            </button>
           </div>
         </div>
         <div
@@ -156,7 +184,7 @@
               </p>
             </div>
             <button id="walkthrough-start" class="text-button" type="button">
-              Try the sample workflow <span aria-hidden="true">→</span>
+              Try the guided demo <span aria-hidden="true">→</span>
             </button>
           </div>
           <nav class="workflow" aria-label="Planning workflow">
@@ -193,7 +221,7 @@
           >
             <div class="walkthrough-heading">
               <div>
-                <span class="sample-badge">Synthetic sample images</span>
+                <span class="sample-badge">Generated demo scenes</span>
                 <h2>Watch the plan change as the evidence arrives</h2>
                 <p>
                   Start with no carton sightings. Read J17, see why it counts
@@ -211,8 +239,9 @@
             </div>
             <div id="sample-photos" class="sample-photos"></div>
             <p class="footnote">
-              These labelled test cards run through the real local reader. They
-              are not camera or field validation.
+              Generated warehouse scenes with reviewed sample readings. Uploaded
+              photos use the actual reader. This guided replay is not field
+              validation.
             </p>
           </section>
           <section
@@ -220,7 +249,11 @@
             class="decision-banner"
             aria-labelledby="decision-title"
           >
-            <div class="decision-icon seal" id="decision-icon" aria-hidden="true">
+            <div
+              class="decision-icon seal"
+              id="decision-icon"
+              aria-hidden="true"
+            >
               <svg viewBox="0 0 64 64">
                 <circle cx="32" cy="32" r="29" />
                 <circle cx="32" cy="32" r="23.5" />
@@ -266,7 +299,11 @@
                 <h2 id="next-title">What to check next</h2>
               </div>
               <div id="next-check"></div>
-              <div id="simulation" class="simulation hidden" aria-live="polite"></div>
+              <div
+                id="simulation"
+                class="simulation hidden"
+                aria-live="polite"
+              ></div>
               <button id="simulate-next" type="button" class="secondary full">
                 What if this check passes?
               </button>
@@ -275,12 +312,18 @@
               </button>
             </aside>
           </div>
-          <section id="ai-section" class="ai-section" aria-labelledby="ai-title">
+          <section
+            id="ai-section"
+            class="ai-section"
+            aria-labelledby="ai-title"
+          >
             <div class="ai-head">
               <div>
-                <p class="eyebrow">Hugging Face models · advisory only</p>
-                <h2 id="ai-title">The foreman’s briefing</h2>
-                <p id="ai-status" class="muted">Checking the model connection…</p>
+                <p class="eyebrow">From the saved evidence</p>
+                <h2 id="ai-title">Your shift briefing</h2>
+                <p id="ai-status" class="muted">
+                  Checking the model connection…
+                </p>
               </div>
               <button id="briefing-run" type="button" class="secondary">
                 Write today’s briefing
@@ -294,13 +337,20 @@
                 maxlength="400"
                 autocomplete="off"
                 placeholder="Ask about this plan, for example: why isn’t Crew A ready?"
-              /><button id="ask-submit" class="primary" type="submit">Ask</button>
+              /><button id="ask-submit" class="primary" type="submit">
+                Ask
+              </button>
             </form>
-            <div id="ask-suggestions" class="chips" aria-label="Suggested questions"></div>
+            <div
+              id="ask-suggestions"
+              class="chips"
+              aria-label="Suggested questions"
+            ></div>
             <div id="answers" class="answers" aria-live="polite"></div>
-            <p class="footnote">
-              The saved plan’s facts are sent to Hugging Face Inference Providers. A model never changes the
-              plan, and every unit it names is checked against the evidence: green means found, red means the
+            <p id="ai-disclosure" class="footnote">
+              The saved plan’s facts are sent to Hugging Face Inference
+              Providers. A model never changes the plan, and every unit it names
+              is checked against the evidence: green means found, red means the
               model made it up.
             </p>
           </section>
@@ -339,11 +389,17 @@
           class="view-panel hidden"
           aria-labelledby="evidence-title"
         >
-          <section id="reconcile" class="reconcile" aria-labelledby="reconcile-title">
+          <section
+            id="reconcile"
+            class="reconcile"
+            aria-labelledby="reconcile-title"
+          >
             <div class="section-heading">
               <div>
                 <h2 id="reconcile-title">From delivery note to pick list</h2>
-                <p class="muted">Where claimed stock stops being usable, item by item.</p>
+                <p class="muted">
+                  Where claimed stock stops being usable, item by item.
+                </p>
               </div>
               <span id="reconcile-summary" class="small-count"></span>
             </div>
@@ -414,34 +470,75 @@
             </button>
           </div>
           <div id="record-groups"></div>
-          <section id="label-formats" class="label-formats" aria-labelledby="labels-title">
+          <section
+            id="label-formats"
+            class="label-formats"
+            aria-labelledby="labels-title"
+          >
             <div>
               <h3 id="labels-title">How this site labels cartons and racks</h3>
               <p class="muted">
-                The reader already accepts this project’s own unit IDs (<span id="known-count">0</span> from
-                the tally and delivery note). Add a mask if new labels follow a pattern:
-                <b>#</b> digit, <b>A</b> letter, <b>?</b> either, <b>+</b> repeat. Example: <code>PKG-####</code>.
+                The reader already accepts this project’s own unit IDs (<span
+                  id="known-count"
+                  >0</span
+                >
+                from the tally and delivery note). Add a mask if new labels
+                follow a pattern: <b>#</b> digit, <b>A</b> letter,
+                <b>?</b> either, <b>+</b> repeat. Example:
+                <code>PKG-####</code>.
               </p>
             </div>
             <form id="label-form" class="label-form">
-              <label>Carton label masks<input id="unit-masks" maxlength="200" placeholder="J##+" autocomplete="off" /></label>
-              <label>Rack label masks<input id="station-masks" maxlength="200" placeholder="G#+, R#+" autocomplete="off" /></label>
-              <button type="submit" class="secondary">Save label formats</button>
+              <label
+                >Carton label masks<input
+                  id="unit-masks"
+                  maxlength="200"
+                  placeholder="J##+"
+                  autocomplete="off"
+              /></label>
+              <label
+                >Rack label masks<input
+                  id="station-masks"
+                  maxlength="200"
+                  placeholder="G#+, R#+"
+                  autocomplete="off"
+              /></label>
+              <button type="submit" class="secondary">
+                Save label formats
+              </button>
             </form>
             <form id="label-test" class="label-form">
-              <label>Try a label as the reader would see it<input id="label-sample" maxlength="80" placeholder="For example: PKG-0042 BAY-3" autocomplete="off" /></label>
+              <label
+                >Try a label as the reader would see it<input
+                  id="label-sample"
+                  maxlength="80"
+                  placeholder="For example: PKG-0042 BAY-3"
+                  autocomplete="off"
+              /></label>
               <button type="submit" class="text-button">Check it</button>
             </form>
             <p id="label-result" class="field-note" aria-live="polite"></p>
           </section>
-          <section id="priority-lab" class="priority-lab" aria-labelledby="priority-title">
+          <section
+            id="priority-lab"
+            class="priority-lab"
+            aria-labelledby="priority-title"
+          >
             <div>
               <h3 id="priority-title">What if the shift priority changed?</h3>
-              <p class="muted">Try another order without changing the schedule record.</p>
+              <p class="muted">
+                Try another order without changing the schedule record.
+              </p>
             </div>
             <div id="priority-order" class="priority-order"></div>
-            <button id="priority-run" type="button" class="secondary">Show the plan for this order</button>
-            <div id="priority-result" class="simulation hidden" aria-live="polite"></div>
+            <button id="priority-run" type="button" class="secondary">
+              Show the plan for this order
+            </button>
+            <div
+              id="priority-result"
+              class="simulation hidden"
+              aria-live="polite"
+            ></div>
           </section>
           <div class="template-note">
             <p>Starting your own project?</p>
@@ -459,8 +556,8 @@
             <div>
               <h2 id="history-view-title">The ledger of saved plans</h2>
               <p class="muted">
-                Every reading creates a new version. Earlier plans stay exactly as
-                they were saved.
+                Every reading creates a new version. Earlier plans stay exactly
+                as they were saved.
               </p>
             </div>
             <span id="history-count" class="small-count"></span>
@@ -474,53 +571,109 @@
           >
             <div class="section-heading">
               <h2 id="compare-title">What changed</h2>
-              <button id="compare-close" type="button" class="icon-button" aria-label="Close comparison">×</button>
+              <button
+                id="compare-close"
+                type="button"
+                class="icon-button"
+                aria-label="Close comparison"
+              >
+                ×
+              </button>
             </div>
             <div id="compare-content"></div>
           </section>
         </section>
-        <section id="view-checks" class="view-panel hidden" aria-labelledby="checks-title">
+        <section
+          id="view-checks"
+          class="view-panel hidden"
+          aria-labelledby="checks-title"
+        >
           <div class="section-heading">
             <div>
               <h2 id="checks-title">The storekeeper’s round</h2>
-              <p class="muted">Every open check, most useful first. Assign it, note progress, print the round.</p>
+              <p class="muted">
+                Every open check, most useful first. Assign it, note progress,
+                print the round.
+              </p>
             </div>
-            <a id="checklist-link" class="button secondary" href="/checklist" target="_blank" rel="noopener">Print the round ↗</a>
+            <a
+              id="checklist-link"
+              class="button secondary"
+              href="/checklist"
+              target="_blank"
+              rel="noopener"
+              >Print the round ↗</a
+            >
           </div>
           <div class="checks-legend">
             <span class="pill impact">Could change the plan</span>
-            <span class="muted">Marking a check done records the handoff. Only a new photo or record changes the plan.</span>
+            <span class="muted"
+              >Marking a check done records the handoff. Only a new photo or
+              record changes the plan.</span
+            >
           </div>
           <ol id="check-list" class="check-list"></ol>
         </section>
-        <section id="view-proof" class="view-panel hidden" aria-labelledby="proof-title">
+        <section
+          id="view-proof"
+          class="view-panel hidden"
+          aria-labelledby="proof-title"
+        >
           <div class="section-heading">
             <div>
               <h2 id="proof-title">How often is KitProof right?</h2>
               <p id="proof-caveat" class="muted"></p>
             </div>
-            <button id="proof-run" type="button" class="secondary">Run the 24 scenes again</button>
+            <button id="proof-run" type="button" class="secondary">
+              Run the 24 scenes again
+            </button>
           </div>
-          <section id="field-results" class="field-results" aria-labelledby="field-title">
+          <section
+            id="field-results"
+            class="field-results"
+            aria-labelledby="field-title"
+          >
             <div class="section-heading">
               <div>
                 <h2 id="field-title">Real-world field test</h2>
-                <p class="muted">Your own phone photos of printed labels on real boxes, scored against what you said was there.</p>
+                <p class="muted">
+                  Your own phone photos of printed labels on real boxes, scored
+                  against what you said was there.
+                </p>
               </div>
               <div class="field-actions">
-                <a class="button secondary" href="/field-kit" target="_blank" rel="noopener">Print the field kit ↗</a>
-                <a id="field-csv" class="text-link" href="/api/field-trials.csv?project=field-test" download>Download results (CSV)</a>
+                <a
+                  class="button secondary"
+                  href="/field-kit"
+                  target="_blank"
+                  rel="noopener"
+                  >Print the field kit ↗</a
+                >
+                <a
+                  id="field-csv"
+                  class="text-link"
+                  href="/api/field-trials.csv?project=field-test"
+                  download
+                  >Download results (CSV)</a
+                >
               </div>
             </div>
             <div id="field-body"></div>
           </section>
           <div id="scorecard" class="scorecard"></div>
           <div id="scene-grid" class="scene-grid"></div>
-          <section id="real-photos" class="real-photos" aria-labelledby="real-title">
+          <section
+            id="real-photos"
+            class="real-photos"
+            aria-labelledby="real-title"
+          >
             <div class="section-heading">
               <div>
                 <h2 id="real-title">On real photographs</h2>
-                <p class="muted">The label reader on real camera photos of printed numbers from Hugging Face datasets.</p>
+                <p class="muted">
+                  The label reader on real camera photos of printed numbers from
+                  Hugging Face datasets.
+                </p>
               </div>
             </div>
             <div id="real-photo-body"></div>
@@ -529,7 +682,9 @@
             <div class="section-heading">
               <div>
                 <h2 id="system-title">System card</h2>
-                <p class="muted">Models, versions, measured speed and cost on this server.</p>
+                <p class="muted">
+                  Models, versions, measured speed and cost on this server.
+                </p>
               </div>
             </div>
             <div id="system" class="system-grid"></div>
@@ -545,14 +700,20 @@
         </footer>
       </main>
     </div>
-    <button id="fab-capture" type="button" class="fab" aria-label="Add carton photo">
+    <button
+      id="fab-capture"
+      type="button"
+      class="fab"
+      aria-label="Add carton photo"
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M8 5h8l2 3h3v12H3V8h3Z" />
         <circle cx="12" cy="13" r="4" /></svg
       ><span>Photo</span>
     </button>
     <div id="offline-banner" class="offline-banner hidden" role="status">
-      You are offline. Saved plans stay visible; new photos and events need a connection.
+      You are offline. Saved plans stay visible; new photos and events need a
+      connection.
     </div>
     <dialog
       id="capture-dialog"
@@ -575,8 +736,8 @@
           </button>
         </div>
         <p class="muted">
-          Photograph one carton label and its rack card together, filling most of
-          the frame. QR codes are read exactly. Use objects only.
+          Photograph one carton label and its rack card together, filling most
+            of the frame. Use objects only.
         </p>
         <label class="file-drop"
           >Choose a photo or open your camera<input
@@ -628,19 +789,56 @@
         </div>
         <fieldset id="field-truth" class="field-truth hidden">
           <legend>Field test · what is really in front of you</legend>
-          <p class="field-note">Choose these before reading the photo. Every attempt is scored.</p>
+          <p class="field-note">
+            Choose these before reading the photo. Every attempt is scored.
+          </p>
           <div class="field-row">
             <label>Carton label<select id="truth-unit"></select></label>
-            <label>Rack card<select id="truth-rack">
-              <option value="">Not in the photo</option>
-              <option>R1</option><option>R2</option><option>R3</option><option>R4</option>
-            </select></label>
+            <label
+              >Rack card<select id="truth-rack">
+                <option value="">Not in the photo</option>
+                <option>R1</option>
+                <option>R2</option>
+                <option>R3</option>
+                <option>R4</option>
+              </select></label
+            >
           </div>
           <div class="field-row four">
-            <label>Light<select id="cond-light"><option value="">—</option><option value="daylight">Daylight</option><option value="indoor">Indoor</option><option value="dim">Dim</option><option value="glare">Glare</option></select></label>
-            <label>Distance<select id="cond-distance"><option value="">—</option><option value="close">Close</option><option value="arm">Arm’s length</option><option value="far">About 2 m</option></select></label>
-            <label>Angle<select id="cond-angle"><option value="">—</option><option value="straight">Straight</option><option value="angled">About 45°</option><option value="steep">Steep</option></select></label>
-            <label>Label<select id="cond-label"><option value="">—</option><option value="clean">Clean</option><option value="creased">Creased</option><option value="partly_covered">Partly covered</option><option value="dirty">Dirty</option></select></label>
+            <label
+              >Light<select id="cond-light">
+                <option value="">—</option>
+                <option value="daylight">Daylight</option>
+                <option value="indoor">Indoor</option>
+                <option value="dim">Dim</option>
+                <option value="glare">Glare</option>
+              </select></label
+            >
+            <label
+              >Distance<select id="cond-distance">
+                <option value="">—</option>
+                <option value="close">Close</option>
+                <option value="arm">Arm’s length</option>
+                <option value="far">About 2 m</option>
+              </select></label
+            >
+            <label
+              >Angle<select id="cond-angle">
+                <option value="">—</option>
+                <option value="straight">Straight</option>
+                <option value="angled">About 45°</option>
+                <option value="steep">Steep</option>
+              </select></label
+            >
+            <label
+              >Label<select id="cond-label">
+                <option value="">—</option>
+                <option value="clean">Clean</option>
+                <option value="creased">Creased</option>
+                <option value="partly_covered">Partly covered</option>
+                <option value="dirty">Dirty</option>
+              </select></label
+            >
           </div>
         </fieldset>
         <p id="ocr-note" class="field-note"></p>
@@ -657,15 +855,27 @@
         <h3 id="reading-title">Check the reading</h3>
         <img id="reading-image" alt="Archived metadata-free evidence crop" />
         <div id="reading-summary"></div>
-        <p id="trial-outcome" class="trial-outcome hidden" aria-live="polite"></p>
+        <p
+          id="trial-outcome"
+          class="trial-outcome hidden"
+          aria-live="polite"
+        ></p>
         <p id="reading-basis" class="field-note"></p>
         <button id="save-reading" type="button" class="primary full">
           Save &amp; update plan
         </button>
-        <button id="crosscheck-preview" type="button" class="secondary full ai-only">
+        <button
+          id="crosscheck-preview"
+          type="button"
+          class="secondary full ai-only"
+        >
           Cross-check with a vision model
         </button>
-        <div id="crosscheck-result" class="crosscheck hidden" aria-live="polite"></div>
+        <div
+          id="crosscheck-result"
+          class="crosscheck hidden"
+          aria-live="polite"
+        ></div>
         <p class="footnote">
           A readable label proves identity. The accepted tally must still
           confirm what is inside.
@@ -787,27 +997,55 @@
             <p class="eyebrow">From the floor</p>
             <h2 id="event-title">Record a stock event</h2>
           </div>
-          <button id="event-close" type="button" class="icon-button" aria-label="Close stock event">×</button>
+          <button
+            id="event-close"
+            type="button"
+            class="icon-button"
+            aria-label="Close stock event"
+          >
+            ×
+          </button>
         </div>
-        <p class="muted">An issue, hold, release, move or reservation creates a new saved plan with its own source record.</p>
+        <p class="muted">
+          An issue, hold, release, move or reservation creates a new saved plan
+          with its own source record.
+        </p>
         <div class="field-row">
-          <label>What happened<select id="event-type">
-            <option value="issued">Issued to the floor</option>
-            <option value="quarantined">Put on hold (quarantine)</option>
-            <option value="released">Released from hold</option>
-            <option value="transferred">Moved to another rack</option>
-            <option value="reserved">Reserved for a crew</option>
-          </select></label>
+          <label
+            >What happened<select id="event-type">
+              <option value="issued">Issued to the floor</option>
+              <option value="quarantined">Put on hold (quarantine)</option>
+              <option value="released">Released from hold</option>
+              <option value="transferred">Moved to another rack</option>
+              <option value="reserved">Reserved for a crew</option>
+            </select></label
+          >
           <label>Physical unit<select id="event-unit"></select></label>
         </div>
         <div class="field-row">
-          <label id="event-crew-field" class="hidden">Crew<select id="event-crew"></select></label>
-          <label id="event-rack-field" class="hidden">New rack<input id="event-rack" maxlength="8" placeholder="For example, R3" autocomplete="off" /></label>
+          <label id="event-crew-field" class="hidden"
+            >Crew<select id="event-crew"></select
+          ></label>
+          <label id="event-rack-field" class="hidden"
+            >New rack<input
+              id="event-rack"
+              maxlength="8"
+              placeholder="For example, R3"
+              autocomplete="off"
+          /></label>
         </div>
-        <label>Note for the record<input id="event-note" maxlength="200" placeholder="Optional, for example: damaged corner, taken by crew A" autocomplete="off" /></label>
+        <label
+          >Note for the record<input
+            id="event-note"
+            maxlength="200"
+            placeholder="Optional, for example: damaged corner, taken by crew A"
+            autocomplete="off"
+        /></label>
         <p id="event-help" class="field-note"></p>
         <p id="event-error" class="error" role="alert"></p>
-        <button id="event-submit" type="submit" class="primary full">Save event &amp; update plan</button>
+        <button id="event-submit" type="submit" class="primary full">
+          Save event &amp; update plan
+        </button>
       </form>
     </dialog>
     <dialog id="account-dialog" aria-labelledby="account-title">
@@ -816,23 +1054,56 @@
           <p class="eyebrow">Your account</p>
           <h2 id="account-title">Account</h2>
         </div>
-        <button id="account-close" type="button" class="icon-button" aria-label="Close account">×</button>
+        <button
+          id="account-close"
+          type="button"
+          class="icon-button"
+          aria-label="Close account"
+        >
+          ×
+        </button>
       </div>
       <dl class="account-facts">
-        <div><dt>Email</dt><dd id="account-email"></dd></div>
-        <div><dt>Member since</dt><dd id="account-since"></dd></div>
-        <div><dt>Workspace</dt><dd id="account-storage"></dd></div>
+        <div>
+          <dt>Email</dt>
+          <dd id="account-email"></dd>
+        </div>
+        <div>
+          <dt>Member since</dt>
+          <dd id="account-since"></dd>
+        </div>
+        <div>
+          <dt>Workspace</dt>
+          <dd id="account-storage"></dd>
+        </div>
       </dl>
       <div class="account-actions">
         <button id="signout" type="button" class="primary">Sign out</button>
-        <button id="signout-all" type="button" class="secondary">Sign out everywhere</button>
+        <button id="signout-all" type="button" class="secondary">
+          Sign out everywhere
+        </button>
       </div>
       <details class="account-section">
         <summary>Change password</summary>
         <form id="password-form">
-          <label>Current password<input id="pw-current" type="password" autocomplete="current-password" required /></label>
-          <label>New password<input id="pw-new" type="password" autocomplete="new-password" minlength="10" required
-            /><small class="field-note">At least 10 characters. Other devices are signed out.</small></label>
+          <label
+            >Current password<input
+              id="pw-current"
+              type="password"
+              autocomplete="current-password"
+              required
+          /></label>
+          <label
+            >New password<input
+              id="pw-new"
+              type="password"
+              autocomplete="new-password"
+              minlength="10"
+              required
+            /><small class="field-note"
+              >At least 10 characters. Other devices are signed out.</small
+            ></label
+          >
           <p id="password-message" class="error" role="alert"></p>
           <button type="submit" class="primary full">Update password</button>
         </form>
@@ -840,10 +1111,20 @@
       <details class="account-section danger">
         <summary>Delete account</summary>
         <form id="delete-form">
-          <p class="muted">This permanently deletes your account, projects and photo readings.</p>
-          <label>Password<input id="delete-password" type="password" autocomplete="current-password" required /></label>
+          <p class="muted">
+            This permanently deletes your account, projects and photo readings.
+          </p>
+          <label
+            >Password<input
+              id="delete-password"
+              type="password"
+              autocomplete="current-password"
+              required
+          /></label>
           <p id="delete-message" class="error" role="alert"></p>
-          <button type="submit" class="secondary full danger-button">Delete my account and data</button>
+          <button type="submit" class="secondary full danger-button">
+            Delete my account and data
+          </button>
         </form>
       </details>
     </dialog>
