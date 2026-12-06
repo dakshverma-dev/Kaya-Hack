@@ -376,6 +376,11 @@ function render() {
     return;
   }
   const halls = a.proposal.promised_halls;
+  $("decision-eyebrow").textContent = halls.length
+    ? "Ready for the next shift"
+    : a.tied_plans.length
+      ? "Needs a decision"
+      : "Not ready yet";
   $("decision-title").textContent = halls.length
     ? `Crew${halls.length > 1 ? "s" : ""} ${halls.join(" + ")} ${halls.length > 1 ? "have" : "has"} a complete kit`
     : a.tied_plans.length
@@ -428,7 +433,9 @@ function render() {
         "",
         check.station
           ? `Last recorded at ${check.station}`
-          : "Confirm the current rack",
+          : check.reason === "unverified"
+            ? "Not sighted yet: find the carton first"
+            : "Confirm the current rack",
       ),
       node(
         "small",
@@ -843,7 +850,9 @@ $("capture-form").addEventListener("submit", async (e) => {
       node(
         "p",
         "reading-result",
-        c.unit_id ? `${c.unit_id} at ${c.station}` : human(c.evidence_quality),
+        c.unit_id
+          ? `${c.unit_id} at ${c.station}`
+          : `Label ${human(c.evidence_quality)}: no stock counted`,
       ),
       node(
         "p",
