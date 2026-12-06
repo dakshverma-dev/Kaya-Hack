@@ -1,3 +1,5 @@
+<a id="top"></a>
+
 <p align="center">
   <img src="assets/readme/hero.svg" alt="KitProof: promise a crew a complete kit only when every carton has proof" width="100%">
 </p>
@@ -12,10 +14,12 @@
 
 <p align="center">
   <a href="#the-problem-on-site"><b>Problem</b></a> &nbsp;·&nbsp;
+  <a href="#hard-product-invariants"><b>Invariants</b></a> &nbsp;·&nbsp;
   <a href="#what-the-app-looks-like"><b>App Tour</b></a> &nbsp;·&nbsp;
   <a href="#the-site-in-3d"><b>3D Site Map</b></a> &nbsp;·&nbsp;
   <a href="#architecture"><b>Architecture</b></a> &nbsp;·&nbsp;
   <a href="#results-we-measured"><b>Measured Results</b></a> &nbsp;·&nbsp;
+  <a href="#remote-mcp-in-one-line"><b>MCP</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>Quick Start</b></a> &nbsp;·&nbsp;
   <a href="#the-team"><b>The Team</b></a> &nbsp;·&nbsp;
   <a href="#technical-reference"><b>Technical Reference</b></a>
@@ -514,3 +518,21 @@ The Member 2/3 software is implemented: local OCR, paired phone uploads, crop an
 Specifications and the shared log live on [`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs). Read [AGENTS.md](AGENTS.md) before contributing.
 
 The interface uses a locally bundled Source Sans 3 font under its [SIL Open Font License](kitproof/web_assets/fonts/OFL.md).
+
+<br>
+
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
+
+<p align="center">
+  <img src="assets/readme/footer.svg" alt="KitProof footer: proof-carrying shift readiness" width="100%">
+</p>
+
+<p align="center">
+  <a href="#top"><b>↑ Back to top</b></a> &nbsp;·&nbsp;
+  <a href="https://kitproof.vercel.app"><b>Live App</b></a> &nbsp;·&nbsp;
+  <a href="https://kitproof.vercel.app/field-kit"><b>Field Test Kit</b></a> &nbsp;·&nbsp;
+  <a href="#remote-mcp-in-one-line"><b>Remote MCP</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs"><b>Specs &amp; Team Log</b></a> &nbsp;·&nbsp;
+  <a href="AGENTS.md"><b>Contributing</b></a> &nbsp;·&nbsp;
+  <a href="kitproof/web_assets/fonts/OFL.md"><b>Font License</b></a>
+</p>
