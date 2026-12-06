@@ -1,5 +1,25 @@
 # KitProof · final written handoff
 
+## Current demo update · 6 December
+
+The user reduced scope to a 1–2 hour demo pass. [Product PR #19](https://github.com/dakshverma-dev/Kaya-Hack/pull/19)
+adds the Anthropic-reference field-notebook UI, source-linked shift briefing without
+a model key, and a guided example with generated warehouse scenes. Generated images
+are not real photos; the guided readings are reviewed transcriptions (`reviewed_demo`),
+not successful OCR runs. Ordinary uploads still run the real reader. The historical
+numbers below describe their original build/input/configuration, not this new replay.
+
+Current local verification: **137 tests pass, 2 optional checks skipped**; external
+stdio MCP and photo-to-MCP checks pass. Browser verifies B → duplicate B → A → covered
+label A, source links, search, records, an actual OCR upload and responsive layouts.
+The new Vercel project is `kitproof-field` in Daksh's account, with private Blob storage.
+Its build is Ready; public access and full live acceptance were still pending at this
+checkpoint. See the newest shared-log entry for the authoritative deployment status.
+
+Explicit reservation cancellation, full Amber shortage exports and independent image
+benchmarking were deferred. Physical/practitioner trials, the private blind set and
+submission gates remain open. Video and PPT remain with the friend.
+
 ## Team
 
 | Name | Affiliation | Status |
