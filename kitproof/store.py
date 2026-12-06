@@ -7,7 +7,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from .import_csv import corroborate, read_project
+from .import_csv import corroborate, read_project, time_value
 from .tools import (SCHEMA_VERSION, assess_staging, observe_delivery, explain_change, simulate_check,
                     simulate_priority, ranked_checks, reconcile)
 
@@ -52,6 +52,8 @@ class Store:
                 project TEXT NOT NULL, snapshot_id TEXT NOT NULL, payload TEXT NOT NULL,
                 PRIMARY KEY(project, snapshot_id));
             CREATE TABLE IF NOT EXISTS imports (
+                project TEXT PRIMARY KEY, payload TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS project_settings (
                 project TEXT PRIMARY KEY, payload TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS check_tasks (
                 project TEXT NOT NULL, check_key TEXT NOT NULL, payload TEXT NOT NULL,
@@ -107,6 +109,14 @@ class Store:
                 if key in {"events", "reservations"}:
                     fields.add("hall")
                 for field in fields:
+                    if field in ("time", "effective_time") and source_row.get(field, "") != "":
+                        try:
+                            same = time_value(row.get(field), field) == time_value(source_row[field], field)
+                        except ValueError:
+                            same = False
+                        if not same:
+                            raise ProjectError("source_mismatch", f"{key}.{field} does not match its source row")
+                        continue
                     if str(row.get(field) if row.get(field) is not None else "") != source_row.get(field, ""):
                         raise ProjectError("source_mismatch", f"{key}.{field} does not match its source row")
         text = canonical(payload)
@@ -216,7 +226,7 @@ class Store:
         for ref in self._references(payload):
             value = self.resolve(project, ref).get("row", {}).get("effective_time")
             if value is not None:
-                ticks.append(int(value))
+                ticks.append(time_value(value, "effective_time"))
         return dict(assess_staging(payload), project=project, snapshot=snapshot,
                     mode="advisory", evidence_mode="recorded_observations",
                     as_of_time=max(ticks, default=0), requested_packages=requested_packages,
@@ -236,7 +246,11 @@ class Store:
         for field in ("event_id", "station", "image_hash", "unit_id", "evidence_quality"):
             if row.get(field, "") != (observation[field] or ""):
                 raise ProjectError("source_mismatch", f"Observation {field} does not match its source row")
-        if str(observation["time"]) != row.get("time"):
+        try:
+            same_time = time_value(observation["time"]) == time_value(row.get("time", ""))
+        except ValueError:
+            same_time = False
+        if type(observation["time"]) is not int or not same_time:
             raise ProjectError("source_mismatch", "Observation time does not match its source row")
         payload["observations"].append(observation)
         payload = corroborate(payload)
@@ -422,3 +436,29 @@ class Store:
         with self.db:
             self.db.execute("INSERT OR REPLACE INTO check_tasks VALUES (?, ?, ?)", (project, key, canonical(task)))
         return task
+
+    def settings(self, project):
+        row = self.db.execute("SELECT payload FROM project_settings WHERE project=?", (project,)).fetchone()
+        saved = json.loads(row[0]) if row else {}
+        return {"unit_masks": saved.get("unit_masks", ""), "station_masks": saved.get("station_masks", "")}
+
+    def save_settings(self, project, unit_masks="", station_masks=""):
+        from .photos import mask_pattern
+        clean = {}
+        for key, value in (("unit_masks", unit_masks), ("station_masks", station_masks)):
+            value = (value or "").strip() if isinstance(value, str) else ""
+            if value:
+                mask_pattern(value)  # validates; raises ProjectError on a bad mask
+            clean[key] = value
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO project_settings VALUES (?, ?)", (project, canonical(clean)))
+        return clean
+
+    def label_context(self, project, snapshot):
+        """What a photo of this project may legitimately show: its own unit IDs and racks."""
+        payload = self.load(project, snapshot)
+        units = ({r["unit_id"] for r in payload.get("tally", []) + (payload.get("slip") or []) if r.get("unit_id")}
+                 | {o["unit_id"] for o in payload.get("observations", []) if o.get("unit_id")})
+        stations = {o["station"] for o in payload.get("observations", []) if o.get("station")}
+        stations |= {e["hall"] for e in payload.get("events", []) if e.get("type") == "transferred" and e.get("hall")}
+        return dict(self.settings(project), known_units=sorted(units), known_stations=sorted(stations))

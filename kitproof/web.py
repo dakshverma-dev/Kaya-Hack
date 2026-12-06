@@ -45,7 +45,8 @@ MAX_REQUEST = 17 * 1024 * 1024
 FONTS = {p.name for p in (STATIC / "fonts").glob("*.woff2")}
 WORKSPACE = re.compile(r"g-[A-Za-z0-9_-]{22,64}\Z")  # guest workspaces; accounts use u-
 MUTATING = {"/api/capture", "/api/observe", "/api/replay", "/api/import", "/api/reset",
-            "/api/event", "/api/checks/update"}
+            "/api/event", "/api/checks/update", "/api/settings"}
+REAL_PHOTO_RESULTS = Path(__file__).resolve().parent / "real_photo_results.json"
 DEV_MANIFEST = Path(__file__).resolve().parent.parent / "data" / "dev" / "manifest.json"
 # Recorded single-prompt model baseline (docs/DEVELOPMENT_RESULTS.md, prompts-and-docs branch,
 # 6 Dec 2026, product commit 2f55bd7). Kept as recorded; it is not re-run on the server.
@@ -295,6 +296,33 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                         order = [h.strip() for h in required(query, "order").split(",") if h.strip()]
                         return store.simulate_order(project, snapshot, order)
                 return JSONResponse(await asyncio.to_thread(read))
+            if path == "/api/settings" and request.method == "GET":
+                query = request.query_params
+                project = required(query, "project")
+
+                def read_settings():
+                    with Store(database) as store:
+                        saved = store.settings(project)
+                        snapshot = query.get("snapshot")
+                        context = store.label_context(project, snapshot) if snapshot else {"known_units": [], "known_stations": []}
+                        text = query.get("test")
+                        verdict = None
+                        if text:
+                            from .photos import classify
+                            words = [{"text": t, "score": 99, "box": [0, 0, 0, 0]} for t in text.split()[:6]]
+                            verdict = classify(words, None, known_units=context["known_units"],
+                                               known_stations=context["known_stations"],
+                                               unit_masks=saved["unit_masks"] or None,
+                                               station_masks=saved["station_masks"] or None)
+                        return dict(saved, known_units=len(context["known_units"]),
+                                    known_stations=len(context["known_stations"]),
+                                    examples=context["known_units"][:6], test=verdict,
+                                    defaults={"unit_masks": "J##+", "station_masks": "G#+, R#+"})
+                return JSONResponse(await asyncio.to_thread(read_settings))
+            if path == "/api/real-photos":
+                if not REAL_PHOTO_RESULTS.exists():
+                    raise ProjectError("missing_results", "The real-photo benchmark has not been run")
+                return JSONResponse(json.loads(REAL_PHOTO_RESULTS.read_text(encoding="utf-8")))
             if path == "/api/evaluation":
                 if "report" not in evaluation_cache or query_flag(request, "refresh"):
                     from .evaluate import evaluate
@@ -428,6 +456,13 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     raise ProjectError("not_public", "Reset is only available in the hosted demonstration")
                 await asyncio.to_thread(open_workspace, request.state.workspace, reset=True)
                 return JSONResponse({"status": "reset"})
+            if path == "/api/settings":
+                project = required(data, "project")
+
+                def save():
+                    with Store(database) as store:
+                        return store.save_settings(project, data.get("unit_masks", ""), data.get("station_masks", ""))
+                return JSONResponse(await asyncio.to_thread(save))
             if path == "/api/checks/update":
                 project = required(data, "project")
 
@@ -600,9 +635,13 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         name = {"/": "index.html", "/capture": "index.html", "/print": "print.html",
                 "/labels": "labels.html", "/app.css": "app.css", "/app.js": "app.js",
                 "/print.js": "print.js", "/login": "login.html", "/login.js": "login.js",
-                "/checklist": "checklist.html", "/checklist.js": "checklist.js"}[request.url.path]
-        mime = "font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css") else "text/javascript" if name.endswith("js") else "text/html"
-        return Response((STATIC / name).read_bytes(), media_type=mime)
+                "/checklist": "checklist.html", "/checklist.js": "checklist.js",
+                "/manifest.webmanifest": "manifest.webmanifest", "/sw.js": "sw.js", "/icon.svg": "icon.svg"}[request.url.path]
+        mime = ("font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css")
+                else "text/javascript" if name.endswith("js") else "application/manifest+json" if name.endswith("webmanifest")
+                else "image/svg+xml" if name.endswith("svg") else "text/html")
+        headers = {"Service-Worker-Allowed": "/"} if name == "sw.js" else {}
+        return Response((STATIC / name).read_bytes(), media_type=mime, headers=headers)
 
     routes = [Route(path, api, methods=methods) for path, methods in (
         ("/api/state", ["GET"]), ("/api/source", ["GET"]), ("/api/asset", ["GET"]),
@@ -614,11 +653,13 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         ("/api/reconcile", ["GET"]), ("/api/checks", ["GET"]), ("/api/simulate-priority", ["GET"]),
         ("/api/evaluation", ["GET"]), ("/api/system", ["GET"]),
         ("/api/event", ["POST"]), ("/api/checks/update", ["POST"]),
+        ("/api/settings", ["GET", "POST"]), ("/api/real-photos", ["GET"]),
         *((p, ["POST"]) for p in ("/api/auth/signup", "/api/auth/login", "/api/auth/logout",
                                    "/api/auth/logout-all", "/api/auth/password", "/api/auth/delete",
                                    "/api/ai/briefing", "/api/ai/ask", "/api/ai/crosscheck")))]
     routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js",
-                                              "/checklist", "/checklist.js")]
+                                              "/checklist", "/checklist.js",
+                                              "/manifest.webmanifest", "/sw.js", "/icon.svg")]
     routes += [Route("/health", lambda request: JSONResponse({"status": "ok"}))]
     # A callable MCP server for judges and agents: same tools as stdio, on a sample copy.
     mcp_state = {"app": None, "active": 0, "factory": None}

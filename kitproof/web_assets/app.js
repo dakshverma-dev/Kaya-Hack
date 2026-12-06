@@ -14,6 +14,11 @@ let state,
   dragStart = null,
   previousSnapshot = null;
 const human = (value) => String(value ?? "").replaceAll("_", " ");
+// Times are order numbers or, for real projects, seconds since 1970.
+const fmtTick = (t) =>
+  Number(t) > 946684800
+    ? new Date(Number(t) * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : `capture order ${t}`;
 const assetURL = (ref) =>
   `/api/asset?${new URLSearchParams({ project: state.project, ref })}`;
 function notice(message, error = false) {
@@ -109,7 +114,11 @@ function setView(view, focus = false) {
   };
   if (currentView === "history") loadTimeline();
   if (currentView === "checks") loadChecks();
-  if (currentView === "proof") loadProof();
+  if (currentView === "proof") {
+    loadProof();
+    loadRealPhotos();
+  }
+  if (currentView === "records") loadLabels();
   if (currentView === "evidence") loadReconcile();
   $("page-title").textContent = copy[currentView][0];
   $("page-description").textContent = copy[currentView][1];
@@ -423,7 +432,7 @@ function render() {
   $("confidence-basis").textContent =
     `Evidence completeness ${a.confidence.score}/100 · not a probability`;
   $("as-of").textContent =
-    `Capture order ${a.as_of_time} · ${Object.keys(a.revisions).length} material-list revision(s)`;
+    `As of ${fmtTick(a.as_of_time)} · ${Object.keys(a.revisions).length} material-list revision(s)`;
   $("snapshot-id").textContent = `Saved plan ${state.snapshot}`;
   $("records-step-detail").textContent =
     `${Object.keys(a.halls).length} crew material lists loaded`;
@@ -494,11 +503,12 @@ function render() {
       row.dataset.search = [f.unit_id, f.location, f.status]
         .join(" ")
         .toLowerCase();
-      row.append(
-        node("td", "", f.unit_id),
-        node("td", "", f.location || "Not verified"),
-      );
+      const unitCell = node("td", "", f.unit_id), rackCell = node("td", "", f.location || "Not verified");
+      unitCell.dataset.label = "Unit";
+      rackCell.dataset.label = "Rack";
+      row.append(unitCell, rackCell);
       const status = node("td");
+      status.dataset.label = "Evidence";
       status.append(
         node(
           "span",
@@ -513,6 +523,7 @@ function render() {
       );
       const sources = node("td"),
         links = node("div", "source-links");
+      sources.dataset.label = "Proof";
       f.evidence.forEach((r, i) =>
         links.append(sourceButton(r, evidenceLabel(r, i))),
       );
@@ -608,6 +619,7 @@ function render() {
   $("nav-checks-count").textContent = state.assessment ? state.assessment.review_requests.length : "—";
   $("checklist-link").href = `/checklist?${new URLSearchParams({ project: state.project, snapshot: state.snapshot || "" })}`;
   $("event-open").disabled = !state.assessment;
+  $("fab-capture").disabled = !state.assessment;
   renderPriorityLab();
   if (currentView === "evidence") loadReconcile();
   if (currentView === "checks") loadChecks();
@@ -695,7 +707,7 @@ async function loadTimeline() {
         facts.append(
           node("span", "", `${e.verified_units} of ${e.tracked_units} units verified`),
           node("span", "", `${e.open_checks} open check${e.open_checks === 1 ? "" : "s"}`),
-          node("span", "", `capture order ${e.as_of_time}`),
+          node("span", "", fmtTick(e.as_of_time)),
         );
         const actions = node("div", "timeline-actions");
         const open = node("button", "secondary", e.snapshot === state.snapshot ? "Open now" : "Open this plan");
@@ -1064,6 +1076,69 @@ function syncEventFields() {
     transferred: "The unit’s current rack becomes the new one.",
     reserved: "A confirmed reservation is protected in every later plan. A unit already owned by another crew is refused.",
   }[type];
+}
+async function loadLabels(test = "") {
+  if (!state?.snapshot) return;
+  try {
+    const r = await api(`/api/settings?${new URLSearchParams({ project: state.project, snapshot: state.snapshot, ...(test ? { test } : {}) })}`);
+    $("known-count").textContent = r.known_units;
+    if (!test) {
+      $("unit-masks").value = r.unit_masks;
+      $("station-masks").value = r.station_masks;
+      $("unit-masks").placeholder = r.defaults.unit_masks;
+      $("station-masks").placeholder = r.defaults.station_masks;
+    }
+    if (r.test) {
+      const t = r.test;
+      $("label-result").textContent = t.unit_id
+        ? `Counts as carton ${t.unit_id} at ${t.station}.`
+        : t.unit_candidates.length > 1
+          ? `Ambiguous: ${t.unit_candidates.join(", ")} would all match. The reading would ask for a check.`
+          : t.unit_candidates.length === 1
+            ? `Carton ${t.unit_candidates[0]} recognised, but no rack: ${t.station_issue}`
+            : `No carton label recognised${t.station ? ` (rack ${t.station} found)` : ""}. Add a mask or check the spelling.`;
+    }
+  } catch (e) {
+    $("label-result").textContent = e.message;
+  }
+}
+async function loadRealPhotos() {
+  const box = $("real-photo-body");
+  try {
+    const r = await api("/api/real-photos");
+    const readers = Object.entries(r.readers);
+    const table = node("table", "score-table");
+    const head = node("tr");
+    head.append(node("th", "", "Outcome on real photos"));
+    readers.forEach(([name]) => head.append(node("th", name.includes("now") ? "ours" : "", name)));
+    const thead = node("thead");
+    thead.append(head);
+    const body = node("tbody");
+    const pctOf = (n) => `${n} (${((100 * n) / r.samples).toFixed(1)}%)`;
+    [["Read exactly", "exact"], ["Confidently wrong (dangerous)", "confident_wrong"], ["Ambiguous, asks for a check", "ambiguous"], ["No read, asks for a check", "no_read"]].forEach(([label, key]) => {
+      const tr = node("tr");
+      tr.append(node("th", "", label));
+      readers.forEach(([name, v]) => tr.append(node("td", name.includes("now") ? "ours" : "", pctOf(v.counts[key]))));
+      body.append(tr);
+    });
+    const prec = node("tr");
+    prec.append(node("th", "", "Correct when it does read"));
+    readers.forEach(([name, v]) => prec.append(node("td", name.includes("now") ? "ours" : "", `${(100 * v.precision_when_reading).toFixed(1)}%`)));
+    const lat = node("tr");
+    lat.append(node("th", "", "Time per crop"));
+    readers.forEach(([name, v]) => lat.append(node("td", name.includes("now") ? "ours" : "", `${v.latency_ms.mean} ms`)));
+    body.append(prec, lat);
+    table.append(thead, body);
+    const wrap = node("div", "table-scroll");
+    wrap.append(table);
+    box.replaceChildren(
+      wrap,
+      node("p", "footnote", `${r.samples} real photographed words containing digits, from ${Object.values(r.datasets).join(" and ")} on Hugging Face (run ${r.date}, threshold ${r.threshold}). ${r.interpretation}`),
+      node("p", "footnote", "What this means: real photos are much harder than the sample cards. The reader prefers to ask for a check rather than guess, and on a site it only counts a label that matches the project’s own unit IDs or mask, so a misread still has to collide with a real ID to matter."),
+    );
+  } catch (e) {
+    box.replaceChildren(node("p", "muted", e.message));
+  }
 }
 function renderAccount() {
   const account = state.account;
@@ -1642,6 +1717,28 @@ async function startWalkthrough() {
   }
 }
 $("walkthrough-start").addEventListener("click", startWalkthrough);
+$("fab-capture").addEventListener("click", () => $("capture-open").click());
+$("label-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await api("/api/settings", { project: state.project, unit_masks: $("unit-masks").value, station_masks: $("station-masks").value });
+    $("label-result").textContent = "Label formats saved. New photo readings use them.";
+  } catch (x) {
+    $("label-result").textContent = x.message;
+  }
+});
+$("label-test").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const sample = $("label-sample").value.trim();
+  if (sample) loadLabels(sample);
+});
+const syncOnline = () => $("offline-banner").classList.toggle("hidden", navigator.onLine);
+window.addEventListener("online", syncOnline);
+window.addEventListener("offline", syncOnline);
+syncOnline();
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
 $("priority-run").addEventListener("click", runPriority);
 $("proof-run").addEventListener("click", () => loadProof(true));
 $("event-open").addEventListener("click", openEventDialog);

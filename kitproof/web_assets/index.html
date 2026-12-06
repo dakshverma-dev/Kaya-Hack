@@ -2,13 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
       content="Find which crew has a complete material kit, check the evidence, and print a pick list for the next shift."
     />
     <title>KitProof · Plan the next shift</title>
-    <meta name="theme-color" content="#f4efe4" />
+    <meta name="theme-color" content="#1c2230" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="KitProof" />
     <link rel="stylesheet" href="/app.css" />
     <script src="/app.js" defer></script>
   </head>
@@ -409,6 +414,26 @@
             </button>
           </div>
           <div id="record-groups"></div>
+          <section id="label-formats" class="label-formats" aria-labelledby="labels-title">
+            <div>
+              <h3 id="labels-title">How this site labels cartons and racks</h3>
+              <p class="muted">
+                The reader already accepts this project’s own unit IDs (<span id="known-count">0</span> from
+                the tally and delivery note). Add a mask if new labels follow a pattern:
+                <b>#</b> digit, <b>A</b> letter, <b>?</b> either, <b>+</b> repeat. Example: <code>PKG-####</code>.
+              </p>
+            </div>
+            <form id="label-form" class="label-form">
+              <label>Carton label masks<input id="unit-masks" maxlength="200" placeholder="J##+" autocomplete="off" /></label>
+              <label>Rack label masks<input id="station-masks" maxlength="200" placeholder="G#+, R#+" autocomplete="off" /></label>
+              <button type="submit" class="secondary">Save label formats</button>
+            </form>
+            <form id="label-test" class="label-form">
+              <label>Try a label as the reader would see it<input id="label-sample" maxlength="80" placeholder="For example: PKG-0042 BAY-3" autocomplete="off" /></label>
+              <button type="submit" class="text-button">Check it</button>
+            </form>
+            <p id="label-result" class="field-note" aria-live="polite"></p>
+          </section>
           <section id="priority-lab" class="priority-lab" aria-labelledby="priority-title">
             <div>
               <h3 id="priority-title">What if the shift priority changed?</h3>
@@ -478,6 +503,15 @@
           </div>
           <div id="scorecard" class="scorecard"></div>
           <div id="scene-grid" class="scene-grid"></div>
+          <section id="real-photos" class="real-photos" aria-labelledby="real-title">
+            <div class="section-heading">
+              <div>
+                <h2 id="real-title">On real photographs</h2>
+                <p class="muted">The label reader on real camera photos of printed numbers from Hugging Face datasets.</p>
+              </div>
+            </div>
+            <div id="real-photo-body"></div>
+          </section>
           <section class="system-card" aria-labelledby="system-title">
             <div class="section-heading">
               <div>
@@ -497,6 +531,15 @@
           >
         </footer>
       </main>
+    </div>
+    <button id="fab-capture" type="button" class="fab" aria-label="Add carton photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5h8l2 3h3v12H3V8h3Z" />
+        <circle cx="12" cy="13" r="4" /></svg
+      ><span>Photo</span>
+    </button>
+    <div id="offline-banner" class="offline-banner hidden" role="status">
+      You are offline. Saved plans stay visible; new photos and events need a connection.
     </div>
     <dialog
       id="capture-dialog"

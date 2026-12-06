@@ -299,6 +299,17 @@ docker build -t kitproof .
 docker run -p 7860:7860 kitproof
 ```
 
+### Real data: site labels, real photos, real timestamps, phones
+
+| Area | What changed | How it is checked |
+| --- | --- | --- |
+| Site label formats | The reader accepts the project's own unit IDs from its tally, delivery note and sightings (any format, such as `pkg-0042`), and racks seen in its sightings. **Project records → label formats** adds masks for new labels (`#` digit, `A` letter, `?` either, `+` repeat, for example `PKG-####, BAY-#`). Masks compile to escaped patterns, so they cannot hang the server. Separators are ignored only when exactly one known unit matches. | `tests/test_real_data.py` |
+| Real photographs | Three OCR passes (original sparse text, enlarged sparse text, enlarged block); a word counts only when two passes agree at score 85. QR codes and barcodes are decoded exactly with OpenCV when installed. | `python -m kitproof.real_photo_eval download && python -m kitproof.real_photo_eval run` on real photographed number crops from Hugging Face (`MiXaiLL76/TextOCR_OCR` and `MiXaiLL76/ICDAR2015_OCR`, `test_numbers`). Results are shown under **Accuracy & system → On real photographs** and stored in `kitproof/real_photo_results.json`. Images are downloaded for evaluation only and never committed. |
+| Real timestamps | Every time column accepts an order number or an ISO 8601 date-time (`2026-12-06T08:30+05:30`); one project must use one style. Source rows keep the uploaded text, and comparisons parse both forms. | ISO copy of the fixture gives the same decision |
+| Phones | Bottom tab bar, thumb-reach camera button, bottom-sheet dialogs, card tables, safe-area insets, and an installable PWA (manifest, icon, offline shell). The service worker never caches API responses, so a plan always comes from the server. | 390 px layout checked without horizontal scroll |
+
+Still not supported: bulk quantities (each tally row must be one physical unit of quantity 1), and IDs printed across two separated words.
+
 ### Floor tools, accuracy and the remote MCP server
 
 | Feature | Where | What it does |
