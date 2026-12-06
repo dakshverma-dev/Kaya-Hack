@@ -25,7 +25,7 @@ To read a doc without leaving `main`, run, for example: `git fetch origin && git
 - Before handoff, rerun the checks affected by the change, include their results and distinguish live inference from replay. For photo or allocation changes exercise a duplicate, an ambiguous observation and a prior reservation. Link to the smallest reproducible input.
 - Publish only self-prepared or permissioned data with provenance. Use object-only photos; strip metadata that identifies a person or their location. Keep secrets, private customer records and blind answer keys used for an active evaluation out of this repository.
 
-##IMPORTANT - NEVER ADD Claude or Chatgpt or any AI  Attribution or collaborator anywhere 
+## IMPORTANT: never add AI attribution or an AI co-author anywhere
 
 ## Product invariants
 

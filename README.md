@@ -43,17 +43,17 @@ Dedicated rails are included as separate BOM lines and verified units. Removing 
 
 `python -m kitproof.mcp_smoke` is a runnable external SDK client. It launches a **separate server process from another working directory**, discovers the tools and verifies B → A → reserved B, idempotent observation replay, source resolution, project isolation, structured errors and the original JSON interface. It uses a temporary database and leaves the demo database untouched.
 
-The server uses the installed SDK's `mcp.server.MCPServer` and explicit structured outputs. See the [official Python SDK](https://github.com/modelcontextprotocol/python-sdk). To connect another stdio MCP host, put this server entry in its `mcpServers` configuration (replace the absolute paths with your checkout):
+The server uses the installed SDK's `mcp.server.MCPServer` and explicit structured outputs. See the [official Python SDK](https://github.com/modelcontextprotocol/python-sdk). To connect another stdio MCP host, put this server entry in its `mcpServers` configuration (replace `/path/to/Kaya-Hack` with your checkout; on Windows use `.venv/Scripts/python.exe`):
 
 ```json
 {
   "mcpServers": {
     "kitproof": {
-      "command": "D:/hackathon/KAYA NEW/.venv/Scripts/python.exe",
+      "command": "/path/to/Kaya-Hack/.venv/bin/python",
       "args": [
-        "D:/hackathon/KAYA NEW/run_mcp.py",
+        "/path/to/Kaya-Hack/run_mcp.py",
         "--db",
-        "D:/hackathon/KAYA NEW/.kitproof/kitproof.sqlite3"
+        "/path/to/Kaya-Hack/.kitproof/kitproof.sqlite3"
       ]
     }
   }
@@ -299,9 +299,7 @@ storekeeper walkthrough remain unverified.** Use the printable labels to run
 those trials and record actual failures as well as successes. Member 1 joins
 the walkthrough. No practitioner quote or real-photo success is invented.
 The development comparison is implemented; independent blind evaluation still
-needs the original frozen manifest. The user has assigned the video and deck
-to a friend. Final media links and submission confirmation remain separate
-from the verified software checkpoint.
+needs the original frozen manifest. The demo video and slide deck are linked from the submission page.
 
 Specifications and the shared log live on [`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs). Read [AGENTS.md](AGENTS.md) before contributing.
 
