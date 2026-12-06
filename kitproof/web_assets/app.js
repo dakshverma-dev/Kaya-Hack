@@ -882,7 +882,7 @@ async function applyCapture(id, replay, button) {
     $("change-text").textContent =
       result.change.reason === "no change"
         ? "This saved reading adds no new stock. Each physical carton still counts once."
-        : result.change.reason;
+        : prettyReason(result.change.reason.charAt(0).toUpperCase() + result.change.reason.slice(1)).replaceAll("; ", ". ") + ".";
     notice(
       `${result.mode === "cached_replay" ? "Saved reading reused (cached). The label reader did not run again." : "Photo reading saved. The crew plan is updated."} ${result.input_kind === "synthetic_test_image" ? "Synthetic sample input." : ""}`,
     );
