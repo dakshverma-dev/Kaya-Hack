@@ -39,19 +39,9 @@ The plan is advisory. KitProof never writes reservations or dispatches anyone, a
 
 <p align="center"><img src="assets/readme/workflow.svg" alt="Add project records, check cartons on site, take a complete pick list" width="100%"></p>
 
-<p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
-
 ## Hard product invariants
 
 <p align="center"><img src="assets/readme/invariants-banner.svg" alt="Five non-negotiable KitProof product invariants" width="100%"></p>
-
-| Rule | Why it matters on site |
-| --- | --- |
-| A delivery note alone is never stock | Signed paperwork is a claim, not a carton on a rack |
-| One physical unit serves one crew | J17 seen at the gate and again at R2 still counts once |
-| An unreadable label is never stock | `J?7` asks for a clearer photo instead of guessing |
-| Reservations survive replanning | Crew B keeps what it was promised when priorities change |
-| Uncertainty becomes one check | “Find J18 and confirm its rack” is something a storekeeper can do |
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
 
@@ -134,8 +124,6 @@ https://kitproof.vercel.app/mcp
 
 Tools: `assess_staging`, `observe_delivery`, `explain_change`, `reconcile_delivery`, `list_checks`, `simulate_check`, `resolve_source`. The stdio server (`python -m kitproof.mcp_server`) exposes the same Store.
 
-<p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
-
 ## Feature list
 
 <table>
@@ -189,16 +177,7 @@ Or with Docker: `docker build -t kitproof . && docker run -p 7860:7860 kitproof`
 
 ## The team
 
-<table align="center">
-<tr>
-<td align="center" width="25%"><img src="assets/readme/team/team-1-shristi-choudhary.png" width="170" alt="Shristi Choudhary"><br><b>Shristi Choudhary</b><br><sub>Team lead</sub></td>
-<td align="center" width="25%"><img src="assets/readme/team/team-2-yash-jindal.png" width="170" alt="Yash Jindal"><br><b>Yash Jindal</b><br><sub>Team member</sub></td>
-<td align="center" width="25%"><img src="assets/readme/team/team-3-daksh-verma.png" width="170" alt="Daksh Verma"><br><b>Daksh Verma</b><br><sub>Team member</sub></td>
-<td align="center" width="25%"><img src="assets/readme/team/team-4-kartik-chilkoti.png" width="170" alt="Kartik Chilkoti"><br><b>Kartik Chilkoti</b><br><sub>Team member</sub></td>
-</tr>
-</table>
-
-<p align="center"><sub>Built for the Kaya AI Grand Challenge, Track 02 · Contextual Intelligence · December 2026</sub></p>
+<p align="center"><img src="assets/readme/team-showcase.svg" alt="KitProof team: Shristi Choudhary, Yash Jindal, Daksh Verma, Kartik Chilkoti" width="100%"></p>
 
 ### What we built together
 
@@ -217,7 +196,10 @@ Or with Docker: `docker build -t kitproof . && docker run -p 7860:7860 kitproof`
 
 ## Technical reference
 
-The sections below are the full engineering reference: install on Windows, the MCP client, CSV imports, scoring, the photo pipeline, hosting, accounts and model features.
+Expand any section below for the full engineering reference: Windows install, the MCP client, CSV imports, scoring, the photo pipeline, hosting, accounts and model features.
+
+<details>
+<summary><b>The workflow &amp; Windows install / seed snapshots</b></summary>
 
 ### The workflow
 
@@ -253,6 +235,8 @@ The seed creates `.kitproof/kitproof.sqlite3` and prints four immutable snapshot
 Dedicated rails are included as separate BOM lines and verified units. Removing a rail blocks that hall. J19 remains unverified despite appearing on the slip and tally. Rerunning the seed preserves the same IDs for the same input bytes and creates no duplicate events. IDs include the project, complete inputs and revisions; paths and wall-clock time do not affect them.
 
 **The seed is synthetic recorded replay, with typed observations and no photos or OCR.** `replay-*` image hashes are labels for this fixture, not claims of real image evidence. Member 3 supplies permissioned object-only photos and label extraction. No model, OCR, live inference or blind-evaluation result is claimed here.
+
+</details>
 
 <details>
 <summary><b>External MCP client (stdio config &amp; tool arguments)</b></summary>
@@ -452,6 +436,9 @@ python -m kitproof.photos two-halls <snapshot-id> photo.jpg --time 4 --apply
 
 </details>
 
+<details>
+<summary><b>Hosted mode, real-data readiness, floor tools, accounts &amp; advisory HF models</b></summary>
+
 ### Hosted demonstration and planning tools
 
 `python -m kitproof.web --public --host 0.0.0.0 --port 7860` runs the hosted mode used by the `Dockerfile`. No pairing link is needed: each browser receives its own private copy of the sample project (a random workspace cookie, kept for 24 hours), so one visitor's readings never change another visitor's plan. **Restore the original sample** in the sidebar resets that copy. Photo reading is limited to 20 photos a minute per visitor and two concurrent OCR jobs. Local mode keeps the printed pairing link exactly as before.
@@ -518,6 +505,8 @@ The Member 2/3 software is implemented: local OCR, paired phone uploads, crop an
 Specifications and the shared log live on [`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs). Read [AGENTS.md](AGENTS.md) before contributing.
 
 The interface uses a locally bundled Source Sans 3 font under its [SIL Open Font License](kitproof/web_assets/fonts/OFL.md).
+
+</details>
 
 <br>
 
