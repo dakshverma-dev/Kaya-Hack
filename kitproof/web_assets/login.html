@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1c2230" />
+    <meta
+      name="description"
+      content="Sign in to KitProof to keep your projects, carton photos and plan history."
+    />
+    <title>KitProof · Sign in</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/login.js" defer></script>
+  </head>
+  <body class="auth-page">
+    <aside class="auth-cover" aria-label="About KitProof">
+      <a href="/" class="brand" aria-label="KitProof home"
+        ><svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 9 16 3 28 9v14l-12 6L4 23Z M4 9l12 6 12-6 M16 15v14" />
+          <path d="m11 19 3 3 7-7" /></svg
+        >KitProof<span class="brand-period">.</span></a
+      >
+      <div class="auth-cover-body">
+        <p class="eyebrow">The materials ledger for site crews</p>
+        <h1>Promise a crew a complete kit only when every carton has proof.</h1>
+        <ol class="auth-points">
+          <li>
+            <span>I</span>
+            <div>
+              <b>Delivery notes are claims</b>
+              <p>Only an accepted tally and a readable sighting make stock usable.</p>
+            </div>
+          </li>
+          <li>
+            <span>II</span>
+            <div>
+              <b>One carton, one crew</b>
+              <p>Reservations survive replanning. Duplicates count once.</p>
+            </div>
+          </li>
+          <li>
+            <span>III</span>
+            <div>
+              <b>Every pick has a source</b>
+              <p>Open the photo, the tally row and its SHA-256 behind any decision.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <p class="auth-cover-foot">Advisory planning · it never reserves stock or dispatches crews.</p>
+    </aside>
+    <main class="auth-main">
+      <section class="auth-card" aria-labelledby="auth-title">
+        <div class="auth-tabs" role="tablist" aria-label="Account">
+          <button id="tab-signin" role="tab" type="button" aria-selected="true" aria-controls="auth-form">
+            Sign in
+          </button>
+          <button id="tab-signup" role="tab" type="button" aria-selected="false" aria-controls="auth-form">
+            Create account
+          </button>
+        </div>
+        <h2 id="auth-title">Welcome back</h2>
+        <p id="auth-lead" class="muted">
+          Your projects, photo readings and plan history are kept with your account.
+        </p>
+        <form id="auth-form" novalidate>
+          <label id="name-field" class="hidden"
+            >Your name<input id="auth-name" name="name" autocomplete="name" maxlength="60"
+          /></label>
+          <label
+            >Email<input
+              id="auth-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              maxlength="254"
+          /></label>
+          <label
+            >Password
+            <span class="password-field"
+              ><input
+                id="auth-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                minlength="10"
+                maxlength="200" /><button
+                id="toggle-password"
+                type="button"
+                class="text-button"
+                aria-controls="auth-password"
+                aria-pressed="false"
+              >
+                Show
+              </button></span
+            >
+            <small id="password-hint" class="field-note hidden"
+              >At least 10 characters. A short phrase works well.</small
+            >
+          </label>
+          <div id="strength" class="strength hidden" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <p id="auth-error" class="error" role="alert"></p>
+          <button id="auth-submit" type="submit" class="primary full">Sign in</button>
+        </form>
+        <div class="auth-divider"><span>or</span></div>
+        <a href="/" class="secondary full guest-link">Explore the sample as a guest</a>
+        <p class="footnote auth-note">
+          Guest work stays in this browser for a day. Creating an account keeps it, including the
+          sample you were working on.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

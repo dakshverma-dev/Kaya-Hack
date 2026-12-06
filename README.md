@@ -299,6 +299,22 @@ docker build -t kitproof .
 docker run -p 7860:7860 kitproof
 ```
 
+### Accounts
+
+The hosted app has email and password accounts (`/login`). Passwords are hashed with scrypt; a session is an HMAC-signed, 14-day cookie that names the account and its session version, so **Sign out everywhere** and a password change revoke older sessions. Five wrong passwords lock the account for 15 minutes, sign-in attempts are rate-limited per network, and wrong-email and wrong-password errors are identical. Each account owns a workspace database that is saved to a private **Vercel Blob** store after every change (`BLOB_READ_WRITE_TOKEN`; a local folder otherwise) and refreshed when another server instance changed it. Signing up keeps the sample the visitor was working on as a guest. The account dialog changes the password, signs out everywhere or deletes the account and its data. Guests still get a private one-day sample copy without signing up.
+
+### Hugging Face model features (advisory)
+
+With `HF_TOKEN` set (a fine-grained token with "Make calls to Inference Providers"), three features call Hugging Face Inference Providers through the OpenAI-compatible router. Models are chosen with `HF_TEXT_MODEL` / `HF_VISION_MODEL` (comma-separated fallbacks; default `Qwen/Qwen4-35B-A3B:fastest`).
+
+| Feature | What the model sees | Guard |
+| --- | --- | --- |
+| **The foreman's briefing** | The saved plan as compact JSON facts and the product rules | Every unit ID the model writes in `[brackets]` is checked against the evidence: found IDs are shown in green, invented ones struck through in red with a warning. |
+| **Ask the plan** | The same facts plus one question | Same check; the model must answer "This plan does not say" when the facts cannot answer. |
+| **Vision cross-check** | The saved, metadata-free crop of one photo reading | Compares the vision reading with local Tesseract. Disagreement only asks for a check by eye; it never changes eligibility, allocation or reservations. |
+
+No model output changes a plan. Requests are limited to 12 a minute per workspace, and the briefing is cached per saved plan.
+
 Three read-only tools sit on top of the same `Store` decision:
 
 | Tool | Where | What it answers |

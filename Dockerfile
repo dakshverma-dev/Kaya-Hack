@@ -1,5 +1,6 @@
-# Hosted KitProof demonstration: local Tesseract OCR, SQLite and a private
-# sample workspace per browser. Run locally with:
+# Hosted KitProof: local Tesseract OCR, accounts with durable workspaces
+# (Vercel Blob when BLOB_READ_WRITE_TOKEN is set) and optional Hugging Face
+# model features (HF_TOKEN). Guests get a private sample workspace per browser. Run locally with:
 #   docker build -t kitproof . && docker run -p 7860:7860 kitproof
 FROM python:3.13-slim
 
@@ -10,8 +11,8 @@ RUN apt-get update \
 RUN useradd --create-home --uid 1000 kitproof
 WORKDIR /app
 
-COPY requirements.txt constraints.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-hosted.txt constraints.txt ./
+RUN pip install --no-cache-dir -r requirements-hosted.txt
 
 COPY --chown=kitproof:kitproof kitproof ./kitproof
 COPY --chown=kitproof:kitproof fixtures ./fixtures

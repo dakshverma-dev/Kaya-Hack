@@ -31,6 +31,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
+from . import assistant
+from .accounts import SESSION_TTL, AccountError, Accounts, secret_from_env, storage_from_env
 from .photos import MAX_BYTES, PhotoFlow, reader_available
 from .import_csv import COLUMNS
 from .seed import seed
@@ -39,7 +41,10 @@ from .store import ProjectError, Store
 STATIC = Path(__file__).with_name("web_assets")
 MAX_REQUEST = 17 * 1024 * 1024
 FONTS = {p.name for p in (STATIC / "fonts").glob("*.woff2")}
-WORKSPACE = re.compile(r"[A-Za-z0-9_-]{22,64}\Z")
+WORKSPACE = re.compile(r"g-[A-Za-z0-9_-]{22,64}\Z")  # guest workspaces; accounts use u-
+MUTATING = {"/api/capture", "/api/observe", "/api/replay", "/api/import", "/api/reset"}
+MAX_WORKSPACE_BYTES = 60 * 1024 * 1024
+AI_PER_MINUTE = 12
 # Public demo limits: each visitor gets a private copy of the sample, OCR runs
 # at most two at a time, and one workspace may read at most 20 photos a minute.
 OCR_SLOTS = threading.BoundedSemaphore(2)
@@ -57,7 +62,7 @@ def local_addresses():
 
 
 def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, hosts=None,
-              public=False, workspaces=None):
+              public=False, workspaces=None, account_store=None, secret=None):
     """Build the web app.
 
     Local mode (default) requires the printed pairing link. Public mode is for a
@@ -75,6 +80,14 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         workspace_root.mkdir(parents=True, exist_ok=True)
     workspace_lock = threading.Lock()
     ocr_history = {}
+    ai_history = {}
+    auth_history = {}
+    ai_cache = {}
+    remote_versions = {}
+    accounts = None
+    if public:
+        data_root = template.parent / "account-data"
+        accounts = Accounts(account_store or storage_from_env(data_root), secret or secret_from_env(data_root))
 
     def workspace_path(workspace):
         return workspace_root / f"{workspace}.sqlite3"
@@ -100,6 +113,69 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             else:
                 os.utime(path)
         return path
+
+    def remote_key(workspace):
+        return f"workspaces/{workspace}.sqlite3"
+
+    def open_account_workspace(workspace, *, check_remote=False):
+        """Local copy of an account's workspace, refreshed from durable storage when it changed."""
+        path = workspace_path(workspace)
+        with workspace_lock:
+            remote = accounts.storage.version(remote_key(workspace)) if (check_remote or not path.exists()) else None
+            if remote and remote != remote_versions.get(workspace):
+                found = accounts.storage.load(remote_key(workspace))
+                if found:
+                    for suffix in ("-wal", "-shm"):
+                        Path(str(path) + suffix).unlink(missing_ok=True)
+                    partial = path.with_suffix(".tmp")
+                    partial.write_bytes(found[0])
+                    os.replace(partial, path)
+                    remote_versions[workspace] = found[1]
+            if not path.exists():
+                partial = path.with_suffix(".tmp")
+                shutil.copyfile(template, partial)
+                os.replace(partial, path)
+            os.utime(path)
+        return path
+
+    def save_account_workspace(workspace, source=None):
+        path = Path(source) if source else workspace_path(workspace)
+        with workspace_lock:
+            connection = sqlite3.connect(path)
+            try:
+                connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            finally:
+                connection.close()
+            data = path.read_bytes()
+            remote_versions[workspace] = accounts.storage.save(remote_key(workspace), data)
+            if source:
+                target = workspace_path(workspace)
+                partial = target.with_suffix(".tmp")
+                partial.write_bytes(data)
+                os.replace(partial, target)
+
+    def allowed(history, key, limit, window=60):
+        now = time.monotonic()
+        recent = history.setdefault(key, deque())
+        while recent and now - recent[0] > window:
+            recent.popleft()
+        if len(recent) >= limit:
+            return False
+        recent.append(now)
+        return True
+
+    def client_ip(request):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+    def session_cookie(response, request, value):
+        secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+        if value:
+            response.set_cookie("kitproof_session", value, httponly=True, samesite="lax", secure=secure,
+                                max_age=SESSION_TTL)
+        else:
+            response.delete_cookie("kitproof_session", httponly=True, samesite="lax", secure=secure)
+        return response
 
     def database_for(request):
         return request.state.database if public else template
@@ -180,7 +256,15 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             if path == "/api/state":
                 result = await asyncio.to_thread(state, request.query_params, database)
                 result["public_demo"] = public
+                account = getattr(request.state, "account", None) if public else None
+                result["account"] = Accounts.public(account[1]) if account else None
+                result["ai"] = assistant.status()
+                result["storage"] = accounts.storage.kind if accounts else "local"
                 return JSONResponse(result)
+            if path == "/api/auth/me":
+                account = getattr(request.state, "account", None) if public else None
+                return JSONResponse({"account": Accounts.public(account[1]) if account else None,
+                                     "ai": assistant.status(), "public": public})
             if path == "/api/timeline":
                 project = required(request.query_params, "project")
 
@@ -244,6 +328,12 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 result.pop("content_base64", None)
                 return JSONResponse(result)
             data = await body(request)
+            if path.startswith("/api/auth/"):
+                if not public:
+                    raise ProjectError("not_public", "Accounts are only used by the hosted app")
+                return await auth(request, path, data)
+            if path.startswith("/api/ai/"):
+                return await ai(request, path, data, database)
             if path == "/api/reset":
                 if not public:
                     raise ProjectError("not_public", "Reset is only available in the hosted demonstration")
@@ -277,6 +367,8 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     if path == "/api/capture":
                         if public and not ocr_allowed(request.state.workspace):
                             raise ProjectError("rate_limited", "Too many photos in one minute; wait a moment and try again")
+                        if public and Path(database).stat().st_size > MAX_WORKSPACE_BYTES:
+                            raise ProjectError("workspace_full", "This workspace is full; start a new project or restore the sample")
                         encoded = required(data, "image") if not isinstance(data.get("image"), str) else data["image"]
                         if len(encoded) > ((MAX_BYTES + 2) // 3) * 4:
                             raise ProjectError("too_large", "Choose an image under 12 MB")
@@ -294,7 +386,11 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         except (ValueError, OSError, sqlite3.Error) as exc:
             code = getattr(exc, "code", "invalid_input")
             status = (404 if code.startswith("missing_") else 413 if code == "too_large"
-                      else 429 if code == "rate_limited" else 400)
+                      else 429 if code in ("rate_limited", "ai_rate_limited", "locked") else
+                      401 if code in ("bad_credentials", "sign_in_required") else
+                      409 if code == "account_exists" else
+                      503 if code == "ai_not_connected" else
+                      502 if code.startswith("ai_") and code != "ai_empty" else 400)
             return JSONResponse({"error": {"code": code, "message": str(exc)}}, status_code=status)
         except Exception as exc:  # never answer a browser with an HTML traceback page
             import logging
@@ -302,6 +398,86 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             return JSONResponse({"error": {"code": "internal_error",
                                            "message": f"KitProof could not finish this request ({type(exc).__name__}). Nothing was saved."}},
                                 status_code=500)
+
+    async def auth(request, path, data):
+        def fail_fast():
+            if not allowed(auth_history, client_ip(request), 30, window=600):
+                raise AccountError("rate_limited", "Too many sign-in attempts from this network; wait a few minutes")
+        account = getattr(request.state, "account", None)
+        if path == "/api/auth/signup":
+            fail_fast()
+            key, record = await asyncio.to_thread(accounts.create, data.get("email"), data.get("password"), data.get("name", ""))
+            # Keep what the visitor did as a guest: their sample copy becomes the account's workspace.
+            guest = workspace_path(request.state.workspace)
+            await asyncio.to_thread(save_account_workspace, record["workspace"], guest if guest.exists() else template)
+            response = JSONResponse({"account": Accounts.public(record)})
+            return session_cookie(response, request, accounts.issue(key, record))
+        if path == "/api/auth/login":
+            fail_fast()
+            key, record = await asyncio.to_thread(accounts.authenticate, data.get("email"), data.get("password"))
+            response = JSONResponse({"account": Accounts.public(record)})
+            return session_cookie(response, request, accounts.issue(key, record))
+        if path == "/api/auth/logout":
+            return session_cookie(JSONResponse({"status": "signed_out"}), request, None)
+        if not account:
+            raise AccountError("sign_in_required", "Sign in first")
+        key, record = account
+        if path == "/api/auth/logout-all":
+            await asyncio.to_thread(accounts.revoke_sessions, key)
+            return session_cookie(JSONResponse({"status": "signed_out_everywhere"}), request, None)
+        if path == "/api/auth/password":
+            updated = await asyncio.to_thread(accounts.change_password, key, data.get("current"), data.get("new"))
+            response = JSONResponse({"status": "password_changed", "account": Accounts.public(updated)})
+            return session_cookie(response, request, accounts.issue(key, updated))
+        if path == "/api/auth/delete":
+            removed = await asyncio.to_thread(accounts.delete, key, data.get("password"))
+            for suffix in ("", "-wal", "-shm"):
+                Path(str(workspace_path(removed["workspace"])) + suffix).unlink(missing_ok=True)
+            return session_cookie(JSONResponse({"status": "deleted"}), request, None)
+        raise ProjectError("missing_route", "Unknown account action")
+
+    async def ai(request, path, data, database):
+        key = request.state.workspace if public else "local"
+        if not assistant.token():
+            raise assistant.AssistantError("ai_not_connected", "Add a Hugging Face token (HF_TOKEN) to enable model features")
+        if not allowed(ai_history, key, AI_PER_MINUTE):
+            raise ProjectError("rate_limited", "Too many model requests in one minute; wait a moment")
+        project = required(data, "project")
+        if path == "/api/ai/crosscheck":
+            capture_id = required(data, "capture_id")
+
+            def crop():
+                with Store(database) as store:
+                    capture = PhotoFlow(store).get(project, capture_id)
+                    asset = store.resolve(project, capture["crop_ref"])
+                    return capture, base64.b64decode(asset["content_base64"])
+            capture, image = await asyncio.to_thread(crop)
+            result = await asyncio.to_thread(assistant.cross_check, image, capture["classification"])
+            return JSONResponse(dict(result, capture_id=capture_id))
+        snapshot = required(data, "snapshot")
+
+        def facts():
+            with Store(database) as store:
+                assessment = store.assess(project, snapshot)
+                payload = store.load(project, snapshot)
+            labels = {"C": "Item C kit", "RA": "A rail", "RB": "B rail"} if demo_data and project == demo_data["project"] else {}
+            return assistant.plan_facts(assessment, payload, labels)
+        plan = await asyncio.to_thread(facts)
+        if path == "/api/ai/briefing":
+            cache_key = (key, project, snapshot)
+            cached = ai_cache.get(cache_key)
+            if cached and time.time() - cached[0] < 600 and not data.get("refresh"):
+                return JSONResponse(dict(cached[1], cached=True))
+            result = await asyncio.to_thread(assistant.briefing, plan)
+            result.update(project=project, snapshot=snapshot)
+            ai_cache[cache_key] = (time.time(), result)
+            if len(ai_cache) > 500:
+                ai_cache.pop(next(iter(ai_cache)))
+            return JSONResponse(result)
+        if path == "/api/ai/ask":
+            result = await asyncio.to_thread(assistant.ask, plan, data.get("question"))
+            return JSONResponse(dict(result, project=project, snapshot=snapshot))
+        raise ProjectError("missing_route", "Unknown model action")
 
     async def page(request):
         if request.url.path.startswith("/fonts/"):
@@ -312,7 +488,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                             headers={"Cache-Control": "public, max-age=604800, immutable"})
         name = {"/": "index.html", "/capture": "index.html", "/print": "print.html",
                 "/labels": "labels.html", "/app.css": "app.css", "/app.js": "app.js",
-                "/print.js": "print.js"}[request.url.path]
+                "/print.js": "print.js", "/login": "login.html", "/login.js": "login.js"}[request.url.path]
         mime = "font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css") else "text/javascript" if name.endswith("js") else "text/html"
         return Response((STATIC / name).read_bytes(), media_type=mime)
 
@@ -322,8 +498,11 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         ("/api/change", ["GET"]), ("/api/capture", ["POST"]),
         ("/api/observe", ["POST"]), ("/api/replay", ["POST"]),
         ("/api/timeline", ["GET"]), ("/api/simulate", ["GET"]), ("/api/audit-pack", ["GET"]),
-        ("/api/reset", ["POST"]))]
-    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/{name}")]
+        ("/api/reset", ["POST"]), ("/api/auth/me", ["GET"]),
+        *((p, ["POST"]) for p in ("/api/auth/signup", "/api/auth/login", "/api/auth/logout",
+                                   "/api/auth/logout-all", "/api/auth/password", "/api/auth/delete",
+                                   "/api/ai/briefing", "/api/ai/ask", "/api/ai/crosscheck")))]
+    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js")]
     routes += [Route("/health", lambda request: JSONResponse({"status": "ok"}))]
     app = Starlette(routes=routes)
     app.state.pairing_token = token
@@ -333,17 +512,34 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         if request.url.path == "/health":
             return await call_next(request)
         if public:
-            workspace = request.cookies.get("kitproof_workspace", "")
-            fresh = not WORKSPACE.fullmatch(workspace)
-            if fresh:
-                workspace = secrets.token_urlsafe(24)
-            request.state.workspace = workspace
-            request.state.database = await asyncio.to_thread(open_workspace, workspace)
             if request.method == "POST":
                 origin = request.headers.get("origin")
                 if not origin or urlsplit(origin).netloc != request.headers.get("host"):
                     return JSONResponse({"error": {"code": "wrong_origin", "message": "Use the KitProof page"}}, status_code=403)
+            workspace = request.cookies.get("kitproof_workspace", "")
+            fresh = not WORKSPACE.fullmatch(workspace)
+            if fresh:
+                workspace = "g-" + secrets.token_urlsafe(24)
+            account = None
+            session = request.cookies.get("kitproof_session")
+            if session:
+                try:
+                    account = await asyncio.to_thread(accounts.read, session)
+                except Exception:  # storage hiccup: treat as signed out rather than failing the page
+                    account = None
+            request.state.account = account
+            static = request.url.path.startswith("/fonts/") or request.url.path.endswith((".css", ".js"))
+            if account and not request.url.path.startswith("/api/auth/"):
+                request.state.workspace = account[1]["workspace"]
+                request.state.database = None if static else await asyncio.to_thread(
+                    open_account_workspace, account[1]["workspace"], check_remote=request.url.path == "/api/state")
+            else:
+                request.state.workspace = workspace
+                request.state.database = None if static else await asyncio.to_thread(open_workspace, workspace)
             response = await call_next(request)
+            if (account and request.method == "POST" and request.url.path in MUTATING
+                    and response.status_code == 200 and not request.url.path.startswith("/api/auth/")):
+                await asyncio.to_thread(save_account_workspace, account[1]["workspace"])
             if fresh:
                 response.set_cookie("kitproof_workspace", workspace, httponly=True, samesite="lax",
                                     secure=request.headers.get("x-forwarded-proto", request.url.scheme) == "https",

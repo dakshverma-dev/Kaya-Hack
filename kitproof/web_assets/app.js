@@ -568,7 +568,17 @@ function render() {
       b.type = "button";
       b.disabled = !c.reading;
       b.addEventListener("click", () => applyCapture(c.capture_id, true, b));
-      row.append(image, info, b);
+      const actions = node("div", "capture-actions");
+      actions.append(b);
+      if (state.ai?.connected) {
+        const x = node("button", "text-button", "Cross-check with a vision model");
+        x.type = "button";
+        const out = node("div", "crosscheck hidden");
+        x.addEventListener("click", () => crossCheck(c.capture_id, out, x));
+        actions.append(x);
+        info.append(out);
+      }
+      row.append(image, info, actions);
       return row;
     }),
   );
@@ -580,6 +590,8 @@ function render() {
         "No photos added yet. Add a carton photo, check the reading, then save it to update the plan.",
       ),
     );
+  renderAccount();
+  renderAI();
   $("public-panel").classList.toggle("hidden", !state.public_demo);
   $("local-label").classList.toggle("hidden", !!state.public_demo);
   $("nav-history-count").textContent = state.snapshots.length;
@@ -726,6 +738,170 @@ async function compare(oldId, newId, fromN, toN) {
     content.replaceChildren(node("p", "error", e.message));
   }
 }
+function renderAccount() {
+  const account = state.account;
+  const show = !!state.public_demo;
+  $("signin-link").classList.toggle("hidden", !show || !!account);
+  $("account-open").classList.toggle("hidden", !show || !account);
+  $("public-signup").classList.toggle("hidden", !!account);
+  if (account) {
+    $("account-initial").textContent = (account.name || account.email).trim().charAt(0).toUpperCase();
+    $("account-name").textContent = account.name || account.email;
+    $("account-title").textContent = account.name || "Account";
+    $("account-email").textContent = account.email;
+    $("account-since").textContent = new Date(account.created_at * 1000).toLocaleDateString(undefined, {
+      year: "numeric", month: "long", day: "numeric",
+    });
+    $("account-storage").textContent =
+      state.storage === "vercel_blob"
+        ? "Saved after every change (Vercel Blob, private)"
+        : "Saved on this server";
+    $("public-title").textContent = "Signed in";
+    $("public-copy").textContent = `Your workspace is saved to your account. Restoring the sample replaces it.`;
+  } else {
+    $("public-title").textContent = "Guest workspace";
+    $("public-copy").textContent =
+      "You have a private copy of the sample for a day. Nothing you add is seen by anyone else.";
+  }
+}
+function renderAI() {
+  const ai = state.ai || {};
+  const ready = !!ai.connected && !!state.assessment;
+  $("ai-status").textContent = ai.connected
+    ? `Connected · ${ai.text_model.replace(/:.*$/, "")} for text, ${ai.vision_model.replace(/:.*$/, "")} for photos`
+    : "Not connected yet: add a Hugging Face token (HF_TOKEN) on the server to turn these on.";
+  $("ai-section").classList.toggle("offline", !ai.connected);
+  $("briefing-run").disabled = !ready;
+  $("ask-input").disabled = !ready;
+  $("ask-submit").disabled = !ready;
+  document.querySelectorAll(".ai-only").forEach((el) => el.classList.toggle("hidden", !ai.connected));
+  const crews = Object.keys(state.assessment?.halls || {});
+  const blocked = crews.find((h) => !state.assessment.proposal.promised_halls.includes(h));
+  const questions = [
+    blocked ? `Why isn’t Crew ${blocked} ready?` : "Is every crew covered?",
+    "What should the storekeeper check first?",
+    "Which units are reserved, and for whom?",
+    "Can I trust the delivery note for J19?",
+  ];
+  $("ask-suggestions").replaceChildren(
+    ...questions.map((q) => {
+      const chip = node("button", "chip", q);
+      chip.type = "button";
+      chip.disabled = !ready;
+      chip.addEventListener("click", () => {
+        $("ask-input").value = q;
+        askPlan();
+      });
+      return chip;
+    }),
+  );
+}
+function groundedText(text) {
+  // Unit references become marks: green if found in the plan, red if the model invented them.
+  const wrap = node("div", "ai-text");
+  const known = new Set();
+  for (const f of state.assessment?.findings || []) known.add(f.unit_id);
+  for (const h of Object.values(state.assessment?.halls || {})) for (const p of h.picks) known.add(p.unit_id);
+  for (const r of state.records?.reservations || []) known.add(r.unit_id);
+  text.split(/\n+/).forEach((line) => {
+    if (!line.trim()) return;
+    const p = node("p");
+    const label = line.match(/^\s*(Ready|Blocked|Next check|Caution):/i);
+    let rest = line;
+    if (label) {
+      p.append(node("b", "ai-label", label[1] + ":"));
+      rest = line.slice(label[0].length);
+    }
+    let last = 0;
+    for (const m of rest.matchAll(/\[([A-Za-z0-9_-]{1,24})\]/g)) {
+      p.append(document.createTextNode(rest.slice(last, m.index)));
+      const mark = node("mark", known.has(m[1]) ? "ref ok" : "ref bad", m[1]);
+      mark.title = known.has(m[1]) ? "Found in the plan's evidence" : "Not in this plan: the model invented it";
+      p.append(mark);
+      last = m.index + m[0].length;
+    }
+    p.append(document.createTextNode(rest.slice(last)));
+    wrap.append(p);
+  });
+  return wrap;
+}
+function groundingNote(r) {
+  const ok = r.verified_units.length, bad = r.unknown_units.length;
+  return node(
+    "p",
+    `grounding ${bad ? "bad" : "ok"}`,
+    bad
+      ? `${bad} unit reference${bad > 1 ? "s" : ""} not found in the plan (${r.unknown_units.join(", ")}). Treat this answer with care.`
+      : `${ok} unit reference${ok === 1 ? "" : "s"} checked against the plan · all found.`,
+  );
+}
+async function writeBriefing(refresh = false) {
+  const box = $("briefing"), button = $("briefing-run");
+  box.classList.remove("hidden");
+  box.replaceChildren(node("p", "muted shimmer", "Reading the plan and writing the briefing…"));
+  button.disabled = true;
+  try {
+    const r = await api("/api/ai/briefing", { project: state.project, snapshot: state.snapshot, refresh });
+    const head = node("div", "briefing-head");
+    head.append(
+      node("span", "seal-mini", "B"),
+      node("p", "briefing-meta", `${r.model.replace(/:.*$/, "")} · ${r.cached ? "saved" : r.elapsed_ms + " ms"} · advisory`),
+    );
+    const copy = node("button", "text-button", "Copy");
+    copy.type = "button";
+    copy.addEventListener("click", () => navigator.clipboard?.writeText(r.text).then(() => (copy.textContent = "Copied")));
+    const again = node("button", "text-button", "Write again");
+    again.type = "button";
+    again.addEventListener("click", () => writeBriefing(true));
+    head.append(copy, again);
+    box.replaceChildren(head, groundedText(r.text), groundingNote(r));
+  } catch (e) {
+    box.replaceChildren(node("p", "error", e.message));
+  } finally {
+    button.disabled = false;
+  }
+}
+async function askPlan() {
+  const question = $("ask-input").value.trim();
+  if (!question) return;
+  const item = node("article", "answer");
+  item.append(node("p", "question", question), node("p", "muted shimmer", "Thinking with the plan’s facts…"));
+  $("answers").prepend(item);
+  $("ask-input").value = "";
+  $("ask-submit").disabled = true;
+  try {
+    const r = await api("/api/ai/ask", { project: state.project, snapshot: state.snapshot, question });
+    item.replaceChildren(
+      node("p", "question", r.question),
+      groundedText(r.text),
+      groundingNote(r),
+      node("small", "muted", `${r.model.replace(/:.*$/, "")} · ${r.elapsed_ms} ms`),
+    );
+  } catch (e) {
+    item.replaceChildren(node("p", "question", question), node("p", "error", e.message));
+  } finally {
+    $("ask-submit").disabled = false;
+  }
+}
+async function crossCheck(captureId, box, button) {
+  box.classList.remove("hidden");
+  box.className = "crosscheck";
+  box.replaceChildren(node("p", "muted shimmer", "A vision model is reading the crop…"));
+  if (button) button.disabled = true;
+  try {
+    const r = await api("/api/ai/crosscheck", { project: state.project, capture_id: captureId });
+    box.classList.add(r.verdict);
+    box.replaceChildren(
+      node("p", "crosscheck-verdict", { agree: "Readers agree", disagree: "Readers disagree", needs_check: "Check by eye", model_unclear: "Model unsure" }[r.verdict]),
+      node("p", "", r.message),
+      node("small", "muted", `Local OCR: ${r.local.unit || "unreadable"} · ${r.local.rack || "no rack"}  |  ${r.model.replace(/:.*$/, "")}: ${r.vision.unit || "unreadable"} · ${r.vision.rack || "no rack"}. The plan is unchanged.`),
+    );
+  } catch (e) {
+    box.replaceChildren(node("p", "error", e.message));
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
 function filterEvidence() {
   const query = $("evidence-search").value.trim().toLowerCase();
   $("findings")
@@ -857,6 +1033,7 @@ function point(event) {
 }
 function resetPreview() {
   preview = null;
+  $("crosscheck-result")?.classList.add("hidden");
   $("reading-preview").classList.add("hidden");
   $("capture-error").textContent = "";
 }
@@ -1138,6 +1315,55 @@ async function startWalkthrough() {
   }
 }
 $("walkthrough-start").addEventListener("click", startWalkthrough);
+$("briefing-run").addEventListener("click", () => writeBriefing(false));
+$("ask-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  askPlan();
+});
+$("crosscheck-preview").addEventListener("click", (e) => {
+  if (preview) crossCheck(preview.capture_id, $("crosscheck-result"), e.currentTarget);
+});
+$("account-open").addEventListener("click", () => {
+  $("password-message").textContent = "";
+  $("delete-message").textContent = "";
+  $("account-dialog").showModal();
+});
+$("account-close").addEventListener("click", () => $("account-dialog").close());
+$("signout").addEventListener("click", async () => {
+  await api("/api/auth/logout", {}).catch(() => {});
+  location.assign("/login");
+});
+$("signout-all").addEventListener("click", async () => {
+  try {
+    await api("/api/auth/logout-all", {});
+    location.assign("/login");
+  } catch (e) {
+    notice(e.message, true);
+  }
+});
+$("password-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("password-message");
+  msg.className = "error";
+  try {
+    await api("/api/auth/password", { current: $("pw-current").value, new: $("pw-new").value });
+    $("pw-current").value = "";
+    $("pw-new").value = "";
+    msg.className = "success";
+    msg.textContent = "Password updated. Other devices have been signed out.";
+  } catch (x) {
+    msg.textContent = x.message;
+  }
+});
+$("delete-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await api("/api/auth/delete", { password: $("delete-password").value });
+    location.assign("/login");
+  } catch (x) {
+    $("delete-message").textContent = x.message;
+  }
+});
 $("simulate-next").addEventListener("click", (e) => {
   if (e.currentTarget.dataset.unit) simulate(e.currentTarget.dataset.unit);
 });
@@ -1215,6 +1441,13 @@ const initialParams = new URLSearchParams(location.search);
 load(initialParams.get("project"), initialParams.get("snapshot"))
   .then(() => {
     setView(initialParams.get("view") || "plan");
+    const welcome = initialParams.get("welcome");
+    if (welcome && state.account) {
+      notice(welcome === "new"
+        ? `Welcome, ${state.account.name}. Your sample workspace is now saved to your account.`
+        : `Welcome back, ${state.account.name}. Your saved workspace is open.`);
+      history.replaceState(null, "", location.pathname + "?" + new URLSearchParams({ project: state.project, snapshot: state.snapshot, view: currentView }));
+    }
     if (location.pathname === "/capture") {
       $("capture-time").value = state.assessment.as_of_time + 1;
       $("capture-dialog").showModal();

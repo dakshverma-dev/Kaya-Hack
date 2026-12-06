@@ -63,8 +63,9 @@
           <span></span>Runs on your computer
         </div>
         <div id="public-panel" class="public-panel hidden">
-          <p class="public-title"><span></span>Hosted demo</p>
-          <p>You have a private copy of the sample. Nothing you add is seen by anyone else.</p>
+          <p class="public-title"><span></span><b id="public-title">Guest workspace</b></p>
+          <p id="public-copy">You have a private copy of the sample for a day. Nothing you add is seen by anyone else.</p>
+          <a id="public-signup" class="text-button" href="/login?mode=signup">Create an account to keep it</a>
           <button id="reset-demo" type="button" class="text-button">
             Restore the original sample
           </button>
@@ -85,6 +86,11 @@
             Version history</button
           ><button type="button" class="quiet-button import-open">
             ＋ New project
+          </button>
+          <a id="signin-link" class="button secondary topbar-signin hidden" href="/login">Sign in</a>
+          <button id="account-open" type="button" class="account-chip hidden" aria-haspopup="dialog">
+            <span id="account-initial" class="account-initial" aria-hidden="true">K</span>
+            <span id="account-name">Account</span>
           </button>
         </div>
       </header>
@@ -244,6 +250,35 @@
               </button>
             </aside>
           </div>
+          <section id="ai-section" class="ai-section" aria-labelledby="ai-title">
+            <div class="ai-head">
+              <div>
+                <p class="eyebrow">Hugging Face models · advisory only</p>
+                <h2 id="ai-title">The foreman’s briefing</h2>
+                <p id="ai-status" class="muted">Checking the model connection…</p>
+              </div>
+              <button id="briefing-run" type="button" class="secondary">
+                Write today’s briefing
+              </button>
+            </div>
+            <div id="briefing" class="briefing hidden" aria-live="polite"></div>
+            <form id="ask-form" class="ask-form">
+              <label for="ask-input" class="sr-only">Ask about this plan</label>
+              <input
+                id="ask-input"
+                maxlength="400"
+                autocomplete="off"
+                placeholder="Ask about this plan, for example: why isn’t Crew A ready?"
+              /><button id="ask-submit" class="primary" type="submit">Ask</button>
+            </form>
+            <div id="ask-suggestions" class="chips" aria-label="Suggested questions"></div>
+            <div id="answers" class="answers" aria-live="polite"></div>
+            <p class="footnote">
+              The saved plan’s facts are sent to Hugging Face Inference Providers. A model never changes the
+              plan, and every unit it names is checked against the evidence: green means found, red means the
+              model made it up.
+            </p>
+          </section>
           <section
             id="change-section"
             class="change-section hidden"
@@ -479,6 +514,10 @@
         <button id="save-reading" type="button" class="primary full">
           Save &amp; update plan
         </button>
+        <button id="crosscheck-preview" type="button" class="secondary full ai-only">
+          Cross-check with a vision model
+        </button>
+        <div id="crosscheck-result" class="crosscheck hidden" aria-live="polite"></div>
         <p class="footnote">
           A readable label proves identity. The accepted tally must still
           confirm what is inside.
@@ -592,6 +631,43 @@
           Import &amp; open project
         </button>
       </form>
+    </dialog>
+    <dialog id="account-dialog" aria-labelledby="account-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Your account</p>
+          <h2 id="account-title">Account</h2>
+        </div>
+        <button id="account-close" type="button" class="icon-button" aria-label="Close account">×</button>
+      </div>
+      <dl class="account-facts">
+        <div><dt>Email</dt><dd id="account-email"></dd></div>
+        <div><dt>Member since</dt><dd id="account-since"></dd></div>
+        <div><dt>Workspace</dt><dd id="account-storage"></dd></div>
+      </dl>
+      <div class="account-actions">
+        <button id="signout" type="button" class="primary">Sign out</button>
+        <button id="signout-all" type="button" class="secondary">Sign out everywhere</button>
+      </div>
+      <details class="account-section">
+        <summary>Change password</summary>
+        <form id="password-form">
+          <label>Current password<input id="pw-current" type="password" autocomplete="current-password" required /></label>
+          <label>New password<input id="pw-new" type="password" autocomplete="new-password" minlength="10" required
+            /><small class="field-note">At least 10 characters. Other devices are signed out.</small></label>
+          <p id="password-message" class="error" role="alert"></p>
+          <button type="submit" class="primary full">Update password</button>
+        </form>
+      </details>
+      <details class="account-section danger">
+        <summary>Delete account</summary>
+        <form id="delete-form">
+          <p class="muted">This permanently deletes your account, projects and photo readings.</p>
+          <label>Password<input id="delete-password" type="password" autocomplete="current-password" required /></label>
+          <p id="delete-message" class="error" role="alert"></p>
+          <button type="submit" class="secondary full danger-button">Delete my account and data</button>
+        </form>
+      </details>
     </dialog>
     <dialog id="how-dialog" aria-labelledby="how-title">
       <div class="dialog-heading">
