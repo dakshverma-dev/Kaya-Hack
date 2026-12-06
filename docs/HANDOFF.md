@@ -9,7 +9,8 @@ are not real photos; the guided readings are reviewed transcriptions (`reviewed_
 not successful OCR runs. Ordinary uploads still run the real reader. The historical
 numbers below describe their original build/input/configuration, not this new replay.
 
-Current local verification: **137 tests pass, 2 optional checks skipped**; external
+Current verification: **138 tests pass on Windows and Ubuntu CI** (2 optional
+Windows checks skipped, 1 on Ubuntu); external
 stdio MCP and photo-to-MCP checks pass. Browser verifies B → duplicate B → A → covered
 label A, source links, search, records, an actual OCR upload and responsive layouts.
 The new Vercel project is `kitproof-field` in Daksh's account, with private Blob storage.
