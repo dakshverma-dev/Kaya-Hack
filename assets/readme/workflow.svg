@@ -1,44 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 320" width="1400" height="320" role="img" aria-label="Three-step KitProof workflow">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 330" width="1400" height="330" role="img" aria-label="Three-step KitProof workflow">
 <title>Three-step KitProof workflow</title>
 <defs>
 
   <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0%" stop-color="#f7f3ea"/>
     <stop offset="55%" stop-color="#f3ede0"/>
-    <stop offset="100%" stop-color="#ece3d0"/>
+    <stop offset="100%" stop-color="#ebe1cd"/>
   </linearGradient>
   <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0%" stop-color="#fffdf8"/>
-    <stop offset="100%" stop-color="#f8f2e4"/>
+    <stop offset="100%" stop-color="#f7f0e0"/>
+  </linearGradient>
+  <linearGradient id="darkTermGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#1e2536"/>
+    <stop offset="100%" stop-color="#121622"/>
   </linearGradient>
   <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#9e7a36"/>
-    <stop offset="50%" stop-color="#d2b46e"/>
+    <stop offset="0%" stop-color="#8f6f32"/>
+    <stop offset="50%" stop-color="#dfbf74"/>
     <stop offset="100%" stop-color="#8f6f32"/>
   </linearGradient>
   <linearGradient id="emeraldGrad" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#386f4c"/>
-    <stop offset="100%" stop-color="#224630"/>
+    <stop offset="0%" stop-color="#3c7852"/>
+    <stop offset="100%" stop-color="#1f422c"/>
   </linearGradient>
   <linearGradient id="crimsonGrad" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#993a33"/>
-    <stop offset="100%" stop-color="#6b231e"/>
-  </linearGradient>
-  <linearGradient id="inkGrad" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#293145"/>
-    <stop offset="100%" stop-color="#171c28"/>
+    <stop offset="0%" stop-color="#a13d36"/>
+    <stop offset="100%" stop-color="#66211c"/>
   </linearGradient>
   <linearGradient id="scanBeam" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#d4b36a" stop-opacity="0"/>
-    <stop offset="50%" stop-color="#d4b36a" stop-opacity="0.55"/>
+    <stop offset="0%" stop-color="#dfbf74" stop-opacity="0"/>
+    <stop offset="50%" stop-color="#dfbf74" stop-opacity="0.65"/>
     <stop offset="100%" stop-color="#2d5a3d" stop-opacity="0"/>
   </linearGradient>
+  <linearGradient id="shimmerGrad" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+    <stop offset="50%" stop-color="#ffffff" stop-opacity="0.55"/>
+    <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
   <radialGradient id="emeraldGlow" cx="50%" cy="50%" r="50%">
-    <stop offset="0%" stop-color="#3c7d54" stop-opacity="0.32"/>
+    <stop offset="0%" stop-color="#408a5b" stop-opacity="0.38"/>
     <stop offset="100%" stop-color="#2d5a3d" stop-opacity="0"/>
   </radialGradient>
   <radialGradient id="brassGlow" cx="50%" cy="50%" r="50%">
-    <stop offset="0%" stop-color="#d2b46e" stop-opacity="0.35"/>
+    <stop offset="0%" stop-color="#dfbf74" stop-opacity="0.42"/>
     <stop offset="100%" stop-color="#8f6f32" stop-opacity="0"/>
   </radialGradient>
   <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -51,16 +56,16 @@
     <path d="M0,0 L10,5 L0,10 z" fill="#7a2c27"/>
   </marker>
   <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
-    <circle cx="2" cy="2" r="1" fill="#8f6f32" opacity="0.16"/>
+    <circle cx="2" cy="2" r="1.1" fill="#8f6f32" opacity="0.18"/>
   </pattern>
   <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
-    <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1c2230" flood-opacity="0.11"/>
+    <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1c2230" flood-opacity="0.13"/>
   </filter>
   <filter id="shadowSm" x="-15%" y="-15%" width="130%" height="140%">
     <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1c2230" flood-opacity="0.12"/>
   </filter>
-  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-    <feGaussianBlur stdDeviation="4" result="b"/>
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="4.5" result="b"/>
     <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
 
@@ -73,97 +78,76 @@
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
-  .dash-flow { stroke-dasharray: 10 8; animation: dashFlow 1.6s linear infinite; }
-  .dash-flow-slow { stroke-dasharray: 7 6; animation: dashFlow 2.8s linear infinite; }
-  .dash-flow-rev { stroke-dasharray: 4 6; animation: dashRev 2.2s linear infinite; }
-  .pulse-soft { animation: pulseSoft 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-  .pulse-ring { animation: pulseRing 2.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-  .float-1 { animation: floatY 4.6s ease-in-out infinite; }
-  .float-2 { animation: floatY 4.6s ease-in-out 0.6s infinite; }
-  .float-3 { animation: floatY 4.6s ease-in-out 1.2s infinite; }
-  .float-4 { animation: floatY 4.6s ease-in-out 1.8s infinite; }
-  .float-5 { animation: floatY 4.6s ease-in-out 2.4s infinite; }
-  .spin-slow { animation: spinSlow 24s linear infinite; transform-box: fill-box; transform-origin: center; }
-  .scan-sweep { animation: scanSweep 4.2s ease-in-out infinite; }
-  .sheen { animation: sheenSlide 4.5s ease-in-out infinite; }
-  .bar-grow { animation: barGrow 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; transform-box: fill-box; transform-origin: left center; }
-  .col-grow { animation: colGrow 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; transform-box: fill-box; transform-origin: center bottom; }
-  .fade-badge { animation: fadePulse 3.2s ease-in-out infinite; }
-  @keyframes dashFlow { to { stroke-dashoffset: -36; } }
-  @keyframes dashRev { to { stroke-dashoffset: 20; } }
-  @keyframes pulseSoft { 0%, 100% { opacity: 0.88; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
-  @keyframes pulseRing { 0% { opacity: 0.75; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.7); } }
-  @keyframes floatY { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
-  @keyframes spinSlow { to { transform: rotate(360deg); } }
-  @keyframes scanSweep { 0%, 100% { transform: translate(0px, 0px); opacity: 0.15; } 20%, 80% { opacity: 0.85; } 50% { transform: translate(175px, 95px); opacity: 0.9; } }
-  @keyframes sheenSlide { 0% { transform: translateX(-180px); opacity: 0; } 30%, 70% { opacity: 0.35; } 100% { transform: translateX(460px); opacity: 0; } }
-  @keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  @keyframes colGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-  @keyframes fadePulse { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+  .dash-flow { stroke-dasharray: 12 8; animation: dashFlow 1.2s linear infinite; }
+  .dash-flow-rev { stroke-dasharray: 6 6; animation: dashRev 1.4s linear infinite; }
+  @keyframes dashFlow { to { stroke-dashoffset: -40; } }
+  @keyframes dashRev { to { stroke-dashoffset: 24; } }
 </style>
 
-<rect width="1400" height="320" fill="url(#bgGrad)"/>
-<rect width="1400" height="320" fill="url(#dots)"/>
-<rect x="10" y="10" width="1380" height="300" fill="none" stroke="#c4b48f" stroke-width="1.5"/>
-<rect x="17" y="17" width="1366" height="286" fill="none" stroke="#ddd2bd" stroke-width="1"/>
-<g stroke="#8f6f32" stroke-width="2" fill="none" opacity="0.65">
-  <path d="M10,34 L10,10 L34,10"/><path d="M1366,10 L1390,10 L1390,34"/>
-  <path d="M10,286 L10,310 L34,310"/><path d="M1366,310 L1390,310 L1390,286"/>
+<rect width="1400" height="330" fill="url(#bgGrad)"/>
+<rect width="1400" height="330" fill="url(#dots)"/>
+<rect x="10" y="10" width="1380" height="310" fill="none" stroke="#c4b48f" stroke-width="1.5"/>
+<rect x="17" y="17" width="1366" height="296" fill="none" stroke="#ddd2bd" stroke-width="1"/>
+<g stroke="#8f6f32" stroke-width="2.2" fill="none" opacity="0.72">
+  <path d="M10,36 L10,10 L36,10"/><path d="M1364,10 L1390,10 L1390,36"/>
+  <path d="M10,294 L10,320 L36,320"/><path d="M1364,320 L1390,320 L1390,294"/>
 </g>
 
-<!-- Connecting animated data pipes -->
-<line x1="460" y1="158" x2="498" y2="158" stroke="#8f6f32" stroke-width="2.6" class="dash-flow" marker-end="url(#arrow)"/>
-<line x1="900" y1="158" x2="938" y2="158" stroke="#2d5a3d" stroke-width="2.6" class="dash-flow" marker-end="url(#arrowEmerald)"/>
+<line x1="460" y1="158" x2="498" y2="158" stroke="#8f6f32" stroke-width="2.8" class="dash-flow" marker-end="url(#arrow)"/>
+<line x1="900" y1="158" x2="938" y2="158" stroke="#2d5a3d" stroke-width="2.8" class="dash-flow" marker-end="url(#arrowEmerald)"/>
 
 <!-- Step I -->
-<g filter="url(#shadow)" class="float-1">
-  <rect x="60" y="54" width="400" height="208" rx="4" fill="url(#cardGrad)" stroke="#c4b48f" stroke-width="1.5"/>
+<g filter="url(#shadow)">
+  <animateTransform attributeName="transform" type="translate" values="0,0; 0,-5; 0,0" dur="3.6s" repeatCount="indefinite"/>
+  <rect x="60" y="54" width="400" height="208" rx="5" fill="url(#cardGrad)" stroke="#c4b48f" stroke-width="1.5"/>
   <rect x="60" y="54" width="400" height="6" fill="url(#brassGrad)"/>
-  <g clip-path="url(#wf1)"><rect x="60" y="54" width="90" height="6" fill="#fff" opacity="0.5" class="sheen"/></g>
+  <g clip-path="url(#wf1)"><rect x="-60" y="54" width="110" height="6" fill="url(#shimmerGrad)"><animate attributeName="x" values="-60;480" dur="3.2s" repeatCount="indefinite"/></rect></g>
   <circle cx="114" cy="116" r="28" fill="#f4efe4" stroke="#b89a5a" stroke-width="1.8"/>
   <text x="114" y="125" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="24" fill="#8f6f32">I</text>
   <text x="158" y="114" font-family="Georgia, 'Times New Roman', serif" font-size="21" font-weight="700" fill="#1c2230">Add project records</text>
   <text x="158" y="135" font-family="Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#8f6f32">SHA-256 SOURCE ROWS</text>
   <text x="90" y="182" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#645e52">Material lists, accepted tally, delivery note,</text>
   <text x="90" y="204" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#645e52">priorities &amp; reservations. ISO dates welcome.</text>
-  <rect x="90" y="222" width="146" height="22" rx="3" fill="#f6ecd7" stroke="#c4b48f"/>
-  <text x="163" y="237" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="11" fill="#8f6f32">7 CSVs · immutable snap</text>
+  <rect x="90" y="222" width="184" height="22" rx="3" fill="#f6ecd7" stroke="#c4b48f"/>
+  <text x="182" y="237" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="11" fill="#8f6f32">7 CSVs · immutable snap</text>
 </g>
 
 <!-- Step II -->
-<g filter="url(#shadow)" class="float-2">
-  <rect x="500" y="54" width="400" height="208" rx="4" fill="url(#cardGrad)" stroke="#c4b48f" stroke-width="1.5"/>
+<g filter="url(#shadow)">
+  <animateTransform attributeName="transform" type="translate" values="0,0; 0,-5; 0,0" dur="3.6s" begin="0.8s" repeatCount="indefinite"/>
+  <rect x="500" y="54" width="400" height="208" rx="5" fill="url(#cardGrad)" stroke="#c4b48f" stroke-width="1.5"/>
   <rect x="500" y="54" width="400" height="6" fill="url(#brassGrad)"/>
-  <g clip-path="url(#wf2)"><rect x="500" y="54" width="90" height="6" fill="#fff" opacity="0.5" class="sheen"/></g>
+  <g clip-path="url(#wf2)"><rect x="380" y="54" width="110" height="6" fill="url(#shimmerGrad)"><animate attributeName="x" values="380;920" dur="3.2s" begin="0.8s" repeatCount="indefinite"/></rect></g>
   <circle cx="554" cy="116" r="28" fill="#f4efe4" stroke="#b89a5a" stroke-width="1.8"/>
   <text x="554" y="125" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="24" fill="#8f6f32">II</text>
   <text x="598" y="114" font-family="Georgia, 'Times New Roman', serif" font-size="21" font-weight="700" fill="#1c2230">Check cartons on site</text>
   <text x="598" y="135" font-family="Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#8f6f32">2-OF-3 OCR + QR + EVENTS</text>
   <text x="530" y="182" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#645e52">Photograph a label and its rack card. Record</text>
   <text x="530" y="204" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#645e52">issues, holds and moves as they happen.</text>
-  <rect x="530" y="222" width="174" height="22" rx="3" fill="#f6ecd7" stroke="#c4b48f"/>
-  <text x="617" y="237" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="11" fill="#8f6f32">EXIF stripped · preview first</text>
+  <rect x="530" y="222" width="196" height="22" rx="3" fill="#f6ecd7" stroke="#c4b48f"/>
+  <text x="628" y="237" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="11" fill="#8f6f32">EXIF stripped · preview first</text>
 </g>
 
 <!-- Step III -->
-<g filter="url(#shadow)" class="float-3">
-  <rect x="940" y="54" width="400" height="208" rx="4" fill="url(#cardGrad)" stroke="#2d5a3d" stroke-width="1.6"/>
+<g filter="url(#shadow)">
+  <animateTransform attributeName="transform" type="translate" values="0,0; 0,-5; 0,0" dur="3.6s" begin="1.6s" repeatCount="indefinite"/>
+  <rect x="940" y="54" width="400" height="208" rx="5" fill="url(#cardGrad)" stroke="#2d5a3d" stroke-width="1.6"/>
   <rect x="940" y="54" width="400" height="6" fill="url(#emeraldGrad)"/>
-  <g clip-path="url(#wf3)"><rect x="940" y="54" width="90" height="6" fill="#fff" opacity="0.5" class="sheen"/></g>
+  <g clip-path="url(#wf3)"><rect x="820" y="54" width="110" height="6" fill="url(#shimmerGrad)"><animate attributeName="x" values="820;1360" dur="3.2s" begin="1.6s" repeatCount="indefinite"/></rect></g>
   <circle cx="994" cy="116" r="28" fill="#e7ecdc" stroke="#2d5a3d" stroke-width="1.8"/>
   <text x="994" y="125" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="24" fill="#2d5a3d">III</text>
   <text x="1038" y="114" font-family="Georgia, 'Times New Roman', serif" font-size="21" font-weight="700" fill="#1c2230">Take a complete pick list</text>
   <text x="1038" y="135" font-family="Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#2d5a3d">EXACT PRUNED ALLOCATION</text>
   <text x="970" y="182" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#645e52">Every pick cites its proof. Print it, or</text>
   <text x="970" y="204" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#645e52">download the hash-verified audit pack.</text>
-  <rect x="970" y="222" width="186" height="22" rx="3" fill="#e7ecdc" stroke="#2d5a3d"/>
-  <text x="1063" y="237" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#2d5a3d">1 crew complete · audit zip</text>
+  <rect x="970" y="222" width="198" height="22" rx="3" fill="#e7ecdc" stroke="#2d5a3d"/>
+  <text x="1069" y="237" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#2d5a3d">1 crew complete · audit zip</text>
 </g>
 
-<!-- Traveling signal dot across the 3 steps -->
-<circle r="5" fill="#2d5a3d" filter="url(#glow)">
-  <animateMotion dur="4.2s" repeatCount="indefinite" path="M 260,285 L 700,285 L 1140,285"/>
+<!-- Bottom animated progress track -->
+<line x1="260" y1="290" x2="1140" y2="290" stroke="#c4b48f" stroke-width="2" class="dash-flow"/>
+<circle cx="260" cy="290" r="5" fill="#8f6f32"/><circle cx="700" cy="290" r="5" fill="#8f6f32"/><circle cx="1140" cy="290" r="5" fill="#2d5a3d"/>
+<circle r="6" fill="#2d5a3d" filter="url(#glow)">
+  <animateMotion dur="3.6s" repeatCount="indefinite" path="M 260,290 L 700,290 L 1140,290"/>
 </circle>
-<line x1="260" y1="285" x2="1140" y2="285" stroke="#c4b48f" stroke-width="1.4" stroke-dasharray="4 6"/>
-<circle cx="260" cy="285" r="4" fill="#8f6f32"/><circle cx="700" cy="285" r="4" fill="#8f6f32"/><circle cx="1140" cy="285" r="4" fill="#2d5a3d"/>
 </svg>
