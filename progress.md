@@ -4,6 +4,7 @@ _Last updated: 2026-12-06 IST, by Kartik_
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
+- **Team showcase & README cleanup · 6 Dec:** [PR #18](https://github.com/dakshverma-dev/Kaya-Hack/pull/18) (`feat/team-showcase-and-cleanup` → `main`, head `ce01c74`) replaces the plain team HTML table with animated `assets/readme/team-showcase.svg` (embedded team portraits inside rotating brass/emerald orbital rings), removes redundant tables/dividers, and puts remaining reference prose inside collapsible `<details>` sections.
 - **Header/footer animations & nav · 6 Dec:** [PR #17](https://github.com/dakshverma-dev/Kaya-Hack/pull/17) merged into `main` at `ee5ccb60c16b075522bb5c88cd320b090b899070` (`feat/header-footer-animations` head `10de7a7`). Windows and Ubuntu PR CI pass. Upgrades `hero.svg` (floating light motes, dual Crew B sonar beacons, optical lock pings, live telemetry bar), adds `assets/readme/footer.svg`, and adds `#top` + working header/footer navigation links in `README.md`.
 - **Fully animated README · 6 Dec:** [PR #16](https://github.com/dakshverma-dev/Kaya-Hack/pull/16) merged into `main` at `79398ae254a9f65d8f59230cd6c25d21a08789bf` (`feat/fully-animated-readme` head `337b73e`). Windows and Ubuntu PR CI pass. Continuous SMIL + CSS animations across all 12 README SVGs (including `section-problem.svg`, `mcp-terminal.svg`, `quickstart-terminal.svg`, and `divider.svg`).
 - **Animated README & graphics · 6 Dec:** [PR #14](https://github.com/dakshverma-dev/Kaya-Hack/pull/14) merged into `main` at `c99ce3c0d3185b76e5c5e28c11946a1c5d698d57` (`feat/animated-readme-graphics` head `6190711`). Windows and Ubuntu PR CI pass. Upgrades all 7 README SVGs with gradients, drop shadows, CSS/SMIL animations, adds `assets/readme/invariants-banner.svg`, and organizes `README.md` with badges, comparison table, and collapsible technical reference sections.
@@ -102,6 +103,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-06 · Animated team showcase and README declutter (Kartik)
+Changed: opened [PR #18](https://github.com/dakshverma-dev/Kaya-Hack/pull/18) (`feat/team-showcase-and-cleanup` → `main`, commit `ce01c74`). Added `assets/readme/team-showcase.svg` with all four team portraits inside rotating brass/emerald orbital rings and shimmer cards; removed duplicate invariants table and extra dividers; placed remaining long technical reference sections inside collapsible `<details>` blocks.
+Checked: balanced `<details>` tags (`6/6`), internal `#anchor` links (`0` invalid), `xml.etree.ElementTree.fromstring` on `team-showcase.svg`, `python fixtures/check_example.py` (`5 example cases passed`), `python -m unittest discover -s tests -p test_real_data.py -v` (`10 tests, OK (skipped=1)`), and `ubuntu-latest` CI passed.
+Open: merge PR #18 into `main` once `windows-latest` CI passes.
+Next reproducible step: merge PR #18 into `main` and `git pull origin main`.
 
 ### 2026-12-06 · PR #17 merged into main (Kartik)
 Changed: merged [PR #17](https://github.com/dakshverma-dev/Kaya-Hack/pull/17) (`feat/header-footer-animations` → `main`) at `ee5ccb60c16b075522bb5c88cd320b090b899070`.
