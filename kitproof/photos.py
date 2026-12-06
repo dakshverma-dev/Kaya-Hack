@@ -445,7 +445,7 @@ class PhotoFlow:
         self.store.db.commit()
 
     def capture(self, project, snapshot, content, *, crop=None, checked_station=None,
-                tick=None, input_kind="uploaded_image"):
+                tick=None, input_kind="uploaded_image", reviewed_scene=None):
         assessment = self.store.assess(project, snapshot)
         if tick is None:
             tick = assessment["as_of_time"] + 1
@@ -456,12 +456,28 @@ class PhotoFlow:
         # Committed development cards can never be presented as genuine uploads.
         digest = hashlib.sha256(content).hexdigest()
         fixtures = Path(__file__).resolve().parent.parent / "fixtures/photos"
-        if any(hashlib.sha256(p.read_bytes()).hexdigest() == digest for p in fixtures.glob("*.png")):
+        if any(hashlib.sha256(p.read_bytes()).hexdigest() == digest for p in fixtures.rglob("*.png")):
             input_kind = "synthetic_test_image"
         original, cropped, box, dimensions = prepare_image(content, crop)
         started = time.perf_counter()
         reader_input = ocr_sized(cropped)
-        words, engine = read_words(reader_input)
+        if reviewed_scene is None:
+            words, engine = read_words(reader_input)
+        else:
+            # An explicit demonstration replay, never an OCR success. Only these
+            # exact generated files can use the visible, manually reviewed labels.
+            labels = {"j17-g1": ("J17", "G1"), "j17-r1": ("J17", "R1"),
+                      "j18-r2": ("J18", "R2"), "unreadable-r2": (None, "R2")}
+            sample = fixtures / "generated" / (str(reviewed_scene) + ".png")
+            if (project != "two-halls" or reviewed_scene not in labels or crop is not None
+                    or hashlib.sha256(sample.read_bytes()).hexdigest() != digest):
+                raise ProjectError("invalid_demo", "Reviewed demo readings apply only to the exact sample scenes")
+            words = [{"text": text, "score": 100, "box": [0, 0, 0, 0],
+                      "basis": "manually reviewed generated demo label; not an OCR confidence"}
+                     for text in labels[reviewed_scene] if text]
+            engine = {"engine": "reviewed demo reading", "binding": "manual_demo",
+                      "reason": "Saved label transcription for guided replay; no OCR was performed"}
+            input_kind = "synthetic_test_image"
         if reader_input is not cropped:
             engine = dict(engine, reader_input=f"crop shrunk to {OCR_MAX_SIDE} px on its longest side; word boxes use that size")
         elapsed = round((time.perf_counter() - started) * 1000, 2)
@@ -474,7 +490,7 @@ class PhotoFlow:
         provenance = {"input_sha256": hashlib.sha256(content).hexdigest(),
                       "photo_ref": self.store.register_asset(project, "photo.png", original),
                       "crop_box": box, "photo_dimensions": dimensions, "input_kind": input_kind,
-                      "reading_method": "local_ocr", "ocr": engine, "words": words,
+                      "reading_method": "reviewed_demo" if reviewed_scene else "local_ocr", "ocr": engine, "words": words,
                       "minimum_word_score": MIN_SCORE, "station_origin": decision["station_origin"],
                       "checked_station": checked_station, "cost_usd": 0}
         identity = dict(provenance, crop_sha256=hashlib.sha256(cropped).hexdigest(), tick=tick,
@@ -492,7 +508,8 @@ class PhotoFlow:
         result = {"capture_id": capture_id, "project": project, "base_snapshot": snapshot,
                   "reading": reading, "classification": decision, "provenance": provenance,
                   "crop_ref": self.store.register_asset(project, "crop.png", cropped),
-                  "ocr_elapsed_ms": elapsed, "mode": "fresh_ocr", "applied": False}
+                  "ocr_elapsed_ms": None if reviewed_scene else elapsed,
+                  "mode": "reviewed_demo" if reviewed_scene else "fresh_ocr", "applied": False}
         with self.store.db:
             self.store.db.execute("INSERT OR IGNORE INTO photo_captures VALUES (?, ?, ?)",
                                   (project, capture_id, canonical(result)))
@@ -518,7 +535,7 @@ class PhotoFlow:
         return {"capture": capture, "snapshot": result["snapshot"],
                 "assessment": self.store.assess(project, result["snapshot"]),
                 "change": self.store.compare(project, snapshot, result["snapshot"]),
-                "mode": "cached_replay" if replay or used else "fresh_ocr",
+                "mode": "cached_replay" if replay or used else capture["mode"],
                 "input_kind": capture["provenance"]["input_kind"]}
 
     def list(self, project):

@@ -14,3 +14,6 @@ data/blind/
 .cold-checkout/
 .integration-check/
 .tools/
+.vercel/
+.vercel
+.env*.local

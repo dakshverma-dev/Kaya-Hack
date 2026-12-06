@@ -98,6 +98,31 @@ class TestScoring(unittest.TestCase):
         out = slip_count(scene)
         self.assertEqual(out["proposal"]["promised_halls"], ["B"])
 
+    def test_slip_rows_count_each_item_and_keep_the_reserved_unit(self):
+        scene = {"requirements": {"A": {"tap": 2, "rail": 1}, "B": {"tap": 1, "rail": 1}},
+                 "priority": ["A", "B"], "observations": [],
+                 "slip": [{"unit_id": "T1", "item_id": "tap", "quantity": 1},
+                          {"unit_id": "T2", "item_id": "tap", "quantity": 1},
+                          {"unit_id": "R1", "item_id": "rail", "quantity": 1}],
+                 "reservations": [{"unit_id": "T1", "hall": "B"}]}
+        result = slip_count(scene)
+        self.assertEqual(result["proposal"]["promised_halls"], ["B"])
+        self.assertIn("T1", result["proposal"]["assignments"]["B"])
+
+    def test_csv_project_payload_can_reach_both_baselines_without_a_shape_crash(self):
+        from kitproof.import_csv import read_project
+        payload, _, _ = read_project(ROOT / "fixtures/project")
+        result = slip_count(payload)
+        self.assertIn("proposal", result)
+        self.assertNotIn("system_error", result)
+
+    def test_slip_counts_are_claims_not_photo_evidence(self):
+        result = slip_count({"requirements": {"A": {"tap": 1, "rail": 1}}, "priority": ["A"],
+                             "slip": [{"unit_id": "T1", "item_id": "tap", "quantity": 1},
+                                      {"unit_id": "R1", "item_id": "rail", "quantity": 1}]})
+        self.assertEqual(result["proposal"]["promised_halls"], ["A"])
+        self.assertEqual(result["findings"], [])
+
     def test_practice_set_loads(self):
         manifest, scenes = load_manifest(ROOT / "data" / "dev" / "manifest.json")
         self.assertEqual(len(scenes), len(manifest["scenes"]))
@@ -127,6 +152,11 @@ TWO_UNITS = {"requirements": {"A": 1, "B": 1}, "priority": ["A", "B"],
 
 
 class TestCasesFormat(unittest.TestCase):
+
+    def test_empty_csv_slip_does_not_turn_a_reservation_into_delivered_stock(self):
+        result = slip_count({"requirements": {"B": {"tap": 1}}, "slip": [],
+                             "reservations": [{"unit_id": "T1", "hall": "B"}]})
+        self.assertEqual(result["proposal"]["promised_halls"], [])
 
     def test_cases_format_loads_snapshot_and_slip_but_hides_expected(self):
         c = case("T-01", "duplicate", DUPLICATE_SCENE, {"promised_halls": ["B"]},

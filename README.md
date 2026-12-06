@@ -27,6 +27,28 @@
 
 <br>
 
+## Guided demo and hosted build
+
+The field-notebook interface follows the supplied Anthropic design reference.
+Choose **Try the guided demo** to open four generated warehouse scenes with reviewed
+sample readings. Save J17 at the gate, J17 at R1, J18 at R2, then the covered label:
+the plan becomes B, stays B, becomes A, and stays A. These are explicitly marked
+`reviewed_demo`; they are neither camera photos nor OCR successes. Each reading
+has an archived source. Ordinary uploads still run Tesseract and can abstain.
+
+The shift briefing comes directly from the saved plan and links to its evidence,
+so it works without a model API key. Optional model features appear when configured.
+The CSV slip-count comparator also accepts per-item row inputs.
+
+For Vercel, link a separate project, attach a **private** Blob store (sets
+`BLOB_READ_WRITE_TOKEN`), then run `vercel deploy`. `api/index.py` loads the same
+ASGI app, writes mutable files under `/tmp/kitproof`, and restores workspaces from
+private Blob storage. Linux uses the pinned `tesserocr` wheel and bundled English
+language data; Windows keeps its existing Tesseract CLI. QR support needs the
+optional OpenCV dependencies in `requirements-hosted.txt`. Verify pages, assets,
+saved state, uploads and MCP after each deployment. Physical/practitioner trials
+and independent blind scoring remain separate from this demonstration.
+
 ## The problem on site
 
 A delivery note says eleven cartons arrived. The foreman sends Crew A to Hall A. Two hours later the crew finds one breaker carton was never unloaded, one sits on hold for a torn wrapper and one was quietly promised to Crew B yesterday. The shift is lost to paperwork that looked complete.

@@ -44,7 +44,7 @@ STATIC = Path(__file__).with_name("web_assets")
 MAX_REQUEST = 17 * 1024 * 1024
 FONTS = {p.name for p in (STATIC / "fonts").glob("*.woff2")}
 WORKSPACE = re.compile(r"g-[A-Za-z0-9_-]{22,64}\Z")  # guest workspaces; accounts use u-
-MUTATING = {"/api/capture", "/api/observe", "/api/replay", "/api/import", "/api/reset",
+MUTATING = {"/api/capture", "/api/demo-reading", "/api/observe", "/api/replay", "/api/import", "/api/reset",
             "/api/event", "/api/checks/update", "/api/settings", "/api/field-test/start", "/api/field-trial"}
 FIELD_TEST = Path(__file__).resolve().parent.parent / "fixtures" / "field_test"
 REAL_PHOTO_RESULTS = Path(__file__).resolve().parent / "real_photo_results.json"
@@ -452,6 +452,8 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     "Content-Disposition": f'attachment; filename="kitproof-audit-{name}-{snapshot[5:17]}.zip"'})
             if path == "/api/sample-photo":
                 name = request.query_params.get("name")
+                if name in {"scene-j17-g1", "scene-j17-r1", "scene-j18-r2", "scene-unreadable-r2"}:
+                    return Response((STATIC.parent.parent / "fixtures" / "photos" / "generated" / (name[6:] + ".png")).read_bytes(), media_type="image/png")
                 if name not in {"j17-g1", "j17-r1", "j18-r2", "unreadable-r2"}:
                     raise ProjectError("missing_sample", "Choose one of the supplied sample images")
                 return Response((STATIC.parent.parent / "fixtures" / "photos" / (name + ".png")).read_bytes(), media_type="image/png")
@@ -566,6 +568,15 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             def mutate():
                 with Store(database) as store:
                     flow = PhotoFlow(store)
+                    if path == "/api/demo-reading":
+                        name = data.get("name")
+                        if name not in {"j17-g1", "j17-r1", "j18-r2", "unreadable-r2"}:
+                            raise ProjectError("invalid_demo", "Choose a known generated demonstration scene")
+                        if public and (not ocr_allowed(request.state.workspace) or Path(database).stat().st_size > MAX_WORKSPACE_BYTES):
+                            raise ProjectError("rate_limited", "Demo workspace limit reached; wait or restore the sample")
+                        content = (STATIC.parent.parent / "fixtures/photos/generated" / (name + ".png")).read_bytes()
+                        return flow.capture(project, snapshot, content, tick=data.get("time"),
+                                            input_kind="synthetic_test_image", reviewed_scene=name)
                     if path == "/api/capture":
                         if public and not ocr_allowed(request.state.workspace):
                             raise ProjectError("rate_limited", "Too many photos in one minute; wait a moment and try again")
@@ -695,7 +706,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             return Response((STATIC / "fonts" / font).read_bytes(), media_type="font/woff2",
                             headers={"Cache-Control": "public, max-age=604800, immutable"})
         name = {"/": "index.html", "/capture": "index.html", "/print": "print.html",
-                "/labels": "labels.html", "/app.css": "app.css", "/app.js": "app.js",
+                "/labels": "labels.html", "/app.css": "app.css", "/field.css": "field.css", "/app.js": "app.js",
                 "/print.js": "print.js", "/login": "login.html", "/login.js": "login.js",
                 "/checklist": "checklist.html", "/checklist.js": "checklist.js",
                 "/manifest.webmanifest": "manifest.webmanifest", "/sw.js": "sw.js", "/icon.svg": "icon.svg",
@@ -709,7 +720,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
     routes = [Route(path, api, methods=methods) for path, methods in (
         ("/api/state", ["GET"]), ("/api/source", ["GET"]), ("/api/asset", ["GET"]),
         ("/api/sample-photo", ["GET"]), ("/api/records-template", ["GET"]), ("/api/import", ["POST"]),
-        ("/api/change", ["GET"]), ("/api/capture", ["POST"]),
+        ("/api/change", ["GET"]), ("/api/capture", ["POST"]), ("/api/demo-reading", ["POST"]),
         ("/api/observe", ["POST"]), ("/api/replay", ["POST"]),
         ("/api/timeline", ["GET"]), ("/api/simulate", ["GET"]), ("/api/audit-pack", ["GET"]),
         ("/api/reset", ["POST"]), ("/api/auth/me", ["GET"]),
@@ -722,7 +733,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         *((p, ["POST"]) for p in ("/api/auth/signup", "/api/auth/login", "/api/auth/logout",
                                    "/api/auth/logout-all", "/api/auth/password", "/api/auth/delete",
                                    "/api/ai/briefing", "/api/ai/ask", "/api/ai/crosscheck")))]
-    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js",
+    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/field.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js",
                                               "/checklist", "/checklist.js",
                                               "/manifest.webmanifest", "/sw.js", "/icon.svg",
                                               "/field-kit", "/field-kit.js")]

@@ -1,3 +1,38 @@
--c constraints.txt
+# Runtime pins are expanded here for the Vercel Python packager.
+# Tested with Python 3.13 on Windows; exact transitive versions for the demo.
+annotated-types==0.8.0
+anyio==4.16.0
+attrs==26.1.0
+cffi==2.1.1
+click==8.5.1
+cryptography==51.0.0
+h11==0.16.0
+httpcore2==2.17.0
+httpx2==2.17.0
+idna==3.20
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
 mcp==2.3.0
+mcp-types==2.3.0
+opentelemetry-api==1.45.3
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+PyJWT==2.15.1
+python-multipart==0.0.34
+pywin32==312; sys_platform == "win32"
+referencing==0.37.0
+rpds-py==2026.9.1
+sse-starlette==3.7.1
+starlette==1.10.0
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.55.0
+
 Pillow==13.0.0
+# Serverless OCR and private workspace storage.
+tesserocr==2.13.0; sys_platform == "linux"
+vercel-blob==0.6.2; sys_platform == "linux"
+vercel-internal-core==0.3.2; sys_platform == "linux"
+vercel-oidc==0.12.0; sys_platform == "linux"
