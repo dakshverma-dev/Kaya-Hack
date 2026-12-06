@@ -153,6 +153,11 @@ TWO_UNITS = {"requirements": {"A": 1, "B": 1}, "priority": ["A", "B"],
 
 class TestCasesFormat(unittest.TestCase):
 
+    def test_empty_csv_slip_does_not_turn_a_reservation_into_delivered_stock(self):
+        result = slip_count({"requirements": {"B": {"tap": 1}}, "slip": [],
+                             "reservations": [{"unit_id": "T1", "hall": "B"}]})
+        self.assertEqual(result["proposal"]["promised_halls"], [])
+
     def test_cases_format_loads_snapshot_and_slip_but_hides_expected(self):
         c = case("T-01", "duplicate", DUPLICATE_SCENE, {"promised_halls": ["B"]},
                  slip_units=("J17", "J18", "J19"))

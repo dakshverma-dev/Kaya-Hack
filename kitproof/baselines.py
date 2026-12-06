@@ -24,7 +24,9 @@ from .model_baseline import single_prompt
 def slip_count(payload: dict) -> dict:
     """Allocate as if every unit on the signed slip were physically available."""
     _, _, reservations, req, policy = parse_inputs(payload)
-    slip = payload.get("slip") or {}
+    slip = payload.get("slip")
+    if slip is None:
+        slip = {}
     if isinstance(slip, dict):
         # Keep the original count-only comparator reproducible for archived runs.
         count = int(slip.get("count", 0))
