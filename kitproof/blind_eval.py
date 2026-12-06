@@ -14,6 +14,8 @@ def main(argv=None):
     parser.add_argument("--expected-fingerprint", default=FROZEN)
     parser.add_argument("--private-out", default=".kitproof/blind-results-full.json")
     parser.add_argument("--public-out", default=".kitproof/blind-results-summary.json")
+    parser.add_argument("--systems", default="kitproof,slip_count,single_prompt",
+                        help="Comma-separated systems; omit single_prompt when no local model is installed")
     args = parser.parse_args(argv)
     path = Path(args.manifest)
     if not path.is_file():
@@ -24,8 +26,16 @@ def main(argv=None):
         parser.error("Frozen manifest format check failed. No system was run")
     if Path(args.private_out).resolve() == Path(args.public_out).resolve():
         parser.error("Private and public output paths must differ")
-    report = evaluate(path, systems=("kitproof", "slip_count", "single_prompt"))
-    report["model_baseline"] = describe_model()
+    systems = tuple(name.strip() for name in args.systems.split(",") if name.strip())
+    if not systems or set(systems) - {"kitproof", "slip_count", "single_prompt"}:
+        parser.error("Choose systems from kitproof, slip_count and single_prompt")
+    if "single_prompt" in systems:
+        try:
+            describe_model()
+        except OSError as exc:
+            parser.error(f"Local model baseline unavailable ({exc}). Start Ollama with gemma3:4b, "
+                         "or rerun with --systems kitproof,slip_count. No system was run")
+    report = evaluate(path, systems=systems)
     private = Path(args.private_out)
     private.parent.mkdir(parents=True, exist_ok=True)
     private.write_text(json.dumps(report, indent=2), encoding="utf-8")

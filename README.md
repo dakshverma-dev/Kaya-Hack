@@ -4,6 +4,21 @@
 
 Kaya AI Grand Challenge · Track 02, Contextual Intelligence. KitProof combines accepted tallies, object sightings, complete material lists, shift priorities and existing reservations into an **advisory** staging proposal. It never writes reservations or dispatches crews.
 
+## Quick start (about 5 minutes)
+
+Needs Python 3.10+ and, for photo reading, Tesseract 5 (Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-eng`; macOS: `brew install tesseract`; Windows: step 3 installs it). No API key.
+
+```bash
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt      # Windows: .\.venv\Scripts\python.exe
+.venv/bin/python -m kitproof.setup_ocr --install-windows  # Windows only; elsewhere: python -m kitproof.setup_ocr
+.venv/bin/python -m unittest discover -s tests            # 88 tests
+.venv/bin/python -m kitproof.mcp_smoke                    # real MCP server, called from a separate process
+.venv/bin/python -m kitproof.web --demo                   # open the printed link, then "Try the sample workflow"
+```
+
+In the app: J17 photographed twice counts once (crew B ready) → J18 at rack R2 switches the plan to crew A → an unreadable label adds no stock. Every pick opens its photo crop and tally row. All sample data is synthetic and self-prepared.
+
 ## The workflow
 
 1. **Add project records.** In the app, choose **New project**, download the blank CSV templates and import the seven files together. Review each crew's material list, the accepted tally, delivery note, shift priority and reservations under **Project records**. Imported records retain their source rows and hashes.
@@ -166,7 +181,7 @@ python -m kitproof.evaluate run data/dev/manifest.json --systems kitproof,slip_c
 
 It sends the same typed snapshot in one request, with a strict JSON output schema, no tools and no expected answers. Although the model supports vision, this comparison sends no images and cannot measure vision quality. Temperature is 0, seed 17, context 4096 and output limit 768 tokens. Reports record the model digest, prompt/schema hashes, call timings and failure count. Raw requests, responses and normalized outputs are saved under ignored `.kitproof/model-runs/`. Invalid or truncated responses are scored as system failures and never repaired using KitProof. API cost is $0; hardware and electricity are excluded. First/second-pass timings are sequential calls, not individually cold-loaded model calls; Ollama may reuse weights and prompt prefixes. Optional overrides: `KITPROOF_BASELINE_MODEL`, `KITPROOF_OLLAMA_URL` and `KITPROOF_BASELINE_RECORDS`.
 
-To evaluate the original private set, use `python -m kitproof.blind_eval data/blind/manifest.json`. The runner checks the recorded frozen fingerprint before inference, keeps detailed rows private and writes a separate aggregate summary. A missing or changed manifest stops the run; it never manufactures a replacement set.
+To evaluate the original private set, use `python -m kitproof.blind_eval data/blind/manifest.json`. The runner checks the recorded frozen fingerprint before inference, keeps detailed rows private and writes a separate aggregate summary. A missing or changed manifest stops the run; it never manufactures a replacement set. Without a local Gemma model, add `--systems kitproof,slip_count`; a missing model stops the run before any system is scored.
 
 ## Evidence scores and limits
 

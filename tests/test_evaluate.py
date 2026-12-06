@@ -197,3 +197,36 @@ class TestCasesFormat(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class BlindRunnerSystemsTest(unittest.TestCase):
+    def test_missing_model_stops_before_any_system_runs(self):
+        import contextlib, io, os, tempfile
+        from unittest import mock
+        from kitproof import blind_eval
+        from kitproof.evaluate import fingerprint
+        manifest = os.path.join(os.path.dirname(__file__), "..", "data", "dev", "manifest.json")
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch("kitproof.blind_eval.describe_model", side_effect=OSError("refused")), \
+                mock.patch("kitproof.blind_eval.evaluate") as run, \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            with self.assertRaises(SystemExit):
+                blind_eval.main([manifest, "--expected-fingerprint", fingerprint(manifest),
+                                 "--private-out", os.path.join(folder, "p.json"),
+                                 "--public-out", os.path.join(folder, "s.json")])
+            run.assert_not_called()
+            self.assertIn("--systems kitproof,slip_count", err.getvalue())
+
+    def test_runs_without_model_when_skipped(self):
+        import contextlib, io, json, os, tempfile
+        from kitproof import blind_eval
+        from kitproof.evaluate import fingerprint
+        manifest = os.path.join(os.path.dirname(__file__), "..", "data", "dev", "manifest.json")
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            public = os.path.join(folder, "s.json")
+            blind_eval.main([manifest, "--expected-fingerprint", fingerprint(manifest),
+                             "--systems", "kitproof,slip_count",
+                             "--private-out", os.path.join(folder, "p.json"), "--public-out", public])
+            with open(public, encoding="utf-8") as file:
+                names = [s["system"] for s in json.load(file)["systems"]]
+        self.assertEqual(names, ["kitproof", "slip_count"])
