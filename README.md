@@ -3,11 +3,22 @@
 </p>
 
 <p align="center">
-  <a href="https://kitproof.vercel.app"><b>Open the live app</b></a> &nbsp;·&nbsp;
-  <a href="https://kitproof.vercel.app/field-kit">Field test kit</a> &nbsp;·&nbsp;
-  <a href="#remote-mcp-in-one-line">Remote MCP</a> &nbsp;·&nbsp;
-  <a href="#the-team">The team</a> &nbsp;·&nbsp;
-  <a href="#technical-reference">Technical reference</a>
+  <a href="https://kitproof.vercel.app"><img src="https://img.shields.io/badge/Live_App-kitproof.vercel.app-2d5a3d?style=for-the-badge" alt="Open the live app"></a>
+  <a href="https://kitproof.vercel.app/field-kit"><img src="https://img.shields.io/badge/Field_Kit-Printable_Labels_%26_QR-8f6f32?style=for-the-badge" alt="Field test kit"></a>
+  <a href="#remote-mcp-in-one-line"><img src="https://img.shields.io/badge/Remote_MCP-7_Tools_Live-1c2230?style=for-the-badge" alt="Remote MCP"></a>
+  <a href="#results-we-measured"><img src="https://img.shields.io/badge/Dev_Scenes-24%2F24_Exact_%C2%B7_0_False_Ready-2d5a3d?style=for-the-badge" alt="24 of 24 development scenes"></a>
+  <a href="#results-we-measured"><img src="https://img.shields.io/badge/Real_Photos-907_Tested_%C2%B7_91.7%25_Prec.-8f6f32?style=for-the-badge" alt="907 real photos tested"></a>
+</p>
+
+<p align="center">
+  <a href="#the-problem-on-site"><b>Problem</b></a> &nbsp;·&nbsp;
+  <a href="#what-the-app-looks-like"><b>App Tour</b></a> &nbsp;·&nbsp;
+  <a href="#the-site-in-3d"><b>3D Site Map</b></a> &nbsp;·&nbsp;
+  <a href="#architecture"><b>Architecture</b></a> &nbsp;·&nbsp;
+  <a href="#results-we-measured"><b>Measured Results</b></a> &nbsp;·&nbsp;
+  <a href="#quick-start"><b>Quick Start</b></a> &nbsp;·&nbsp;
+  <a href="#the-team"><b>The Team</b></a> &nbsp;·&nbsp;
+  <a href="#technical-reference"><b>Technical Reference</b></a>
 </p>
 
 <br>
@@ -18,9 +29,44 @@ A delivery note says eleven cartons arrived. The foreman sends Crew A to Hall A.
 
 **KitProof sends a crew only when every carton it needs has proof**: an accepted tally row, a readable label photographed on a known rack, and no hold or prior reservation. When the answer is uncertain, it names the one check a storekeeper can make in a minute that could change the plan.
 
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Paperwork guessing**
+- Treats a signed delivery note as usable stock
+- Double-counts one carton seen at gate and rack
+- Guesses through blurry or partial labels (`J?7`)
+- Lets priority changes break promised reservations
+
+</td>
+<td width="50%" valign="top">
+
+**KitProof evidence**
+- Requires accepted tally + readable rack sighting
+- Deduplicates by physical unit (`1 carton = 1 crew`)
+- Abstains on unclear labels and flags one check
+- Protects confirmed reservations across every replan
+
+</td>
+</tr>
+</table>
+
 The plan is advisory. KitProof never writes reservations or dispatches anyone, and every pick it proposes leads back to the exact row, photo or floor event behind it.
 
 <p align="center"><img src="assets/readme/workflow.svg" alt="Add project records, check cartons on site, take a complete pick list" width="100%"></p>
+
+## Hard product invariants
+
+<p align="center"><img src="assets/readme/invariants-banner.svg" alt="Five non-negotiable KitProof product invariants" width="100%"></p>
+
+| Rule | Why it matters on site |
+| --- | --- |
+| A delivery note alone is never stock | Signed paperwork is a claim, not a carton on a rack |
+| One physical unit serves one crew | J17 seen at the gate and again at R2 still counts once |
+| An unreadable label is never stock | `J?7` asks for a clearer photo instead of guessing |
+| Reservations survive replanning | Crew B keeps what it was promised when priorities change |
+| Uncertainty becomes one check | “Find J18 and confirm its rack” is something a storekeeper can do |
 
 ## What the app looks like
 
@@ -46,10 +92,10 @@ The plan is advisory. KitProof never writes reservations or dispatches anyone, a
 </tr>
 </table>
 
-### On a phone
+### Built for one-handed use on site
 
 <p align="center"><img src="assets/readme/screens/phones.png" alt="KitProof on a phone: plan, checks, evidence and photo sheet" width="100%"></p>
-<p align="center"><sub>Built for one-handed use in a laydown yard: bottom tab bar, a thumb-reach camera button, bottom-sheet dialogs and an installable PWA that never caches a plan.</sub></p>
+<p align="center"><sub>Bottom tab bar, thumb-reach camera button, bottom-sheet dialogs, card tables and an installable PWA that never caches a plan.</sub></p>
 
 ## The site in 3D
 
@@ -60,14 +106,6 @@ This is the self-prepared two-zone laydown the field test recreates with real bo
 ## How a carton earns its place
 
 <p align="center"><img src="assets/readme/evidence-funnel-3d.svg" alt="Evidence funnel from delivery note to pick list" width="100%"></p>
-
-| Rule | Why it matters on site |
-| --- | --- |
-| A delivery note alone is never stock | Signed paperwork is a claim, not a carton on a rack |
-| One physical unit serves one crew | J17 seen at the gate and again at R2 still counts once |
-| An unreadable label is never stock | `J?7` asks for a clearer photo instead of guessing |
-| Reservations survive replanning | Crew B keeps what it was promised when priorities change |
-| Uncertainty becomes one check | “Find J18 and confirm its rack” is something a storekeeper can do |
 
 ## Architecture
 
@@ -87,7 +125,7 @@ This is the self-prepared two-zone laydown the field test recreates with real bo
 
 <p align="center"><img src="assets/readme/real-photos-chart.svg" alt="Label reader on 907 real photographs, before and after" width="100%"></p>
 
-Honest scope: the 24 scenes were written by the team as development checks, not a blind test. The 907 photos are real camera images of printed numbers from public Hugging Face datasets (`MiXaiLL76/TextOCR_OCR`, `MiXaiLL76/ICDAR2015_OCR`), used for evaluation only and never committed. The confidently-wrong reads dropped from 25 to 11 because two of three OCR passes must agree before a label counts.
+> **Honest scope:** The 24 scenes were written by the team as development checks, not a blind test. The 907 photos are real camera images of printed numbers from public Hugging Face datasets (`MiXaiLL76/TextOCR_OCR`, `MiXaiLL76/ICDAR2015_OCR`), used for evaluation only and never committed. The confidently-wrong reads dropped from **25 to 11** (raising precision from **78.3% to 91.7%**) because two of three OCR passes must agree before a label counts.
 
 ## Real-world field test
 
@@ -184,7 +222,7 @@ Or with Docker: `docker build -t kitproof . && docker run -p 7860:7860 kitproof`
 
 The sections below are the full engineering reference: install on Windows, the MCP client, CSV imports, scoring, the photo pipeline, hosting, accounts and model features.
 
-## The workflow
+### The workflow
 
 1. **Add project records.** In the app, choose **New project**, download the blank CSV templates and import the seven files together. Review each crew's material list, the accepted tally, delivery note, shift priority and reservations under **Project records**. Imported records retain their source rows and hashes.
 2. **Check the cartons.** Choose **Add carton photo**, photograph one label and its rack card, then check the reading before saving. A repeated J17 sighting updates the same physical unit. An unreadable label stays unresolved. Capture order means when the photo was taken relative to the other project sightings; older photos must keep their earlier order.
@@ -192,7 +230,7 @@ The sections below are the full engineering reference: install on Windows, the M
 
 For a quick demonstration, choose **Try the sample workflow**. It starts without carton sightings and supplies clearly labelled synthetic J17/J18/unreadable cards. The cards run through actual local OCR, with a preview before saving. J17 counts once even when seen at the gate and rack; J18 can change B to A; B's existing reservation remains protected. The **How it works** guide explains the same flow in the app. This is a synthetic software demonstration, not field validation.
 
-## Install and run
+### Install and run
 
 Use **Python 3.10+**; the verified cold-install environment is Windows with Python 3.13. No API key is needed. From a checkout, run these PowerShell commands:
 
@@ -219,7 +257,8 @@ Dedicated rails are included as separate BOM lines and verified units. Removing 
 
 **The seed is synthetic recorded replay, with typed observations and no photos or OCR.** `replay-*` image hashes are labels for this fixture, not claims of real image evidence. Member 3 supplies permissioned object-only photos and label extraction. No model, OCR, live inference or blind-evaluation result is claimed here.
 
-## External MCP client
+<details>
+<summary><b>External MCP client (stdio config &amp; tool arguments)</b></summary>
 
 `python -m kitproof.mcp_smoke` is a runnable external SDK client. It launches a **separate server process from another working directory**, discovers the tools and verifies B → A → reserved B, idempotent observation replay, source resolution, project isolation, structured errors and the original JSON interface. It uses a temporary database and leaves the demo database untouched.
 
@@ -255,7 +294,10 @@ The first three also accept the original JSON snapshots: `snapshot` may be an ob
 
 `assess_staging` includes the snapshot ID, advisory mode, BOM revisions, physical assignments, per-hall gaps, evidence, review requests, alternative single-hall plans and the next useful check. Alternatives are **not simultaneous commitments**. Equal-priority best plans return `tied_plans`, require human review and promise no arbitrary winner. A missing snapshot/source returns `error.code` and a repair check, never a ready decision.
 
-## Import project records
+</details>
+
+<details>
+<summary><b>Import project records (CSV schema, event rules &amp; SHA-256 provenance)</b></summary>
 
 The decision path, CSV importer and SQLite tools use only Python's standard library; MCP is optional for these commands:
 
@@ -278,7 +320,7 @@ Put `--db <path>` **before** the subcommand to choose a database. An import is o
 | `observations.csv` | `event_id,unit_id,station,image_hash,time,evidence_quality` |
 | `events.csv` | `event_id,type,unit_id,time,hall` |
 
-Times are nonnegative integer project ticks. Quantities are positive integers. Each BOM hall needs exactly one active revision and one schedule row. Lower priority numbers win; equal numbers remain tied. The demo supports indivisible accepted units (`unit=kit`), one item per physical unit. A tally quantity other than one needs review; it never multiplies a single physical ID. Tally states are `accepted`, `quarantined`, `unknown`; the latest effective row wins, with conflicting equal-time rows excluded conservatively. A slip never establishes contents acceptance or location.
+Times are nonnegative integer project ticks (or ISO 8601 date-times when used consistently across a project). Quantities are positive integers. Each BOM hall needs exactly one active revision and one schedule row. Lower priority numbers win; equal numbers remain tied. The demo supports indivisible accepted units (`unit=kit`), one item per physical unit. A tally quantity other than one needs review; it never multiplies a single physical ID. Tally states are `accepted`, `quarantined`, `unknown`; the latest effective row wins, with conflicting equal-time rows excluded conservatively. A slip never establishes contents acceptance or location.
 
 Event types are `observed`, `transferred`, `reserved`, `issued`, `quarantined`, `released`. `transferred.hall` names the new station; `reserved.hall` names the owning hall. A release cancels a hold; an issue is terminal in this scope. Conflicting reservation owners fail import instead of silently taking the last row. Reimport rejects a dropped reservation or stock event; a new complete revision must retain their history; there is no automatic cancellation or warehouse write-back.
 
@@ -286,7 +328,12 @@ An optional `asset` column in the observation CSV names an object-only crop **in
 
 Malformed inputs, unresolved sources, conflicting event identities and invalid BOM lines abort the transaction. Replaying the same event is a no-op; changing its physical reading under the same `event_id` is an error. A record's source pointer can change across CSV revisions, but the reading cannot. Snapshots are immutable; older proposals remain explainable after reimports.
 
-## Observation handoff to Member 3
+</details>
+
+<details>
+<summary><b>Observation handoff, original JSON examples, scoring &amp; evidence limits</b></summary>
+
+#### Observation handoff to Member 3
 
 After label extraction, use this exact reading shape:
 
@@ -311,7 +358,7 @@ For an application, call `Store.register_observation(project, reading, crop_path
 
 Unknown labels produce a sourced closer-crop request without increasing stock. `would_change_plan` is a simulated outcome, not a probability or guarantee. For unknown identities it stays false: a clearer crop might reveal a unit already counted. Known checks that could change the selected or tied plans rank first, then effort: tally check, location check, readable crop. Findings expose a textual confidence basis; no unmeasured probability is attached.
 
-## Original JSON examples
+#### Original JSON examples
 
 ```powershell
 python fixtures/check_example.py
@@ -321,7 +368,7 @@ python -m kitproof.tools explain_change fixtures/snapshot_b_only.json fixtures/s
 
 These minimal examples retain the original single-item interface. The CSV seed adds the complete rail requirements and source navigation.
 
-## Score it
+#### Score it
 
 ```powershell
 # Score KitProof and the "trust the delivery note" baseline on the 24 practice scenes
@@ -348,77 +395,37 @@ It sends the same typed snapshot in one request, with a strict JSON output schem
 
 To evaluate the original private set, use `python -m kitproof.blind_eval data/blind/manifest.json`. The runner checks the recorded frozen fingerprint before inference, keeps detailed rows private and writes a separate aggregate summary. A missing or changed manifest stops the run; it never manufactures a replacement set.
 
-## Evidence scores and limits
+#### Evidence scores and limits
 
 Findings expose `confidence_score` and `evidence_checks` for readable identity, accepted contents and an undisputed current location. The root `confidence` object averages those completed checks, including unresolved observations as zero. This is **evidence completeness out of 100, not a calibrated probability** of recognition or correctness. Holds, reservations, BOM requirements and allocation rules still decide availability. Source resolution's separate `source_integrity` score means the archived bytes match their SHA-256, not that the source is true.
 
 Real carton photography, a physical phone/network trial, a practitioner walkthrough and the original blind evaluation remain unperformed. The automated photo tests use clearly labelled synthetic image cards. No customer validation, time saved or field accuracy is claimed.
 
-## Photo capture, evidence board and printable sheet
+</details>
 
-Install the Python dependencies above, then check local OCR. Windows can install
-the pinned Tesseract build into this checkout's ignored `.tools/` folder:
+<details>
+<summary><b>Photo capture, local OCR setup, phone pairing &amp; smoke tests</b></summary>
+
+Install the Python dependencies above, then check local OCR. Windows can install the pinned Tesseract build into this checkout's ignored `.tools/` folder:
 
 ```powershell
 .\.venv\Scripts\python.exe -m kitproof.setup_ocr --install-windows
 .\.venv\Scripts\python.exe -m kitproof.web --demo
 ```
 
-On Ubuntu install `tesseract-ocr` and `tesseract-ocr-eng`; on macOS use
-`brew install tesseract`. Then use the environment's Python for the commands.
-`python -m kitproof.setup_ocr` checks the executable and English data. An existing
-installation can be selected with `TESSERACT_CMD`. The Windows download comes
-from the official Tesseract 5.5.3 release; its SHA-256 is pinned and verified
-before installation. Installation refuses an existing incomplete target folder.
-An existing Windows installation is reused from its recorded path; setup never
-silently replaces it. A first Windows installation may request normal Windows
-installation permission. No API key or paid model service is used.
+On Ubuntu install `tesseract-ocr` and `tesseract-ocr-eng`; on macOS use `brew install tesseract`. Then use the environment's Python for the commands. `python -m kitproof.setup_ocr` checks the executable and English data. An existing installation can be selected with `TESSERACT_CMD`. The Windows download comes from the official Tesseract 5.5.3 release; its SHA-256 is pinned and verified before installation. Installation refuses an existing incomplete target folder. An existing Windows installation is reused from its recorded path; setup never silently replaces it. A first Windows installation may request normal Windows installation permission. No API key or paid model service is used.
 
-Open the **paired URL printed in the terminal**. The board shows the selected
-snapshot, complete picks by crew, material gaps, protected reservations,
-evidence sources and the next useful check. Every source opens its archived row
-or image. A photo reading also opens the full metadata-free frame and its crop
-coordinates, OCR word boxes, threshold and extraction method. The URL preserves
-the selected snapshot; old results remain printable after new observations.
+Open the **paired URL printed in the terminal**. The board shows the selected snapshot, complete picks by crew, material gaps, protected reservations, evidence sources and the next useful check. Every source opens its archived row or image. A photo reading also opens the full metadata-free frame and its crop coordinates, OCR word boxes, threshold and extraction method. The URL preserves the selected snapshot; old results remain printable after new observations.
 
-Use **Add a photo** to capture or select one JPEG, PNG or WebP under 12 MB and
-24 megapixels. Drag on the preview to choose a crop containing both the carton
-label and the rack card, or keep the whole image. Set the **capture time**, in
-the project's integer ticks, to when it was taken: uploading an older photo
-must not give it a newer capture time. The default next tick is only for a new
-capture. If the rack card is outside the crop, a person may explicitly enter
-the rack they physically checked; the saved provenance records this.
+Use **Add a photo** to capture or select one JPEG, PNG or WebP under 12 MB and 24 megapixels. Drag on the preview to choose a crop containing both the carton label and the rack card, or keep the whole image. Set the **capture time**, in the project's integer ticks, to when it was taken: uploading an older photo must not give it a newer capture time. The default next tick is only for a new capture. If the rack card is outside the crop, a person may explicitly enter the rack they physically checked; the saved provenance records this.
 
-For a complete photo demonstration, choose **photo start** in the snapshot
-selector. It has no J17/J18/J19 sightings. Upload J17 at G1, then the same J17
-at R1: only one shared kit is eligible and B becomes ready. Upload unreadable
-J18, then readable J18 at R2: the first requests review; the second can change
-the proposal to A. The dedicated rail sightings and project records remain
-explicitly synthetic in this staged demonstration. Use **reserved b** to show
-that the same J18 evidence cannot take J17 away from B.
+For a complete photo demonstration, choose **photo start** in the snapshot selector. It has no J17/J18/J19 sightings. Upload J17 at G1, then the same J17 at R1: only one shared kit is eligible and B becomes ready. Upload unreadable J18, then readable J18 at R2: the first requests review; the second can change the proposal to A. The dedicated rail sightings and project records remain explicitly synthetic in this staged demonstration. Use **reserved b** to show that the same J18 evidence cannot take J17 away from B.
 
-The current label reader handles `J` plus 2–6 digits, and rack/gate cards `R` or
-`G` plus 1–4 digits, for this staged project. It never repairs an `O` into a zero,
-matches a partial ID against the tally, or chooses between two visible labels.
-Words must meet the fixed Tesseract score threshold of 85, which is an
-unvalidated heuristic, not a probability. Inspect the preview before saving.
-Unreadable and ambiguous labels keep `unit_id: null`, add a sourced review
-request and never increase free stock. A missing or conflicting rack prevents
-application. OCR failure stays unresolved instead of guessing.
+The current label reader handles `J` plus 2–6 digits, and rack/gate cards `R` or `G` plus 1–4 digits, for this staged project. It never repairs an `O` into a zero, matches a partial ID against the tally, or chooses between two visible labels. Words must meet the fixed Tesseract score threshold of 85, which is an unvalidated heuristic, not a probability. Inspect the preview before saving. Unreadable and ambiguous labels keep `unit_id: null`, add a sourced review request and never increase free stock. A missing or conflicting rack prevents application. OCR failure stays unresolved instead of guessing.
 
-**Save observation & reassess** applies the published Member 2 observation
-contract through `Store.observe`, the same service used by MCP. Acceptance,
-items and quantities still come only from the current tally. A label for an
-unknown carton is insufficient to create accepted stock. Proposals remain
-advisory. **Replay saved reading** reuses archived OCR without another OCR call,
-retains its original capture time and event ID, and is labelled cached replay.
+**Save observation & reassess** applies the published Member 2 observation contract through `Store.observe`, the same service used by MCP. Acceptance, items and quantities still come only from the current tally. A label for an unknown carton is insufficient to create accepted stock. Proposals remain advisory. **Replay saved reading** reuses archived OCR without another OCR call, retains its original capture time and event ID, and is labelled cached replay.
 
-The server preserves an EXIF-oriented, metadata-free full frame and crop as PNG
-assets, plus the original input hash. It does **not** retain uploaded raw bytes
-containing EXIF/GPS/XMP. Pixel content must itself be object-only and permissioned.
-The source record keeps both assets, pixel crop coordinates, word rectangles,
-engine/version, OCR timing, input type and any operator-checked rack. These are
-stored in the project SQLite database, so they survive moving the original file.
+The server preserves an EXIF-oriented, metadata-free full frame and crop as PNG assets, plus the original input hash. It does **not** retain uploaded raw bytes containing EXIF/GPS/XMP. Pixel content must itself be object-only and permissioned. The source record keeps both assets, pixel crop coordinates, word rectangles, engine/version, OCR timing, input type and any operator-checked rack. These are stored in the project SQLite database, so they survive moving the original file.
 
 To use a phone on the same trusted network:
 
@@ -426,51 +433,29 @@ To use a phone on the same trusted network:
 .\.venv\Scripts\python.exe -m kitproof.web --demo --host 0.0.0.0
 ```
 
-Open a printed **Phone** URL on the phone. The phone's native file input can
-open its camera or gallery over local HTTP. The paired link grants access to
-this local project database; share it only with the intended operator. Requests
-require the paired cookie, an allowed host and the same origin for writes.
-This is a local demonstration server, not an internet deployment. No public
-hosting or firewall changes are needed for desktop use; phone access depends on
-the devices' network and firewall. A new server start uses a new pairing token.
+Open a printed **Phone** URL on the phone. The phone's native file input can open its camera or gallery over local HTTP. The paired link grants access to this local project database; share it only with the intended operator. Requests require the paired cookie, an allowed host and the same origin for writes. This is a local demonstration server, not an internet deployment. No public hosting or firewall changes are needed for desktop use; phone access depends on the devices' network and firewall. A new server start uses a new pairing token.
 
-**Print staging sheet** opens a view of that exact saved snapshot, with physical
-IDs, quantities, racks, gaps, review requests, effective tick and BOM revisions.
-Use the browser's print dialog to print or save a PDF. **Print carton labels**
-prepares J17–J19 and G1/R1/R2 cards for physical capture. The sheet and phone view
-contain no allocation logic.
+**Print staging sheet** opens a view of that exact saved snapshot, with physical IDs, quantities, racks, gaps, review requests, effective tick and BOM revisions. Use the browser's print dialog to print or save a PDF. **Print carton labels** prepares J17–J19 and G1/R1/R2 cards for physical capture. The sheet and phone view contain no allocation logic.
 
-### Reproducible photo-boundary checks
+#### Reproducible photo-boundary checks
 
 ```powershell
 .\.venv\Scripts\python.exe -m kitproof.photo_smoke
 ```
 
-This runs **actual local OCR on explicitly synthetic test cards**, archives the
-image evidence, then sends those exact sourced readings to an external stdio
-MCP client/server from another working directory. It verifies duplicate J17,
-stale replay, unreadable input, B → A, a preserved B reservation, unknown J42,
-old snapshots, source crops and idempotence. `--out result.json` saves its report.
-It does not validate camera photographs, a physical new-photo challenge,
-practitioner usability or an independent blind result. CI runs it on Windows
-and Ubuntu as well as the original MCP smoke and unit tests.
+This runs **actual local OCR on explicitly synthetic test cards**, archives the image evidence, then sends those exact sourced readings to an external stdio MCP client/server from another working directory. It verifies duplicate J17, stale replay, unreadable input, B → A, a preserved B reservation, unknown J42, old snapshots, source crops and idempotence. `--out result.json` saves its report. It does not validate camera photographs, a physical new-photo challenge, practitioner usability or an independent blind result. CI runs it on Windows and Ubuntu as well as the original MCP smoke and unit tests.
 
-For a command-line camera image, use an existing snapshot ID from the seed or
-CSV import:
+For a command-line camera image, use an existing snapshot ID from the seed or CSV import:
 
 ```powershell
 python -m kitproof.photos two-halls <snapshot-id> photo.jpg --time 4 --apply
 ```
 
-`--station R2` means a person physically checked R2. Without `--apply`, this
-only previews and archives the reading, leaving every stock snapshot unchanged.
-Use `--synthetic-test` for a generated development input. Committed test-card
-hashes and the synthetic text banner are also recognised and labelled.
-Saved readings are available in the board's photo history and in the SQLite
-`photo_captures` table; the CLI JSON includes the reading, source and provenance.
-Keep the project database for the recorded replay. No blind data are read.
+`--station R2` means a person physically checked R2. Without `--apply`, this only previews and archives the reading, leaving every stock snapshot unchanged. Use `--synthetic-test` for a generated development input. Committed test-card hashes and the synthetic text banner are also recognised and labelled. Saved readings are available in the board's photo history and in the SQLite `photo_captures` table; the CLI JSON includes the reading, source and provenance. Keep the project database for the recorded replay. No blind data are read.
 
-## Hosted demonstration and planning tools
+</details>
+
+### Hosted demonstration and planning tools
 
 `python -m kitproof.web --public --host 0.0.0.0 --port 7860` runs the hosted mode used by the `Dockerfile`. No pairing link is needed: each browser receives its own private copy of the sample project (a random workspace cookie, kept for 24 hours), so one visitor's readings never change another visitor's plan. **Restore the original sample** in the sidebar resets that copy. Photo reading is limited to 20 photos a minute per visitor and two concurrent OCR jobs. Local mode keeps the printed pairing link exactly as before.
 
@@ -479,7 +464,7 @@ docker build -t kitproof .
 docker run -p 7860:7860 kitproof
 ```
 
-### Real data: site labels, real photos, real timestamps, phones
+#### Real data: site labels, real photos, real timestamps, phones
 
 | Area | What changed | How it is checked |
 | --- | --- | --- |
@@ -488,13 +473,9 @@ docker run -p 7860:7860 kitproof
 | Real timestamps | Every time column accepts an order number or an ISO 8601 date-time (`2026-12-06T08:30+05:30`); one project must use one style. Source rows keep the uploaded text, and comparisons parse both forms. | ISO copy of the fixture gives the same decision |
 | Phones | Bottom tab bar, thumb-reach camera button, bottom-sheet dialogs, card tables, safe-area insets, and an installable PWA (manifest, icon, offline shell). The service worker never caches API responses, so a plan always comes from the server. | 390 px layout checked without horizontal scroll |
 
-### Real-world field test
-
-`/field-kit` prints 12 carton labels and 4 rack cards (large text plus QR codes) for the self-prepared `fixtures/field_test` project, with a protocol for about 36 phone photos across light, distance, angle and label condition. **Start the field test** creates the project in the tester's workspace. In that project the photo dialog asks what is really in front of the camera before reading, and every attempt is scored (correct, carton only, wrong rack, wrong carton, asked for a clearer photo) under **Accuracy & system → Real-world field test**, with a CSV export. Phone photos are archived as metadata-free JPEG and shrunk for the reader only, so a 12 MP photo is read in about 2 seconds.
-
 Still not supported: bulk quantities (each tally row must be one physical unit of quantity 1), and IDs printed across two separated words.
 
-### Floor tools, accuracy and the remote MCP server
+#### Floor tools, accuracy and the remote MCP server
 
 | Feature | Where | What it does |
 | --- | --- | --- |
@@ -507,11 +488,11 @@ Still not supported: bulk quantities (each tally row must be one physical unit o
 
 Large imports stay responsive: the next-check search simulates one extra unit per (item, owner) group instead of per unit, allocation buckets interchangeable units, and the unverified-unit pass is linear. A 3,000-unit, 30-crew import assesses in about 0.4 s (previously 6.8 s). Exported CSV cells that start with `=`, `+`, `-` or `@` are neutralised against spreadsheet formula injection.
 
-### Accounts
+#### Accounts
 
 The hosted app has email and password accounts (`/login`). Passwords are hashed with scrypt; a session is an HMAC-signed, 14-day cookie that names the account and its session version, so **Sign out everywhere** and a password change revoke older sessions. Five wrong passwords lock the account for 15 minutes, sign-in attempts are rate-limited per network, and wrong-email and wrong-password errors are identical. Each account owns a workspace database that is saved to a private **Vercel Blob** store after every change (`BLOB_READ_WRITE_TOKEN`; a local folder otherwise) and refreshed when another server instance changed it. Signing up keeps the sample the visitor was working on as a guest. The account dialog changes the password, signs out everywhere or deletes the account and its data. Guests still get a private one-day sample copy without signing up.
 
-### Hugging Face model features (advisory)
+#### Hugging Face model features (advisory)
 
 With `HF_TOKEN` set (a fine-grained token with "Make calls to Inference Providers"), three features call Hugging Face Inference Providers through the OpenAI-compatible router. Models are chosen with `HF_TEXT_MODEL` / `HF_VISION_MODEL` (comma-separated fallbacks; default `Qwen/Qwen4-35B-A3B:fastest`).
 
@@ -533,16 +514,9 @@ Three read-only tools sit on top of the same `Store` decision:
 
 The plan search is exact but pruned: units of one item are interchangeable and reservations are fixed, so feasibility is monotone and a priority-ordered depth-first search with per-item bounds returns the same plan as full enumeration (checked against brute force on 2,500 random cases in `tests/test_allocation_search.py`). A 200-crew ranked import plans in milliseconds; an unranked import with too many equal plans returns `plan_too_large` instead of stalling the server.
 
-## Remaining physical and team checks
+### Remaining physical and team checks
 
-The Member 2/3 software is implemented: local OCR, paired phone uploads, crop and
-source navigation, printable views, saved replay and the real MCP handoff.
-**Genuine object-camera captures, the fresh-camera-photo challenge and a real
-storekeeper walkthrough remain unverified.** Use the printable labels to run
-those trials and record actual failures as well as successes. Member 1 joins
-the walkthrough. No practitioner quote or real-photo success is invented.
-The development comparison is implemented; independent blind evaluation still
-needs the original frozen manifest. The demo video and slide deck are linked from the submission page.
+The Member 2/3 software is implemented: local OCR, paired phone uploads, crop and source navigation, printable views, saved replay and the real MCP handoff. **Genuine object-camera captures, the fresh-camera-photo challenge and a real storekeeper walkthrough remain unverified.** Use the printable labels to run those trials and record actual failures as well as successes. Member 1 joins the walkthrough. No practitioner quote or real-photo success is invented. The development comparison is implemented; independent blind evaluation still needs the original frozen manifest. The demo video and slide deck are linked from the submission page.
 
 Specifications and the shared log live on [`prompts-and-docs`](https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs). Read [AGENTS.md](AGENTS.md) before contributing.
 
