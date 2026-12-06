@@ -1,8 +1,188 @@
-# KitProof
+<p align="center">
+  <img src="assets/readme/hero.svg" alt="KitProof: promise a crew a complete kit only when every carton has proof" width="100%">
+</p>
 
-**Promise a crew a complete set of materials only when every physical unit has proof. Show the one check that could change the answer.**
+<p align="center">
+  <a href="https://kitproof.vercel.app"><b>Open the live app</b></a> &nbsp;·&nbsp;
+  <a href="https://kitproof.vercel.app/field-kit">Field test kit</a> &nbsp;·&nbsp;
+  <a href="#remote-mcp-in-one-line">Remote MCP</a> &nbsp;·&nbsp;
+  <a href="#the-team">The team</a> &nbsp;·&nbsp;
+  <a href="#technical-reference">Technical reference</a>
+</p>
 
-Kaya AI Grand Challenge · Track 02, Contextual Intelligence. KitProof combines accepted tallies, object sightings, complete material lists, shift priorities and existing reservations into an **advisory** staging proposal. It never writes reservations or dispatches crews.
+<br>
+
+## The problem on site
+
+A delivery note says eleven cartons arrived. The foreman sends Crew A to Hall A. Two hours later the crew finds one breaker carton was never unloaded, one sits on hold for a torn wrapper and one was quietly promised to Crew B yesterday. The shift is lost to paperwork that looked complete.
+
+**KitProof sends a crew only when every carton it needs has proof**: an accepted tally row, a readable label photographed on a known rack, and no hold or prior reservation. When the answer is uncertain, it names the one check a storekeeper can make in a minute that could change the plan.
+
+The plan is advisory. KitProof never writes reservations or dispatches anyone, and every pick it proposes leads back to the exact row, photo or floor event behind it.
+
+<p align="center"><img src="assets/readme/workflow.svg" alt="Add project records, check cartons on site, take a complete pick list" width="100%"></p>
+
+## What the app looks like
+
+<p align="center"><img src="assets/readme/screens/plan.png" alt="Shift plan: Crew B has a complete kit" width="100%"></p>
+<p align="center"><sub><b>Shift plan.</b> One sentence answer first: which crew has a complete kit, with the print and audit-pack buttons beside it.</sub></p>
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/screens/evidence.png" alt="From delivery note to pick list"><br><sub><b>Carton evidence.</b> Per item: delivery note → accepted tally → readable sighting → verified → picked, with every gap linked to its record.</sub></td>
+<td width="50%"><img src="assets/readme/screens/checks.png" alt="Storekeeper checks"><br><sub><b>Storekeeper checks.</b> Open checks ranked by whether they could change the plan, with assignee, status and a printable round.</sub></td>
+</tr>
+<tr>
+<td><img src="assets/readme/screens/hold.png" alt="Plan after a hold"><br><sub><b>Record a stock event.</b> A hold on J17 from the floor creates a new saved plan, and the banner turns to “No crew has a complete kit yet”.</sub></td>
+<td><img src="assets/readme/screens/history.png" alt="Plan history"><br><sub><b>Plan history.</b> Every saved plan, with an exact comparison of what one photo reading or event changed.</sub></td>
+</tr>
+<tr>
+<td><img src="assets/readme/screens/records.png" alt="Project records"><br><sub><b>Project records.</b> Material lists, tally, delivery note, priorities and reservations, each row kept with its source hash.</sub></td>
+<td><img src="assets/readme/screens/accuracy.png" alt="Accuracy and system"><br><sub><b>Accuracy &amp; system.</b> The 24 development scenes re-run live, real-photo results, field trials, and every engine with latency and cost.</sub></td>
+</tr>
+<tr>
+<td><img src="assets/readme/screens/signin.png" alt="Sign in"><br><sub><b>Accounts.</b> scrypt passwords, signed sessions, lockout, and a workspace saved to private Vercel Blob storage.</sub></td>
+<td><img src="assets/readme/screens/print.png" alt="Printable staging sheet"><br><sub><b>Print sheet.</b> The exact saved plan on paper for the floor, with cited sources and unresolved checks.</sub></td>
+</tr>
+</table>
+
+### On a phone
+
+<p align="center"><img src="assets/readme/screens/phones.png" alt="KitProof on a phone: plan, checks, evidence and photo sheet" width="100%"></p>
+<p align="center"><sub>Built for one-handed use in a laydown yard: bottom tab bar, a thumb-reach camera button, bottom-sheet dialogs and an installable PWA that never caches a plan.</sub></p>
+
+## The site in 3D
+
+<p align="center"><img src="assets/readme/site-map-3d.svg" alt="Isometric site map with gate G1, racks R1 to R4 and halls A, B and C" width="100%"></p>
+
+This is the self-prepared two-zone laydown the field test recreates with real boxes: a delivery at **Gate G1**, cartons on **racks R1–R4**, and three crews waiting in **Halls A, B and C**. A phone reads each carton label together with its rack card. Hall B is sent only after every carton it needs is proven; Hall A stays blocked until its breaker is sighted.
+
+## How a carton earns its place
+
+<p align="center"><img src="assets/readme/evidence-funnel-3d.svg" alt="Evidence funnel from delivery note to pick list" width="100%"></p>
+
+| Rule | Why it matters on site |
+| --- | --- |
+| A delivery note alone is never stock | Signed paperwork is a claim, not a carton on a rack |
+| One physical unit serves one crew | J17 seen at the gate and again at R2 still counts once |
+| An unreadable label is never stock | `J?7` asks for a clearer photo instead of guessing |
+| Reservations survive replanning | Crew B keeps what it was promised when priorities change |
+| Uncertainty becomes one check | “Find J18 and confirm its rack” is something a storekeeper can do |
+
+## Architecture
+
+<p align="center"><img src="assets/readme/architecture-3d.svg" alt="Four-layer isometric architecture" width="100%"></p>
+
+| Layer | Built with |
+| --- | --- |
+| People &amp; agents | Phone PWA, desktop browser, printed sheets, any MCP client |
+| Services | Python · Starlette + uvicorn web app, stateless Streamable HTTP MCP at `/mcp`, Tesseract OCR (2-of-3 consensus) + OpenCV QR/barcode, Hugging Face Inference Providers (advisory only) |
+| Decision core | Eligibility rules, exact pruned depth-first allocation (checked against brute force on 2,500 random cases), next-check ranking, delivery reconciliation |
+| Evidence &amp; storage | SQLite with immutable content-addressed snapshots, source rows with SHA-256, metadata-free photo archive, Vercel Blob for accounts and guests |
+| Hosting | Docker container on Vercel, `python:3.13-slim` with `tesseract-ocr` |
+
+## Results we measured
+
+<p align="center"><img src="assets/readme/accuracy-chart.svg" alt="Exact decisions and false-ready halls" width="100%"></p>
+
+<p align="center"><img src="assets/readme/real-photos-chart.svg" alt="Label reader on 907 real photographs, before and after" width="100%"></p>
+
+Honest scope: the 24 scenes were written by the team as development checks, not a blind test. The 907 photos are real camera images of printed numbers from public Hugging Face datasets (`MiXaiLL76/TextOCR_OCR`, `MiXaiLL76/ICDAR2015_OCR`), used for evaluation only and never committed. The confidently-wrong reads dropped from 25 to 11 because two of three OCR passes must agree before a label counts.
+
+## Real-world field test
+
+<p align="center"><img src="assets/readme/screens/field-kit.png" alt="Printable field test kit" width="100%"></p>
+
+`/field-kit` prints 12 carton labels and 4 rack cards with large text and QR codes for the self-prepared `fixtures/field_test` project, with traps built in: a quarantined carton, one not accepted on the tally, one missing from the delivery note and one already reserved for Crew B. **Start the field test**, photograph about 36 cartons across light, distance, angle and label condition, and every attempt is scored and exportable as CSV.
+
+## Remote MCP in one line
+
+Any MCP client can ask the same decision core the web app uses:
+
+```text
+https://kitproof.vercel.app/mcp
+```
+
+Tools: `assess_staging`, `observe_delivery`, `explain_change`, `reconcile_delivery`, `list_checks`, `simulate_check`, `resolve_source`. The stdio server (`python -m kitproof.mcp_server`) exposes the same Store.
+
+## Feature list
+
+<table>
+<tr><td width="33%" valign="top">
+
+**Planning**
+- Complete-kit decision per crew
+- What if this check passes?
+- Priority what-if
+- Plan history and compare
+- Printable pick list
+- Hash-verified audit pack
+
+</td><td width="33%" valign="top">
+
+**On site**
+- Phone camera reading with preview
+- QR and barcode labels
+- Site label masks (`PKG-####`)
+- Record issue, hold, move, reserve
+- Storekeeper round with assignees
+- Field test kit and scoring
+
+</td><td width="33%" valign="top">
+
+**Platform**
+- Accounts across devices
+- Private guest workspaces
+- Remote and stdio MCP
+- ISO 8601 or ordered timestamps
+- CSV import with source hashes
+- Optional HF briefing and Q&amp;A, ID-checked
+
+</td></tr>
+</table>
+
+## Quick start
+
+```bash
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/python -m kitproof.web --public --port 7860   # open http://localhost:7860
+```
+
+Or with Docker: `docker build -t kitproof . && docker run -p 7860:7860 kitproof`. Windows commands and every option are in the [technical reference](#technical-reference).
+
+## The team
+
+<table align="center">
+<tr>
+<td align="center" width="25%"><img src="assets/readme/team/team-1-shristi-choudhary.png" width="170" alt="Shristi Choudhary"><br><b>Shristi Choudhary</b><br><sub>Team lead</sub></td>
+<td align="center" width="25%"><img src="assets/readme/team/team-2-yash-jindal.png" width="170" alt="Yash Jindal"><br><b>Yash Jindal</b><br><sub>Team member</sub></td>
+<td align="center" width="25%"><img src="assets/readme/team/team-3-daksh-verma.png" width="170" alt="Daksh Verma"><br><b>Daksh Verma</b><br><sub>Team member</sub></td>
+<td align="center" width="25%"><img src="assets/readme/team/team-4-kartik-chilkoti.png" width="170" alt="Kartik Chilkoti"><br><b>Kartik Chilkoti</b><br><sub>Team member</sub></td>
+</tr>
+</table>
+
+<p align="center"><sub>Built for the Kaya AI Grand Challenge, Track 02 · Contextual Intelligence · December 2026</sub></p>
+
+### What we built together
+
+| Area | Work |
+| --- | --- |
+| Product and decision rules | Problem framing, product invariants, the evidence funnel and the one-check rule |
+| Decision core | Eligibility, exact allocation with reservations, next-check ranking, reconciliation |
+| Evidence pipeline | Local OCR consensus, QR/barcode reading, site label masks, photo archive, source hashes |
+| Web and phone app | Classical ledger interface, phone layout and PWA, print sheets, accounts |
+| Agents and models | Stdio and remote MCP servers, Hugging Face briefing, Q&amp;A and vision cross-check |
+| Evaluation | 24 development scenes, 907 real photos, the field test kit and its scoring |
+
+<br>
+
+---
+
+## Technical reference
+
+The sections below are the full engineering reference: install on Windows, the MCP client, CSV imports, scoring, the photo pipeline, hosting, accounts and model features.
 
 ## The workflow
 
