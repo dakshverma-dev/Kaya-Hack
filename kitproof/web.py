@@ -748,12 +748,15 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 request.state.database = None if static else await asyncio.to_thread(
                     open_account_workspace, account[1]["workspace"], check_remote=request.url.path == "/api/state")
             else:
+                # Guests are saved durably too: on a serverless host the next request can
+                # reach another instance, which must find the same guest workspace.
                 request.state.workspace = workspace
-                request.state.database = None if static else await asyncio.to_thread(open_workspace, workspace)
+                request.state.database = None if static else await asyncio.to_thread(
+                    open_account_workspace, workspace, check_remote=request.url.path == "/api/state")
             response = await call_next(request)
-            if (account and request.method == "POST" and request.url.path in MUTATING
+            if (request.method == "POST" and request.url.path in MUTATING
                     and response.status_code == 200 and not request.url.path.startswith("/api/auth/")):
-                await asyncio.to_thread(save_account_workspace, account[1]["workspace"])
+                await asyncio.to_thread(save_account_workspace, request.state.workspace)
             if fresh:
                 response.set_cookie("kitproof_workspace", workspace, httponly=True, samesite="lax",
                                     secure=request.headers.get("x-forwarded-proto", request.url.scheme) == "https",

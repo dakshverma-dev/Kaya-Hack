@@ -144,3 +144,27 @@ class PublicDemoTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuestDurabilityTests(unittest.TestCase):
+    """A guest's next request may reach another server instance; their work must be there."""
+
+    def test_guest_work_survives_a_different_instance(self):
+        from kitproof.accounts import LocalStorage
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            storage = LocalStorage(root / "durable")
+
+            def instance(name):
+                return build_app(root / name / "t.sqlite3", public=True, workspaces=root / name / "ws",
+                                 hosts=["testserver"], account_store=storage, secret=b"k" * 40)
+            files = {p.name: p.read_text(encoding="utf-8") for p in (Path(__file__).parents[1] / "fixtures/project").glob("*.csv")}
+            with TestClient(instance("a")) as first:
+                first.get("/api/state")
+                saved = first.post("/api/import", headers=ORIGIN, json={"project": "site-1", "files": files}).json()
+                cookie = first.cookies.get("kitproof_workspace")
+            with TestClient(instance("b")) as second:
+                second.cookies.set("kitproof_workspace", cookie)
+                state = second.get("/api/state", params={"project": "site-1", "snapshot": saved["snapshot"]})
+                self.assertEqual(state.status_code, 200, state.text)
+                self.assertIn("site-1", state.json()["projects"])
