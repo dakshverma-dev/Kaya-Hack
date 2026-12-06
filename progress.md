@@ -4,6 +4,7 @@ _Last updated: 2026-12-06 IST, by Kartik_
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
+- **Header/footer animations & nav · 6 Dec:** [PR #17](https://github.com/dakshverma-dev/Kaya-Hack/pull/17) (`feat/header-footer-animations` → `main`, head `10de7a7`) upgrades `hero.svg` (floating light motes, dual Crew B sonar beacons, optical lock pings, live telemetry bar), adds `assets/readme/footer.svg`, and adds `#top` + working header/footer navigation links in `README.md`.
 - **Fully animated README · 6 Dec:** [PR #16](https://github.com/dakshverma-dev/Kaya-Hack/pull/16) merged into `main` at `79398ae254a9f65d8f59230cd6c25d21a08789bf` (`feat/fully-animated-readme` head `337b73e`). Windows and Ubuntu PR CI pass. Continuous SMIL + CSS animations across all 12 README SVGs (including `section-problem.svg`, `mcp-terminal.svg`, `quickstart-terminal.svg`, and `divider.svg`).
 - **Animated README & graphics · 6 Dec:** [PR #14](https://github.com/dakshverma-dev/Kaya-Hack/pull/14) merged into `main` at `c99ce3c0d3185b76e5c5e28c11946a1c5d698d57` (`feat/animated-readme-graphics` head `6190711`). Windows and Ubuntu PR CI pass. Upgrades all 7 README SVGs with gradients, drop shadows, CSS/SMIL animations, adds `assets/readme/invariants-banner.svg`, and organizes `README.md` with badges, comparison table, and collapsible technical reference sections.
 - **Classical ledger UI, hosted mode & field test · 6 Dec:** [PR #13](https://github.com/dakshverma-dev/Kaya-Hack/pull/13) merged into `main` at `42a14e2c46cf8b95a501d70ea83da51ec9811301` (`feature/classic-ledger-ui` head `11a15e5`). Adds the classical ledger UI, hosted public mode (`Dockerfile`, `requirements-hosted.txt`), durable guest/account workspaces (`accounts.py`), advisory Hugging Face features (`assistant.py`), floor events, delivery reconciliation, ranked check queue, Streamable HTTP `/mcp`, two-of-three consensus OCR + OpenCV QR decoding, ISO timestamps, phone PWA shell, `/field-kit` printable test kit + trial scoring, pruned exact allocation search, and the redesigned `README.md`. Windows and Ubuntu PR CI pass on `11a15e5`. Repo is still **private**: give judges access before submitting.
@@ -101,6 +102,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-06 · Header/footer animations and working navigation (Kartik)
+Changed: opened [PR #17](https://github.com/dakshverma-dev/Kaya-Hack/pull/17) (`feat/header-footer-animations` → `main`, commit `10de7a7`). Enhanced `assets/readme/hero.svg` with floating motes, dual Crew B sonar beacons, and optical lock pings; added `assets/readme/footer.svg` with animated brass/emerald wave telemetry; added `<a id="top"></a>`, expanded header links, and working footer links in `README.md`.
+Checked: all internal `#anchor` links in `README.md` resolve to valid headings or `#top`; `hero.svg` and `footer.svg` parsed cleanly with `xml.etree.ElementTree.fromstring`; `python fixtures/check_example.py` passed.
+Open: merge PR #17 into `main` once CI passes.
+Next reproducible step: merge PR #17 into `main` and `git pull origin main`.
 
 ### 2026-12-06 · PR #16 merged into main (Kartik)
 Changed: merged [PR #16](https://github.com/dakshverma-dev/Kaya-Hack/pull/16) (`feat/fully-animated-readme` → `main`) at `79398ae254a9f65d8f59230cd6c25d21a08789bf`.
