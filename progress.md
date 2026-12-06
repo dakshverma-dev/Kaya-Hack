@@ -4,6 +4,7 @@ _Last updated: 2026-12-06 IST, by Kartik_
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
+- **Fully animated README · 6 Dec:** [PR #16](https://github.com/dakshverma-dev/Kaya-Hack/pull/16) (`feat/fully-animated-readme` → `main`, head `337b73e`) adds continuous SMIL + CSS animations across all 12 README SVGs (including new `section-problem.svg`, `mcp-terminal.svg`, `quickstart-terminal.svg`, and `divider.svg`) so every top-level section animates continuously.
 - **Animated README & graphics · 6 Dec:** [PR #14](https://github.com/dakshverma-dev/Kaya-Hack/pull/14) merged into `main` at `c99ce3c0d3185b76e5c5e28c11946a1c5d698d57` (`feat/animated-readme-graphics` head `6190711`). Windows and Ubuntu PR CI pass. Upgrades all 7 README SVGs with gradients, drop shadows, CSS/SMIL animations, adds `assets/readme/invariants-banner.svg`, and organizes `README.md` with badges, comparison table, and collapsible technical reference sections.
 - **Classical ledger UI, hosted mode & field test · 6 Dec:** [PR #13](https://github.com/dakshverma-dev/Kaya-Hack/pull/13) merged into `main` at `42a14e2c46cf8b95a501d70ea83da51ec9811301` (`feature/classic-ledger-ui` head `11a15e5`). Adds the classical ledger UI, hosted public mode (`Dockerfile`, `requirements-hosted.txt`), durable guest/account workspaces (`accounts.py`), advisory Hugging Face features (`assistant.py`), floor events, delivery reconciliation, ranked check queue, Streamable HTTP `/mcp`, two-of-three consensus OCR + OpenCV QR decoding, ISO timestamps, phone PWA shell, `/field-kit` printable test kit + trial scoring, pruned exact allocation search, and the redesigned `README.md`. Windows and Ubuntu PR CI pass on `11a15e5`. Repo is still **private**: give judges access before submitting.
 - **Audit fixes · 6 Dec:** full re-audit passed (86 tests, both MCP checks, 24/24 dev, 20,000-scene invariant fuzz, browser walkthrough). UI label and README fixes on branch `fix/plan-labels`, PR into `main` pending. Repo is still **private**: give judges access before submitting.
@@ -100,6 +101,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-06 · Fully animated README SVGs (Kartik)
+Changed: opened [PR #16](https://github.com/dakshverma-dev/Kaya-Hack/pull/16) (`feat/fully-animated-readme` → `main`, commit `337b73e`). Upgraded all README SVGs to continuous SMIL (`<animate>`, `<animateTransform>`, `<animateMotion>`) + CSS animations so charts, telemetry tickers, scan beams, and diagrams remain actively animated on GitHub; added `assets/readme/{section-problem,mcp-terminal,quickstart-terminal,divider}.svg` and embedded them in `README.md`.
+Checked: all 12 SVGs parsed with `xml.etree.ElementTree.fromstring`; `python fixtures/check_example.py` passed (5 example cases passed).
+Open: merge PR #16 into `main` once CI passes.
+Next reproducible step: check PR #16 CI status and merge into `main`.
 
 ### 2026-12-06 · PR #14 merged into main (Kartik)
 Changed: merged [PR #14](https://github.com/dakshverma-dev/Kaya-Hack/pull/14) (`feat/animated-readme-graphics` → `main`) at `c99ce3c0d3185b76e5c5e28c11946a1c5d698d57`.
