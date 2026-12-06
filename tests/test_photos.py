@@ -31,8 +31,11 @@ class PhotoSafetyTests(unittest.TestCase):
         for content in (original, crop):
             cleaned = Image.open(io.BytesIO(content))
             self.assertEqual(dict(cleaned.getexif()), {})
-            self.assertEqual(cleaned.info, {})
+            # A JPEG always carries a structural JFIF header (version, pixel density);
+            # nothing else may survive: no EXIF, GPS, ICC, XMP or comments.
+            self.assertLessEqual(set(cleaned.info), {"jfif", "jfif_version", "jfif_unit", "jfif_density"})
             self.assertNotIn(b"private", content)
+            self.assertNotIn(b"Exif", content)
         self.assertEqual(Image.open(io.BytesIO(crop)).size, (40, 60))
 
     def test_removes_png_text_metadata(self):

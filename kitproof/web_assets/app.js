@@ -115,6 +115,7 @@ function setView(view, focus = false) {
   if (currentView === "history") loadTimeline();
   if (currentView === "checks") loadChecks();
   if (currentView === "proof") {
+    loadFieldResults();
     loadProof();
     loadRealPhotos();
   }
@@ -1102,6 +1103,76 @@ async function loadLabels(test = "") {
     $("label-result").textContent = e.message;
   }
 }
+async function loadFieldResults() {
+  const box = $("field-body");
+  if (!state.projects.includes("field-test")) {
+    const start = node("button", "primary", "Start the field test");
+    start.type = "button";
+    start.addEventListener("click", startFieldTest);
+    box.replaceChildren(node("p", "muted", "Not started yet. Print the kit, stick the labels on 12 boxes, then start the test here or from the kit page."), start);
+    $("field-csv").classList.add("hidden");
+    return;
+  }
+  $("field-csv").classList.remove("hidden");
+  try {
+    const r = await api("/api/field-trials?project=field-test");
+    const o = r.overall;
+    if (!o.photos) {
+      box.replaceChildren(node("p", "muted", "The field-test project is ready. Open it, tap Photo, choose the carton and rack, then read the label."));
+      return;
+    }
+    const pct = (n, d) => (d ? `${Math.round((100 * n) / d)}%` : "—");
+    const lead = node("div", "proof-lead");
+    lead.append(
+      node("div", "proof-stat", `${o.unit_correct}/${o.photos}`), node("p", "", "photos where the right carton was read"),
+      node("div", `proof-stat ${o.dangerous ? "bad-stat" : "zero"}`, String(o.dangerous)), node("p", "", "photos where a wrong carton was read (dangerous)"),
+    );
+    const outcomes = [["correct", "Carton and rack right"], ["unit_only", "Carton right, rack missing"], ["wrong_rack", "Rack wrong"], ["wrong_unit", "Wrong carton"], ["abstained", "Asked for a clearer photo"]];
+    const tables = Object.entries(r.by_condition).filter(([, groups]) => !(Object.keys(groups).length === 1 && groups["not recorded"])).map(([key, groups]) => {
+      const t = node("table", "score-table");
+      const h = node("tr");
+      h.append(node("th", "", key));
+      outcomes.forEach(([, label]) => h.append(node("th", "", label)));
+      h.append(node("th", "", "Median time"));
+      const thead = node("thead");
+      thead.append(h);
+      const body = node("tbody");
+      Object.entries(groups).forEach(([value, g]) => {
+        const tr = node("tr");
+        tr.append(node("th", "", `${human(value)} (${g.photos})`));
+        outcomes.forEach(([k]) => tr.append(node("td", k === "wrong_unit" && g.counts[k] ? "bad-cell" : "", `${g.counts[k]} · ${pct(g.counts[k], g.photos)}`)));
+        tr.append(node("td", "", g.median_ms ? `${Math.round(g.median_ms)} ms` : "—"));
+        body.append(tr);
+      });
+      t.append(thead, body);
+      const wrap = node("div", "table-scroll");
+      wrap.append(t);
+      return wrap;
+    });
+    const recent = node("ul", "trial-list");
+    r.trials.slice(-10).reverse().forEach((t) => {
+      const li = node("li", `trial ${t.outcome}`);
+      li.append(node("b", "unit", t.truth_unit), node("span", "", `→ ${t.read_unit || "no read"}${t.read_rack ? " @ " + t.read_rack : ""}`),
+        node("span", "muted", Object.values(t.conditions).map(human).join(" · ")));
+      recent.append(li);
+    });
+    box.replaceChildren(lead, ...tables,
+      node("p", "footnote", `QR or barcode decoded on ${r.codes.photos} photo(s). ${r.note}`),
+      node("h3", "", "Latest attempts"), recent);
+  } catch (e) {
+    box.replaceChildren(node("p", "error", e.message));
+  }
+}
+async function startFieldTest() {
+  try {
+    const r = await api("/api/field-test/start", {});
+    await load(r.project, r.snapshot);
+    setView("plan", true);
+    notice("Field test ready. Tap Photo, choose the carton and rack in front of you, then read the label.");
+  } catch (e) {
+    notice(e.message, true);
+  }
+}
 async function loadRealPhotos() {
   const box = $("real-photo-body");
   try {
@@ -1435,6 +1506,7 @@ function point(event) {
 }
 function resetPreview() {
   preview = null;
+  $("trial-outcome")?.classList.add("hidden");
   $("crosscheck-result")?.classList.add("hidden");
   $("reading-preview").classList.add("hidden");
   $("capture-error").textContent = "";
@@ -1485,7 +1557,25 @@ $("snapshot-select").addEventListener("change", (e) => {
     .catch((e) => notice(e.message, true));
 });
 $("context-form").addEventListener("submit", (e) => e.preventDefault());
+function syncFieldTruth() {
+  const on = state?.project === "field-test";
+  $("field-truth").classList.toggle("hidden", !on);
+  if (!on) return;
+  const units = new Set();
+  (state.records.tally || []).forEach((r) => units.add(r.unit_id));
+  (state.records.slip || []).forEach((r) => units.add(r.unit_id));
+  const current = $("truth-unit").value;
+  $("truth-unit").replaceChildren(
+    ...[["", "Choose the carton…"], ...[...units].sort().map((u) => [u, u])].map(([v, t]) => {
+      const o = node("option", "", t);
+      o.value = v;
+      return o;
+    }),
+  );
+  if ([...units].includes(current)) $("truth-unit").value = current;
+}
 $("capture-open").addEventListener("click", () => {
+  syncFieldTruth();
   resetPreview();
   fileData = null;
   originalImage = null;
@@ -1576,6 +1666,11 @@ $("capture-form").addEventListener("submit", async (e) => {
     $("capture-error").textContent = "Choose a photo first.";
     return;
   }
+  const fieldMode = state.project === "field-test";
+  if (fieldMode && !$("truth-unit").value) {
+    $("capture-error").textContent = "Field test: choose the carton that is really in the photo first.";
+    return;
+  }
   const b = $("read-photo");
   b.disabled = true;
   b.textContent = "Reading the label and rack…";
@@ -1613,6 +1708,33 @@ $("capture-form").addEventListener("submit", async (e) => {
     $("reading-basis").textContent =
       `${preview.provenance.input_kind === "synthetic_test_image" ? "Synthetic test image" : "Uploaded image"} · ${preview.provenance.ocr.engine} · ${preview.ocr_elapsed_ms} ms. ${preview.provenance.ocr.reason || ""}`;
     $("save-reading").disabled = !preview.reading;
+    if (fieldMode) {
+      try {
+        const t = await api("/api/field-trial", {
+          project: state.project,
+          capture_id: preview.capture_id,
+          truth_unit: $("truth-unit").value,
+          truth_rack: $("truth-rack").value,
+          device: (navigator.userAgentData?.platform || navigator.platform || "").slice(0, 40),
+          conditions: {
+            light: $("cond-light").value, distance: $("cond-distance").value,
+            angle: $("cond-angle").value, label: $("cond-label").value,
+          },
+        });
+        const text = {
+          correct: `Correct: read ${t.read_unit}${t.read_rack ? " at " + t.read_rack : ""}, as you said.`,
+          unit_only: `Carton right (${t.read_unit}), but the rack card was not read.`,
+          wrong_rack: `Carton right, rack wrong: read ${t.read_rack}, you said ${t.truth_rack}.`,
+          wrong_unit: `Wrong carton: read ${t.read_unit}, you said ${t.truth_unit}. This is the dangerous case.`,
+          abstained: "No carton read: KitProof asks for a clearer photo instead of guessing.",
+        }[t.outcome];
+        $("trial-outcome").textContent = `Field test · ${text}${t.code_read ? " (QR or barcode decoded)" : ""}`;
+        $("trial-outcome").className = `trial-outcome ${t.outcome}`;
+      } catch (x) {
+        $("trial-outcome").textContent = `Field test not recorded: ${x.message}`;
+        $("trial-outcome").className = "trial-outcome wrong_unit";
+      }
+    }
     $("save-reading").textContent = c.unit_id
       ? "Save & update plan"
       : "Save for a clearer check";
@@ -1899,6 +2021,8 @@ const initialParams = new URLSearchParams(location.search);
 load(initialParams.get("project"), initialParams.get("snapshot"))
   .then(() => {
     setView(initialParams.get("view") || "plan");
+    if (initialParams.get("field") === "1" && state.project === "field-test")
+      notice("Field test ready. Tap Photo, choose the carton and rack in front of you, then read the label.");
     const welcome = initialParams.get("welcome");
     if (welcome && state.account) {
       notice(welcome === "new"

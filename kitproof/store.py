@@ -53,6 +53,9 @@ class Store:
                 PRIMARY KEY(project, snapshot_id));
             CREATE TABLE IF NOT EXISTS imports (
                 project TEXT PRIMARY KEY, payload TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS field_trials (
+                project TEXT NOT NULL, capture_id TEXT NOT NULL, payload TEXT NOT NULL,
+                PRIMARY KEY(project, capture_id));
             CREATE TABLE IF NOT EXISTS project_settings (
                 project TEXT PRIMARY KEY, payload TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS check_tasks (
@@ -462,3 +465,88 @@ class Store:
         stations = {o["station"] for o in payload.get("observations", []) if o.get("station")}
         stations |= {e["hall"] for e in payload.get("events", []) if e.get("type") == "transferred" and e.get("hall")}
         return dict(self.settings(project), known_units=sorted(units), known_stations=sorted(stations))
+
+    TRIAL_CONDITIONS = {
+        "light": {"daylight", "indoor", "dim", "glare"},
+        "distance": {"close", "arm", "far"},
+        "angle": {"straight", "angled", "steep"},
+        "label": {"clean", "creased", "partly_covered", "dirty"},
+    }
+
+    def record_trial(self, project, capture_id, truth_unit, truth_rack, conditions=None, device="", *, now=None):
+        """Score one real photo against what the person said the label and rack card show.
+
+        The truth is entered before the reading is shown. The trial records the reading
+        as it was; it never edits the reading or the plan.
+        """
+        row = self.db.execute("SELECT payload FROM photo_captures WHERE project=? AND capture_id=?",
+                              (project, capture_id)).fetchone()
+        if row is None:
+            raise ProjectError("missing_capture", "Capture not found in this project")
+        capture = json.loads(row[0])
+        clean = lambda v: (v or "").strip()[:40] if isinstance(v, str) else ""
+        truth_unit, truth_rack = clean(truth_unit), clean(truth_rack).upper()
+        if not truth_unit:
+            raise ProjectError("invalid_trial", "Say which carton label is in the photo")
+        conditions = conditions if isinstance(conditions, dict) else {}
+        chosen = {}
+        for key, allowed in self.TRIAL_CONDITIONS.items():
+            value = conditions.get(key)
+            if value not in (None, ""):
+                if value not in allowed:
+                    raise ProjectError("invalid_trial", f"Unknown {key}: choose {', '.join(sorted(allowed))}")
+                chosen[key] = value
+        c = capture["classification"]
+        # Without a rack the reading counts no stock, but the carton text was still read:
+        # score the single candidate so "carton right, rack missing" and misreads both show.
+        candidates = c.get("unit_candidates") or []
+        read_unit = c.get("unit_id") or (candidates[0] if len(candidates) == 1 else None)
+        read_rack = c.get("station")
+        same = lambda a, b: bool(a) and bool(b) and a.upper() == b.upper()
+        if read_unit is None:
+            outcome = "abstained"
+        elif not same(read_unit, truth_unit):
+            outcome = "wrong_unit"
+        elif truth_rack and read_rack and not same(read_rack, truth_rack):
+            outcome = "wrong_rack"
+        elif truth_rack and not read_rack:
+            outcome = "unit_only"
+        else:
+            outcome = "correct"
+        provenance = capture.get("provenance", {})
+        trial = {"capture_id": capture_id, "truth_unit": truth_unit, "truth_rack": truth_rack or None,
+                 "read_unit": read_unit, "read_rack": read_rack, "quality": c.get("evidence_quality"),
+                 "candidates": c.get("unit_candidates", []), "outcome": outcome, "conditions": chosen,
+                 "device": clean(device), "ocr_ms": capture.get("ocr_elapsed_ms"),
+                 "code_read": any(w.get("kind") in ("qr", "barcode") for w in provenance.get("words", [])),
+                 "photo_dimensions": provenance.get("photo_dimensions"),
+                 "recorded_at": int(now if now is not None else __import__("time").time())}
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO field_trials VALUES (?, ?, ?)",
+                            (project, capture_id, canonical(trial)))
+        return trial
+
+    def trials(self, project):
+        rows = [json.loads(r[0]) for r in self.db.execute(
+            "SELECT payload FROM field_trials WHERE project=? ORDER BY rowid", (project,))]
+        outcomes = ("correct", "unit_only", "wrong_rack", "wrong_unit", "abstained")
+
+        def summarise(subset):
+            counts = {o: sum(1 for t in subset if t["outcome"] == o) for o in outcomes}
+            read = counts["correct"] + counts["unit_only"] + counts["wrong_rack"] + counts["wrong_unit"]
+            times = sorted(t["ocr_ms"] for t in subset if t.get("ocr_ms") is not None)
+            return {"photos": len(subset), "counts": counts,
+                    "unit_correct": counts["correct"] + counts["unit_only"] + counts["wrong_rack"],
+                    "dangerous": counts["wrong_unit"],
+                    "unit_precision": round((read - counts["wrong_unit"]) / read, 4) if read else None,
+                    "median_ms": times[len(times) // 2] if times else None}
+        by_condition = {}
+        for key in self.TRIAL_CONDITIONS:
+            groups = {}
+            for t in rows:
+                groups.setdefault(t["conditions"].get(key, "not recorded"), []).append(t)
+            by_condition[key] = {value: summarise(items) for value, items in sorted(groups.items())}
+        return {"project": project, "overall": summarise(rows), "by_condition": by_condition,
+                "codes": summarise([t for t in rows if t.get("code_read")]),
+                "trials": rows[-200:],
+                "note": "Truth is what the tester said the photo shows, entered before the reading appeared."}

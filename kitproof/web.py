@@ -45,7 +45,8 @@ MAX_REQUEST = 17 * 1024 * 1024
 FONTS = {p.name for p in (STATIC / "fonts").glob("*.woff2")}
 WORKSPACE = re.compile(r"g-[A-Za-z0-9_-]{22,64}\Z")  # guest workspaces; accounts use u-
 MUTATING = {"/api/capture", "/api/observe", "/api/replay", "/api/import", "/api/reset",
-            "/api/event", "/api/checks/update", "/api/settings"}
+            "/api/event", "/api/checks/update", "/api/settings", "/api/field-test/start", "/api/field-trial"}
+FIELD_TEST = Path(__file__).resolve().parent.parent / "fixtures" / "field_test"
 REAL_PHOTO_RESULTS = Path(__file__).resolve().parent / "real_photo_results.json"
 DEV_MANIFEST = Path(__file__).resolve().parent.parent / "data" / "dev" / "manifest.json"
 # Recorded single-prompt model baseline (docs/DEVELOPMENT_RESULTS.md, prompts-and-docs branch,
@@ -319,6 +320,47 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                                     examples=context["known_units"][:6], test=verdict,
                                     defaults={"unit_masks": "J##+", "station_masks": "G#+, R#+"})
                 return JSONResponse(await asyncio.to_thread(read_settings))
+            if path == "/api/field-kit/qr":
+                text = request.query_params.get("text", "")
+                if not re.fullmatch(r"[A-Z0-9][A-Z0-9-]{0,19}", text):
+                    raise ProjectError("invalid_input", "QR text must be a label such as KP-0101")
+
+                def qr():
+                    import cv2
+                    import numpy
+                    code = cv2.QRCodeEncoder.create().encode(text)
+                    big = cv2.resize(code, (code.shape[1] * 10, code.shape[0] * 10), interpolation=cv2.INTER_NEAREST)
+                    ok, png = cv2.imencode(".png", numpy.pad(big, 40, constant_values=255))
+                    return png.tobytes()
+                try:
+                    image = await asyncio.to_thread(qr)
+                except ImportError as exc:
+                    raise ProjectError("missing_qr", "QR codes need OpenCV on the server") from exc
+                return Response(image, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+            if path in {"/api/field-trials", "/api/field-trials.csv"}:
+                project = required(request.query_params, "project")
+
+                def read_trials():
+                    with Store(database) as store:
+                        return store.trials(project)
+                report = await asyncio.to_thread(read_trials)
+                if path.endswith(".csv"):
+                    import csv as _csv
+                    from .store import spreadsheet_safe
+                    out = io.StringIO()
+                    writer = _csv.writer(out)
+                    writer.writerow(["capture_id", "truth_unit", "truth_rack", "read_unit", "read_rack", "outcome",
+                                     "quality", "light", "distance", "angle", "label", "code_read", "ocr_ms", "device",
+                                     "recorded_at"])
+                    for t in report["trials"]:
+                        c = t["conditions"]
+                        writer.writerow([spreadsheet_safe(v) for v in (
+                            t["capture_id"], t["truth_unit"], t["truth_rack"], t["read_unit"], t["read_rack"],
+                            t["outcome"], t["quality"], c.get("light"), c.get("distance"), c.get("angle"),
+                            c.get("label"), t["code_read"], t["ocr_ms"], t["device"], t["recorded_at"])])
+                    return Response(out.getvalue(), media_type="text/csv", headers={
+                        "Content-Disposition": f'attachment; filename="kitproof-field-trials-{re.sub(r"[^A-Za-z0-9_-]+", "-", project)[:40]}.csv"'})
+                return JSONResponse(report)
             if path == "/api/real-photos":
                 if not REAL_PHOTO_RESULTS.exists():
                     raise ProjectError("missing_results", "The real-photo benchmark has not been run")
@@ -456,6 +498,26 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     raise ProjectError("not_public", "Reset is only available in the hosted demonstration")
                 await asyncio.to_thread(open_workspace, request.state.workspace, reset=True)
                 return JSONResponse({"status": "reset"})
+            if path == "/api/field-test/start":
+                def start():
+                    with Store(database) as store:
+                        existing = {r[0] for r in store.db.execute("SELECT DISTINCT project FROM snapshots")}
+                        if "field-test" in existing:
+                            row = store.db.execute("SELECT snapshot_id FROM snapshots WHERE project='field-test' "
+                                                   "ORDER BY rowid DESC LIMIT 1").fetchone()
+                            return {"project": "field-test", "snapshot": row[0], "existing": True}
+                        snapshot = store.import_csv("field-test", FIELD_TEST)
+                        store.save_settings("field-test", "KP-####", "R#+")
+                        return {"project": "field-test", "snapshot": snapshot, "existing": False}
+                return JSONResponse(await asyncio.to_thread(start))
+            if path == "/api/field-trial":
+                project = required(data, "project")
+
+                def trial():
+                    with Store(database) as store:
+                        return store.record_trial(project, required(data, "capture_id"), data.get("truth_unit"),
+                                                  data.get("truth_rack"), data.get("conditions"), data.get("device", ""))
+                return JSONResponse(await asyncio.to_thread(trial))
             if path == "/api/settings":
                 project = required(data, "project")
 
@@ -636,7 +698,8 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 "/labels": "labels.html", "/app.css": "app.css", "/app.js": "app.js",
                 "/print.js": "print.js", "/login": "login.html", "/login.js": "login.js",
                 "/checklist": "checklist.html", "/checklist.js": "checklist.js",
-                "/manifest.webmanifest": "manifest.webmanifest", "/sw.js": "sw.js", "/icon.svg": "icon.svg"}[request.url.path]
+                "/manifest.webmanifest": "manifest.webmanifest", "/sw.js": "sw.js", "/icon.svg": "icon.svg",
+                "/field-kit": "field-kit.html", "/field-kit.js": "field-kit.js"}[request.url.path]
         mime = ("font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css")
                 else "text/javascript" if name.endswith("js") else "application/manifest+json" if name.endswith("webmanifest")
                 else "image/svg+xml" if name.endswith("svg") else "text/html")
@@ -654,12 +717,15 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         ("/api/evaluation", ["GET"]), ("/api/system", ["GET"]),
         ("/api/event", ["POST"]), ("/api/checks/update", ["POST"]),
         ("/api/settings", ["GET", "POST"]), ("/api/real-photos", ["GET"]),
+        ("/api/field-kit/qr", ["GET"]), ("/api/field-trials", ["GET"]), ("/api/field-trials.csv", ["GET"]),
+        ("/api/field-test/start", ["POST"]), ("/api/field-trial", ["POST"]),
         *((p, ["POST"]) for p in ("/api/auth/signup", "/api/auth/login", "/api/auth/logout",
                                    "/api/auth/logout-all", "/api/auth/password", "/api/auth/delete",
                                    "/api/ai/briefing", "/api/ai/ask", "/api/ai/crosscheck")))]
     routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js",
                                               "/checklist", "/checklist.js",
-                                              "/manifest.webmanifest", "/sw.js", "/icon.svg")]
+                                              "/manifest.webmanifest", "/sw.js", "/icon.svg",
+                                              "/field-kit", "/field-kit.js")]
     routes += [Route("/health", lambda request: JSONResponse({"status": "ok"}))]
     # A callable MCP server for judges and agents: same tools as stdio, on a sample copy.
     mcp_state = {"app": None, "active": 0, "factory": None}

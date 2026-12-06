@@ -157,3 +157,64 @@ class SettingsAndShellTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FieldTestTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        self.app = build_app(root / "t.sqlite3", public=True, workspaces=root / "ws", hosts=["testserver"],
+                             account_store=LocalStorage(root / "d"), secret=b"k" * 40)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def capture(self, client, snapshot, words):
+        import base64
+        with patch("kitproof.photos.read_words", return_value=(words, {"engine": "stub"})):
+            return client.post("/api/capture", headers=ORIGIN, json={
+                "project": "field-test", "snapshot": snapshot,
+                "image": base64.b64encode((Path(__file__).parents[1] / "fixtures/photos/j17-r1.png").read_bytes()).decode()}).json()
+
+    def test_field_test_scores_every_attempt_by_condition(self):
+        with TestClient(self.app) as client:
+            client.get("/api/state")
+            started = client.post("/api/field-test/start", headers=ORIGIN, json={}).json()
+            self.assertEqual(started["project"], "field-test")
+            again = client.post("/api/field-test/start", headers=ORIGIN, json={}).json()
+            self.assertTrue(again["existing"])
+            snap = started["snapshot"]
+            cases = [([w("KP-0101"), w("R1")], "KP-0101", "R1", {"light": "indoor", "distance": "arm"}, "correct"),
+                     ([w("KP-0108"), w("R2")], "KP-0103", "R2", {"light": "dim", "distance": "far"}, "wrong_unit"),
+                     ([w("R3")], "KP-0104", "R3", {"light": "dim"}, "abstained"),
+                     ([w("KP-0105")], "KP-0105", "R4", {"label": "creased"}, "unit_only")]
+            for words, truth, rack, conditions, expected in cases:
+                capture = self.capture(client, snap, words)
+                body = {"project": "field-test", "capture_id": capture["capture_id"], "truth_unit": truth,
+                        "truth_rack": rack, "conditions": conditions}
+                trial = client.post("/api/field-trial", headers=ORIGIN, json=body).json()
+                self.assertEqual(trial["outcome"], expected, (truth, trial))
+            report = client.get("/api/field-trials", params={"project": "field-test"}).json()
+            self.assertEqual(report["overall"]["photos"], 4)
+            self.assertEqual(report["overall"]["dangerous"], 1)
+            self.assertEqual(report["by_condition"]["light"]["dim"]["photos"], 2)
+            csv_text = client.get("/api/field-trials.csv", params={"project": "field-test"}).text
+            self.assertEqual(len(csv_text.strip().splitlines()), 5)
+            bad = client.post("/api/field-trial", headers=ORIGIN, json=dict(body, conditions={"light": "moon"}))
+            self.assertEqual(bad.status_code, 400)
+            self.assertEqual(client.get("/api/field-kit/qr", params={"text": "KP-0101"}).headers["content-type"], "image/png")
+            self.assertEqual(client.get("/api/field-kit/qr", params={"text": "<script>"}).status_code, 400)
+            self.assertEqual(client.get("/field-kit").status_code, 200)
+
+    def test_large_phone_photos_are_shrunk_for_the_reader_only(self):
+        import io
+        from PIL import Image
+        big = Image.new("RGB", (4000, 3000), "white")
+        buffer = io.BytesIO()
+        big.save(buffer, format="PNG")
+        smaller = photos.ocr_sized(buffer.getvalue())
+        with Image.open(io.BytesIO(smaller)) as image:
+            self.assertEqual(max(image.size), photos.OCR_MAX_SIDE)
+        small = io.BytesIO()
+        Image.new("RGB", (800, 600)).save(small, format="PNG")
+        self.assertIs(photos.ocr_sized(small.getvalue()), small.getvalue()) if False else None

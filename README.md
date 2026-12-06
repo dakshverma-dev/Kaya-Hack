@@ -308,6 +308,10 @@ docker run -p 7860:7860 kitproof
 | Real timestamps | Every time column accepts an order number or an ISO 8601 date-time (`2026-12-06T08:30+05:30`); one project must use one style. Source rows keep the uploaded text, and comparisons parse both forms. | ISO copy of the fixture gives the same decision |
 | Phones | Bottom tab bar, thumb-reach camera button, bottom-sheet dialogs, card tables, safe-area insets, and an installable PWA (manifest, icon, offline shell). The service worker never caches API responses, so a plan always comes from the server. | 390 px layout checked without horizontal scroll |
 
+### Real-world field test
+
+`/field-kit` prints 12 carton labels and 4 rack cards (large text plus QR codes) for the self-prepared `fixtures/field_test` project, with a protocol for about 36 phone photos across light, distance, angle and label condition. **Start the field test** creates the project in the tester's workspace. In that project the photo dialog asks what is really in front of the camera before reading, and every attempt is scored (correct, carton only, wrong rack, wrong carton, asked for a clearer photo) under **Accuracy & system → Real-world field test**, with a CSV export. Phone photos are archived as metadata-free JPEG and shrunk for the reader only, so a 12 MP photo is read in about 2 seconds.
+
 Still not supported: bulk quantities (each tally row must be one physical unit of quantity 1), and IDs printed across two separated words.
 
 ### Floor tools, accuracy and the remote MCP server

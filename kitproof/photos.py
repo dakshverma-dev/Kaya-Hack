@@ -3,6 +3,7 @@
 This boundary reads labels. Tally acceptance and every staging decision still
 come from Store. OCR scores are thresholds, never calibrated probabilities.
 """
+import concurrent.futures
 import csv
 import hashlib
 import io
@@ -36,6 +37,7 @@ def prepare_image(content, crop=None):
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(content)) as source:
+                photo_source = source.format == "JPEG"
                 if source.format not in {"JPEG", "PNG", "WEBP"} or getattr(source, "n_frames", 1) != 1:
                     raise ProjectError("invalid_image", "Choose a single JPEG, PNG or WebP image")
                 if source.width * source.height > MAX_PIXELS:
@@ -57,12 +59,17 @@ def prepare_image(content, crop=None):
     if box[2] - box[0] < 32 or box[3] - box[1] < 32:
         raise ProjectError("invalid_crop", "Choose a crop at least 32 pixels wide and tall")
 
-    def png(image):
+    def encode(image):
+        # Camera photos are archived as metadata-free JPEG (pixels re-encoded, no EXIF/GPS);
+        # small or lossless sources stay PNG. A 12 MP PNG would take seconds and ~20 MB.
         output = io.BytesIO()
-        image.save(output, format="PNG")
+        if photo_source or image.width * image.height > 2_000_000:
+            image.save(output, format="JPEG", quality=90, optimize=True)
+        else:
+            image.save(output, format="PNG")
         return output.getvalue()
 
-    return png(clean), png(clean.crop(tuple(box))), box, list(clean.size)
+    return encode(clean), encode(clean.crop(tuple(box))), box, list(clean.size)
 
 
 def registered_installations():
@@ -175,17 +182,44 @@ def read_words_single(content):
         return [], {"engine": "failed", "reason": f"OCR did not finish ({type(exc).__name__}); take a clearer photo"}
 
 
-def _prepared(content, height=96):
-    """Greyscale, stretch contrast, enlarge small crops and pad, so small real-world print reads."""
+OCR_MAX_SIDE = 2200
+
+
+def ocr_sized(content):
+    """Phone photos are often 12 MP; shrink very large crops so three OCR passes stay quick.
+
+    The archived crop keeps full resolution; only the copy sent to the reader is smaller.
+    """
+    with Image.open(io.BytesIO(content)) as image:
+        longest = max(image.size)
+        if longest <= OCR_MAX_SIDE:
+            return content
+        ratio = OCR_MAX_SIDE / longest
+        smaller = image.resize((max(1, int(image.width * ratio)), max(1, int(image.height * ratio))), Image.LANCZOS)
+        output = io.BytesIO()
+        smaller.save(output, format="PNG", compress_level=1)  # temporary reader copy: speed over size
+        return output.getvalue()
+
+
+def _prepared(content, height=96, big_side=1200):
+    """A second view for the reader: enlarge small crops, shrink large photos, stretch contrast.
+
+    Small crops gain legible strokes when enlarged; large phone frames read big or
+    slightly blurred print better when reduced. Returns the image and its scale.
+    """
     with Image.open(io.BytesIO(content)) as image:
         grey = ImageOps.autocontrast(image.convert("L"), cutoff=1)
-        scale = max(1, height // max(1, grey.height))
-        if scale > 1:
-            grey = grey.resize((grey.width * scale, grey.height * scale), Image.LANCZOS)
+        scale = 1.0
+        if grey.height < height:
+            scale = float(max(1, height // max(1, grey.height)))
+        elif max(grey.size) > big_side * 1.4:
+            scale = big_side / max(grey.size)
+        if scale != 1.0:
+            grey = grey.resize((max(1, int(grey.width * scale)), max(1, int(grey.height * scale))), Image.LANCZOS)
         background = 255 if grey.getpixel((0, 0)) > 127 else 0
         grey = ImageOps.expand(grey, border=20, fill=background)
         output = io.BytesIO()
-        grey.save(output, format="PNG")
+        grey.save(output, format="PNG", compress_level=1)
         return output.getvalue(), scale
 
 
@@ -263,8 +297,12 @@ def read_words(content):
     if tesseract_command():
         try:
             prepared, scale = _prepared(content)
-            passes.append(("enlarged, sparse text", _tesseract(prepared, 11), scale))
-            passes.append(("enlarged, uniform block", _tesseract(prepared, 6), scale))
+            label = "enlarged" if scale > 1 else "reduced" if scale < 1 else "contrast-stretched"
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                sparse = pool.submit(_tesseract, prepared, 11)
+                block = pool.submit(_tesseract, prepared, 6)
+                passes.append((f"{label}, sparse text", sparse.result(), scale))
+                passes.append((f"{label}, uniform block", block.result(), scale))
         except (OSError, subprocess.SubprocessError, ValueError, KeyError):
             pass
     votes, best = {}, {}
@@ -274,8 +312,10 @@ def read_words(content):
             key = word["text"].upper().strip(".,:;()[]{}'\"!|")
             if not key:
                 continue
-            word = dict(word, box=[int((v - (20 if scale > 1 or name != passes[0][0] else 0)) / scale)
-                                   for v in word["box"]] if name != passes[0][0] else word["box"])
+            if name != passes[0][0]:
+                left, top, width, height = word["box"]
+                word = dict(word, box=[int((left - 20) / scale), int((top - 20) / scale),
+                                       int(width / scale), int(height / scale)])
             if word["score"] >= MIN_SCORE and key not in seen:
                 votes[key] = votes.get(key, 0) + 1
                 seen.add(key)
@@ -420,7 +460,10 @@ class PhotoFlow:
             input_kind = "synthetic_test_image"
         original, cropped, box, dimensions = prepare_image(content, crop)
         started = time.perf_counter()
-        words, engine = read_words(cropped)
+        reader_input = ocr_sized(cropped)
+        words, engine = read_words(reader_input)
+        if reader_input is not cropped:
+            engine = dict(engine, reader_input=f"crop shrunk to {OCR_MAX_SIDE} px on its longest side; word boxes use that size")
         elapsed = round((time.perf_counter() - started) * 1000, 2)
         if "SYNTHETIC TEST IMAGE" in " ".join(w["text"].upper() for w in words):
             input_kind = "synthetic_test_image"

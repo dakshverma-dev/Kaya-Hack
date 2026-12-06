@@ -501,6 +501,19 @@
             </div>
             <button id="proof-run" type="button" class="secondary">Run the 24 scenes again</button>
           </div>
+          <section id="field-results" class="field-results" aria-labelledby="field-title">
+            <div class="section-heading">
+              <div>
+                <h2 id="field-title">Real-world field test</h2>
+                <p class="muted">Your own phone photos of printed labels on real boxes, scored against what you said was there.</p>
+              </div>
+              <div class="field-actions">
+                <a class="button secondary" href="/field-kit" target="_blank" rel="noopener">Print the field kit ↗</a>
+                <a id="field-csv" class="text-link" href="/api/field-trials.csv?project=field-test" download>Download results (CSV)</a>
+              </div>
+            </div>
+            <div id="field-body"></div>
+          </section>
           <div id="scorecard" class="scorecard"></div>
           <div id="scene-grid" class="scene-grid"></div>
           <section id="real-photos" class="real-photos" aria-labelledby="real-title">
@@ -562,8 +575,8 @@
           </button>
         </div>
         <p class="muted">
-          Photograph one carton label and its rack card together. Use objects
-          only.
+          Photograph one carton label and its rack card together, filling most of
+          the frame. QR codes are read exactly. Use objects only.
         </p>
         <label class="file-drop"
           >Choose a photo or open your camera<input
@@ -613,6 +626,23 @@
             /><small>Only enter a rack you physically checked.</small></label
           >
         </div>
+        <fieldset id="field-truth" class="field-truth hidden">
+          <legend>Field test · what is really in front of you</legend>
+          <p class="field-note">Choose these before reading the photo. Every attempt is scored.</p>
+          <div class="field-row">
+            <label>Carton label<select id="truth-unit"></select></label>
+            <label>Rack card<select id="truth-rack">
+              <option value="">Not in the photo</option>
+              <option>R1</option><option>R2</option><option>R3</option><option>R4</option>
+            </select></label>
+          </div>
+          <div class="field-row four">
+            <label>Light<select id="cond-light"><option value="">—</option><option value="daylight">Daylight</option><option value="indoor">Indoor</option><option value="dim">Dim</option><option value="glare">Glare</option></select></label>
+            <label>Distance<select id="cond-distance"><option value="">—</option><option value="close">Close</option><option value="arm">Arm’s length</option><option value="far">About 2 m</option></select></label>
+            <label>Angle<select id="cond-angle"><option value="">—</option><option value="straight">Straight</option><option value="angled">About 45°</option><option value="steep">Steep</option></select></label>
+            <label>Label<select id="cond-label"><option value="">—</option><option value="clean">Clean</option><option value="creased">Creased</option><option value="partly_covered">Partly covered</option><option value="dirty">Dirty</option></select></label>
+          </div>
+        </fieldset>
         <p id="ocr-note" class="field-note"></p>
         <p id="capture-error" class="error" role="alert"></p>
         <button id="read-photo" class="primary full" type="submit">
@@ -627,6 +657,7 @@
         <h3 id="reading-title">Check the reading</h3>
         <img id="reading-image" alt="Archived metadata-free evidence crop" />
         <div id="reading-summary"></div>
+        <p id="trial-outcome" class="trial-outcome hidden" aria-live="polite"></p>
         <p id="reading-basis" class="field-note"></p>
         <button id="save-reading" type="button" class="primary full">
           Save &amp; update plan
