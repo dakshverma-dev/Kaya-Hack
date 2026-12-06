@@ -1,5 +1,6 @@
 """Import a complete, explicit CSV revision. A slip is evidence of a claim only."""
 import csv
+import datetime as _dt
 import hashlib
 import io
 from pathlib import Path
@@ -26,6 +27,34 @@ def integer(value, field, minimum=0):
     if str(result) != str(value).strip() or result < minimum:
         raise ValueError(f"{field} must be an integer >= {minimum}")
     return result
+
+
+def time_value(value, field="time"):
+    """An order number (0, 1, 2...) or an ISO 8601 date-time, as one comparable integer.
+
+    Date-times become seconds since 1970 (UTC; a time without a zone is read as UTC),
+    so real timestamps from site systems order correctly. Source rows keep the text
+    exactly as uploaded.
+    """
+    if isinstance(value, bool):
+        raise ValueError(f"{field} must be an order number or an ISO date-time")
+    if isinstance(value, int):
+        if value < 0:
+            raise ValueError(f"{field} must be >= 0")
+        return value
+    text = str(value).strip()
+    if text.isdigit():
+        return int(text)
+    try:
+        moment = _dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(f"{field} must be an order number or an ISO date-time such as 2026-12-06T08:30") from None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=_dt.timezone.utc)
+    seconds = int(moment.timestamp())
+    if seconds < 0:
+        raise ValueError(f"{field} must be after 1970")
+    return seconds
 
 
 def read_project(directory):
@@ -63,12 +92,18 @@ def read_project(directory):
             rows.append(dict(row, source=ref))
         tables[name] = rows
 
+    styles = {"date-time" if not str(row[key]).strip().isdigit() else "order number"
+              for name, rows in tables.items() for row in rows
+              for key in ("time", "effective_time") if key in row and str(row[key]).strip()}
+    if len(styles) > 1:
+        raise ValueError("Use either order numbers or ISO date-times for every time column, not both")
+
     requirements, revisions = {}, {}
     for row in tables["bom"]:
         hall, item = row["hall"], row["item_id"]
         if not hall or row["unit"] != "kit":
             raise ValueError("BOM halls must be named; this demo supports indivisible 'kit' units")
-        integer(row["effective_time"], "effective_time")
+        time_value(row["effective_time"], "effective_time")
         if hall in revisions and revisions[hall] != row["revision"]:
             raise ValueError("Import exactly one active BOM revision per hall")
         revisions[hall] = row["revision"]
@@ -86,7 +121,7 @@ def read_project(directory):
         schedule_halls.add(row["hall"])
         rank = integer(row["priority"], "priority", 1)
         ranks.setdefault(rank, []).append(row["hall"])
-        integer(row["effective_time"], "effective_time")
+        time_value(row["effective_time"], "effective_time")
     if schedule_halls != set(requirements):
         raise ValueError("Schedule must cover every hall")
     # Equal ranks form a group; allocation must not invent a preference within it.
@@ -96,26 +131,26 @@ def read_project(directory):
         if not row["unit_id"] or row["state"] not in {"accepted", "quarantined", "unknown"}:
             raise ValueError("Tally needs a physical ID and accepted/quarantined/unknown state")
         integer(row["quantity"], "tally quantity", 1)
-        integer(row["effective_time"], "effective_time")
+        time_value(row["effective_time"], "effective_time")
     for row in tables["slip"]:
         integer(row["quantity"], "slip quantity", 1)
-        integer(row["effective_time"], "effective_time")
+        time_value(row["effective_time"], "effective_time")
     reservations = []
     for row in tables["reservations"]:
         if not row["unit_id"] or row["hall"] not in requirements:
             raise ValueError("Reservation needs a physical ID and a known hall")
-        integer(row["effective_time"], "effective_time")
+        time_value(row["effective_time"], "effective_time")
         reservations.append({key: row[key] for key in ("unit_id", "hall", "source")})
     observations = []
     for row in tables["observations"]:
         observations.append({"event_id": row["event_id"], "unit_id": row["unit_id"] or None,
                              "station": row["station"], "image_hash": row["image_hash"],
-                             "time": integer(row["time"], "time"),
+                             "time": time_value(row["time"], "time"),
                              "evidence_quality": row["evidence_quality"], "source": row["source"]})
     events = []
     for row in tables["events"]:
         events.append({"event_id": row["event_id"], "type": row["type"], "unit_id": row["unit_id"],
-                       "time": integer(row["time"], "time"), "hall": row["hall"] or None,
+                       "time": time_value(row["time"], "time"), "hall": row["hall"] or None,
                        "source": row["source"]})
     payload = {"requirements": requirements, "priority": [], "priority_groups": priority_groups,
                "reservations": reservations, "observations": observations, "events": events,
@@ -134,8 +169,8 @@ def corroborate(payload):
         tally.setdefault(row["unit_id"], []).append(row)
     for obs in result.get("observations", []):
         rows = tally.get(obs.get("unit_id"), [])
-        latest = max((integer(r["effective_time"], "effective_time") for r in rows), default=-1)
-        rows = [r for r in rows if integer(r["effective_time"], "effective_time") == latest]
+        latest = max((time_value(r["effective_time"], "effective_time") for r in rows), default=-1)
+        rows = [r for r in rows if time_value(r["effective_time"], "effective_time") == latest]
         valid = (bool(rows) and all(r["state"] == "accepted" and int(r["quantity"]) == 1 for r in rows)
                  and len({r["item_id"] for r in rows}) == 1)
         obs["contents_accepted"] = valid

@@ -58,8 +58,12 @@ def _resolve(payload, observations, events):
     # That aggregate claim is not a physical-unit record or acceptance evidence.
     slip = payload.get("slip", [])
     records = payload.get("tally", []) + (slip if isinstance(slip, list) else [])
-    for unit in sorted({r["unit_id"] for r in records if r.get("unit_id")} - units.keys()):
-        sources = tuple(sorted({r["source"] for r in records if r.get("unit_id") == unit}))
+    sources_by_unit = {}
+    for r in records:
+        if r.get("unit_id"):
+            sources_by_unit.setdefault(r["unit_id"], set()).add(r["source"])
+    for unit in sorted(sources_by_unit.keys() - units.keys()):
+        sources = tuple(sorted(sources_by_unit[unit]))
         check = "Find this physical unit and confirm its label, accepted tally and current rack"
         units[unit] = UnitStatus(unit, False, UNVERIFIED, evidence=sources, requested_check=check)
         checks.append({"unit_id": unit, "station": None, "check": check,
@@ -188,7 +192,7 @@ def observe_delivery(payload: dict) -> dict:
 
 # --- Tool 2: assess_staging ------------------------------------------------------------------
 
-def _next_useful_check(elig, reservations, req, policy, unit_items=None) -> Optional[dict]:
+def _next_useful_check(elig, reservations, req, policy, unit_items=None, ranked=False):
     """Pick the lowest-effort check whose plausible outcome would change the plan.
 
     Implements ENGINEERING's rule: evaluate the plausible outcome of each possible
@@ -197,15 +201,28 @@ def _next_useful_check(elig, reservations, req, policy, unit_items=None) -> Opti
     """
     candidates = []
     base = allocate(elig.eligible_unit_ids, reservations, req, policy, unit_items)
+    # Which crews can be promised depends only on how many units of each item each
+    # crew can use, so one extra unit's effect is fixed by its item and its owner.
+    owners = {}
+    for reservation in reservations:
+        owners.setdefault(reservation.unit_id, reservation.hall)
+    effect = {}
+    items_of = unit_items or {}
     for check in elig.requested_checks:
         unit = check.get("unit_id")
         changes = False
         # Unknown identity can resolve to an existing unit. Never assert a new unit.
         if unit and unit in elig.units and check["reason"] != UNREADABLE:
-            hypothetical = allocate(set(elig.eligible_unit_ids) | {unit}, reservations,
-                                    req, policy, unit_items)
-            changes = (hypothetical.chosen_halls != base.chosen_halls
-                       or hypothetical.tied_plans != base.tied_plans)
+            if unit in elig.eligible_unit_ids:
+                changes = False
+            else:
+                key = (items_of.get(unit, "C") if unit_items else "C", owners.get(unit))
+                if key not in effect:
+                    hypothetical = allocate(set(elig.eligible_unit_ids) | {unit}, reservations,
+                                            req, policy, unit_items)
+                    effect[key] = (hypothetical.chosen_halls != base.chosen_halls
+                                   or hypothetical.tied_plans != base.tied_plans)
+                changes = effect[key]
         result = dict(check, would_change_plan=changes)
         if check["reason"] == UNREADABLE:
             result["impact_basis"] = "Identity is unknown; the crop may show an existing unit"
@@ -214,6 +231,8 @@ def _next_useful_check(elig, reservations, req, policy, unit_items=None) -> Opti
     if not candidates:
         return None
     candidates.sort(key=lambda c: c[:4])
+    if ranked:
+        return [c[4] for c in candidates]
     return candidates[0][4]
 
 
@@ -261,6 +280,137 @@ def assess_staging(payload: dict) -> dict:
             elig, reservations, req, policy, unit_items
         ),
     }
+
+
+def simulate_check(payload: dict, unit_id: str) -> dict:
+    """Show what the plan would become if one pending check on a known unit passed.
+
+    Read-only and advisory: nothing is saved and no unit becomes eligible. Only a
+    unit that the evidence already names can be simulated; an unreadable label
+    could be any unit, so it never gains stock even hypothetically.
+    """
+    observations, events, reservations, req, policy = parse_inputs(payload)
+    elig = _resolve(payload, observations, events)
+    if not isinstance(unit_id, str) or unit_id not in elig.units:
+        raise ValueError("Simulate a physical unit that already appears in the evidence")
+    status = elig.units[unit_id]
+    unit_items = {o.unit_id: o.item_id for o in observations if o.unit_id}
+    for row in payload.get("tally", []):
+        unit_items.setdefault(row["unit_id"], row["item_id"])
+    before = allocate(elig.eligible_unit_ids, reservations, req, policy, unit_items)
+    if status.eligible or status.reason in (ISSUED_OUT, QUARANTINED_OUT):
+        after = before
+    else:
+        after = allocate(set(elig.eligible_unit_ids) | {unit_id}, reservations, req, policy, unit_items)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "mode": "hypothetical",
+        "unit_id": unit_id,
+        "current_status": _STATUS_LABEL.get(status.reason, status.reason),
+        "check": status.requested_check,
+        "simulable": not status.eligible and status.reason not in (ISSUED_OUT, QUARANTINED_OUT),
+        "before": {"promised_halls": list(before.chosen_halls), "tied_plans": [list(p) for p in before.tied_plans]},
+        "after": {"promised_halls": list(after.chosen_halls), "tied_plans": [list(p) for p in after.tied_plans],
+                  "assignments": {h: list(u) for h, u in after.assignments.items()}},
+        "would_change_plan": (before.chosen_halls != after.chosen_halls or before.tied_plans != after.tied_plans),
+        "note": "Hypothetical only. Nothing is saved; the unit still needs the real check.",
+    }
+
+
+def _unit_items(payload, observations):
+    unit_items = {o.unit_id: o.item_id for o in observations if o.unit_id}
+    for row in payload.get("tally", []):
+        unit_items.setdefault(row["unit_id"], row["item_id"])
+    return unit_items
+
+
+def ranked_checks(payload: dict) -> list:
+    """Every pending storekeeper check, most useful first (same order as the next check)."""
+    observations, events, reservations, req, policy = parse_inputs(payload)
+    elig = _resolve(payload, observations, events)
+    return _next_useful_check(elig, reservations, req, policy, _unit_items(payload, observations), ranked=True) or []
+
+
+def simulate_priority(payload: dict, order) -> dict:
+    """Hypothetical plan under a different strict shift priority. Nothing is saved."""
+    halls = list(payload.get("requirements", {}))
+    if (not isinstance(order, list) or sorted(order) != sorted(halls) or len(set(order)) != len(order)):
+        raise ValueError("Give every crew exactly once, most important first")
+    observations, events, reservations, req, policy = parse_inputs(payload)
+    elig = _resolve(payload, observations, events)
+    items = _unit_items(payload, observations)
+    before = allocate(elig.eligible_unit_ids, reservations, req, policy, items)
+    after = allocate(elig.eligible_unit_ids, reservations, req, Policy(priority=tuple(order)), items)
+    return {"schema_version": SCHEMA_VERSION, "mode": "hypothetical", "priority": order,
+            "before": {"promised_halls": list(before.chosen_halls), "tied_plans": [list(p) for p in before.tied_plans]},
+            "after": {"promised_halls": list(after.chosen_halls), "tied_plans": [list(p) for p in after.tied_plans],
+                      "assignments": {h: list(u) for h, u in after.assignments.items()}},
+            "would_change_plan": before.chosen_halls != after.chosen_halls or before.tied_plans != after.tied_plans,
+            "note": "Hypothetical only. Change the schedule record to make this the plan."}
+
+
+def reconcile(payload: dict, assessment: dict) -> dict:
+    """Follow every unit from the delivery note to the pick list, per project item.
+
+    Shows where claimed stock stops being usable: not accepted, never sighted,
+    unreadable, removed by an issue or hold, or verified but not needed.
+    """
+    slip = payload.get("slip", []) if isinstance(payload.get("slip"), list) else []
+    tally = payload.get("tally", [])
+    findings = {f["unit_id"]: f for f in assessment["findings"]}
+    picked = {u for units in assessment["proposal"]["assignments"].values() for u in units}
+    eligible = set(assessment["eligible_units"])
+    item_of = {}
+    for row in tally + slip:
+        item_of.setdefault(row["unit_id"], row.get("item_id", "C"))
+    for o in payload.get("observations", []):
+        if o.get("unit_id"):
+            item_of.setdefault(o["unit_id"], o.get("item_id", "C"))
+    on_note = {r["unit_id"] for r in slip}
+    accepted = {r["unit_id"] for r in tally if r.get("state") == "accepted"}
+    other_tally = {r["unit_id"]: r.get("state") for r in tally if r.get("state") != "accepted"}
+    sighted = {o["unit_id"] for o in payload.get("observations", [])
+               if o.get("unit_id") and o.get("evidence_quality") == "legible"}
+    slip_qty = {r["unit_id"]: str(r.get("quantity")) for r in slip}
+    tally_qty = {r["unit_id"]: str(r.get("quantity")) for r in tally}
+    items = sorted({item_of[u] for u in item_of} | {i for h in payload.get("requirements", {}).values()
+                                                   for i in (h if isinstance(h, dict) else {"C": h})})
+    rows = []
+    for item in items:
+        units = {u for u, i in item_of.items() if i == item}
+        need = sum((h if isinstance(h, dict) else {"C": h}).get(item, 0) for h in payload.get("requirements", {}).values())
+        rows.append({
+            "item": item, "required": need,
+            "on_delivery_note": len(units & on_note), "accepted": len(units & accepted),
+            "sighted": len(units & sighted), "verified": len(units & eligible), "picked": len(units & picked)})
+    issues = []
+
+    def add(kind, unit, text):
+        issues.append({"kind": kind, "unit_id": unit, "item": item_of.get(unit), "message": text,
+                       "source": (findings.get(unit) or {}).get("evidence", [None])[0] if findings.get(unit) else None})
+    for u in sorted(on_note - accepted - set(other_tally)):
+        add("not_on_tally", u, "On the delivery note but not on the accepted tally: a claim only.")
+    for u, state in sorted(other_tally.items()):
+        add("tally_" + str(state), u, f"Tally marks it {state}: it cannot be used until accepted.")
+    for u in sorted(accepted - on_note):
+        add("not_on_note", u, "Accepted on the tally but missing from the delivery note: check the paperwork.")
+    for u in sorted(accepted - sighted):
+        add("never_sighted", u, "Accepted, but no readable photo shows where it is.")
+    for u in sorted(sighted - accepted - set(other_tally)):
+        add("unknown_unit", u, "A readable label with no accepted tally row: contents are unconfirmed.")
+    for u in sorted(set(slip_qty) & set(tally_qty)):
+        if slip_qty[u] != tally_qty[u]:
+            add("quantity_mismatch", u, f"Delivery note says {slip_qty[u]}, tally says {tally_qty[u]}.")
+    for u, f in sorted(findings.items()):
+        if f["status"] in ("issued", "quarantined"):
+            add(f["status"], u, f"Removed from available stock by a newer {f['status']} event.")
+        elif f["status"] == "disputed_location":
+            add("disputed_location", u, "Two racks at the same time: the current location is unresolved.")
+    unreadable = sum(1 for r in assessment["review_requests"] if not r.get("unit_id"))
+    return {"schema_version": SCHEMA_VERSION, "items": rows, "issues": issues,
+            "unreadable_sightings": unreadable,
+            "summary": {"claimed": len(on_note), "accepted": len(accepted), "sighted": len(sighted),
+                        "verified": len(eligible), "picked": len(picked)}}
 
 
 # --- Tool 3: explain_change ------------------------------------------------------------------

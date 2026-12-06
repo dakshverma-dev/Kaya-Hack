@@ -1,0 +1,238 @@
+{
+  "date": "2026-12-06",
+  "threshold": 85,
+  "datasets": {
+    "textocr_test_numbers": "MiXaiLL76/TextOCR_OCR",
+    "icdar2015_test_numbers": "MiXaiLL76/ICDAR2015_OCR"
+  },
+  "samples": 907,
+  "readers": {
+    "single_pass (before)": {
+      "counts": {
+        "exact": 90,
+        "confident_wrong": 25,
+        "ambiguous": 5,
+        "no_read": 787
+      },
+      "rates": {
+        "exact": 0.0992,
+        "confident_wrong": 0.0276,
+        "ambiguous": 0.0055,
+        "no_read": 0.8677
+      },
+      "precision_when_reading": 0.7826,
+      "latency_ms": {
+        "mean": 139.1,
+        "p95": 202.0
+      },
+      "confident_wrong_examples": [
+        {
+          "source": "textocr_test_numbers",
+          "index": 35,
+          "truth": "20",
+          "read": [
+            "ZO"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 42,
+          "truth": "01212324900",
+          "read": [
+            "232"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 90,
+          "truth": "1838",
+          "read": [
+            "38"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 136,
+          "truth": "30",
+          "read": [
+            "O"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 161,
+          "truth": "23",
+          "read": [
+            "2"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 177,
+          "truth": "1963",
+          "read": [
+            "3"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 200,
+          "truth": "23",
+          "read": [
+            "J"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 237,
+          "truth": "833",
+          "read": [
+            "33"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 248,
+          "truth": "1985",
+          "read": [
+            "1895"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 315,
+          "truth": "098",
+          "read": [
+            "O98"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 385,
+          "truth": "210",
+          "read": [
+            "910"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 421,
+          "truth": "256",
+          "read": [
+            "56"
+          ]
+        }
+      ]
+    },
+    "multi_pass (now)": {
+      "counts": {
+        "exact": 121,
+        "confident_wrong": 11,
+        "ambiguous": 0,
+        "no_read": 775
+      },
+      "rates": {
+        "exact": 0.1334,
+        "confident_wrong": 0.0121,
+        "ambiguous": 0.0,
+        "no_read": 0.8545
+      },
+      "precision_when_reading": 0.9167,
+      "latency_ms": {
+        "mean": 429.5,
+        "p95": 568.6
+      },
+      "confident_wrong_examples": [
+        {
+          "source": "textocr_test_numbers",
+          "index": 42,
+          "truth": "01212324900",
+          "read": [
+            "232"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 58,
+          "truth": "2013",
+          "read": [
+            "7013"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 161,
+          "truth": "23",
+          "read": [
+            "2"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 181,
+          "truth": "26022015",
+          "read": [
+            "2015"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 200,
+          "truth": "23",
+          "read": [
+            "J"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 308,
+          "truth": "2000",
+          "read": [
+            "2600"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 425,
+          "truth": "1999",
+          "read": [
+            "1997"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 442,
+          "truth": "57",
+          "read": [
+            "LS"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 451,
+          "truth": "180",
+          "read": [
+            "130"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 798,
+          "truth": "01892511553",
+          "read": [
+            "01892"
+          ]
+        },
+        {
+          "source": "textocr_test_numbers",
+          "index": 857,
+          "truth": "25",
+          "read": [
+            "29"
+          ]
+        }
+      ]
+    }
+  },
+  "interpretation": "Each crop is one real photographed word containing digits. 'exact' means the reader returned only the true text; 'confident_wrong' means it returned different text above the threshold (in KitProof such a token must still equal a known unit ID from the project records to count); 'ambiguous' and 'no_read' abstain and ask for a check."
+}

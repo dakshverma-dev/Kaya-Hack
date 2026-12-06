@@ -19,7 +19,8 @@ async def check(database, seeded, working_directory):
     async with Client(parameters, read_timeout_seconds=20) as client:
         listed = await client.list_tools()
         names = {tool.name for tool in listed.tools}
-        assert names == {"observe_delivery", "assess_staging", "explain_change", "resolve_source"}, names
+        assert names == {"observe_delivery", "assess_staging", "explain_change", "resolve_source",
+                         "reconcile_delivery", "list_checks", "simulate_check"}, names
 
         async def call(name, **arguments):
             result = await client.call_tool(name, arguments)

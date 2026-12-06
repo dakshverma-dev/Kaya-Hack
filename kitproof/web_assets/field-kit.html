@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>KitProof · Field test kit</title>
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script src="/field-kit.js" defer></script>
+  </head>
+  <body class="print-page field-kit-page">
+    <main class="print-sheet field-sheet">
+      <div class="print-controls no-print">
+        <a href="/">← KitProof</a>
+        <span class="field-controls">
+          <label class="check-inline"><input id="with-qr" type="checkbox" checked /> QR codes on labels</label>
+          <button id="start-test" class="secondary" type="button">Start the field test</button>
+          <button id="print-button" class="primary" type="button">Print labels</button>
+        </span>
+      </div>
+      <header class="print-heading">
+        <p class="eyebrow">KitProof · Real-world test</p>
+        <h1>Field test kit</h1>
+        <p>Twelve carton labels and four rack cards for a small, self-prepared site. About 30 minutes with one phone.</p>
+      </header>
+      <section class="field-protocol" aria-labelledby="protocol-title">
+        <h2 id="protocol-title">How to run it</h2>
+        <ol>
+          <li><b>Print and stick.</b> Print these pages on A4. Tape one carton label to each of 12 boxes and one rack card to each of 4 shelves, tables or floor spots.</li>
+          <li><b>Open the test on the phone.</b> Sign in at the KitProof site so results are saved, then press <b>Start the field test</b> here (or on the phone). It opens the <code>field-test</code> project.</li>
+          <li><b>Frame it:</b> put one carton label and its rack card side by side and let them fill most of the photo. Both carry QR codes, which are read exactly; the big text is the fallback.</li>
+          <li><b>For every photo:</b> tap <b>Photo</b>, first choose the carton and rack that are really in front of you and the conditions, then take the photo and press <b>Read</b>. Record every attempt, including bad ones. Do not retake to get a better score.</li>
+          <li><b>Cover three conditions per carton</b> (36 photos):
+            <span class="matrix">A · arm’s length, straight, normal light</span>
+            <span class="matrix">B · about 2 m away, or at 45°</span>
+            <span class="matrix">C · dim light, glare, or a creased or partly covered label</span>
+          </li>
+          <li><b>Repeat a few with QR codes hidden</b> (untick the box above and print a second set) to test text-only labels.</li>
+          <li><b>Read the results</b> under <b>Accuracy &amp; system → Field test</b>, and download the CSV.</li>
+        </ol>
+        <p class="footnote">Photograph objects only: no people, faces or private documents. The site, labels and records are synthetic test material.</p>
+      </section>
+      <section aria-label="Carton labels"><div id="carton-labels" class="field-labels"></div></section>
+      <section aria-label="Rack cards"><div id="rack-cards" class="field-labels racks"></div></section>
+      <p id="kit-status" class="no-print field-note" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

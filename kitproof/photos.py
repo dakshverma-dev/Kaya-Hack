@@ -3,10 +3,12 @@
 This boundary reads labels. Tally acceptance and every staging decision still
 come from Store. OCR scores are thresholds, never calibrated probabilities.
 """
+import concurrent.futures
 import csv
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -35,6 +37,7 @@ def prepare_image(content, crop=None):
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(content)) as source:
+                photo_source = source.format == "JPEG"
                 if source.format not in {"JPEG", "PNG", "WEBP"} or getattr(source, "n_frames", 1) != 1:
                     raise ProjectError("invalid_image", "Choose a single JPEG, PNG or WebP image")
                 if source.width * source.height > MAX_PIXELS:
@@ -56,12 +59,17 @@ def prepare_image(content, crop=None):
     if box[2] - box[0] < 32 or box[3] - box[1] < 32:
         raise ProjectError("invalid_crop", "Choose a crop at least 32 pixels wide and tall")
 
-    def png(image):
+    def encode(image):
+        # Camera photos are archived as metadata-free JPEG (pixels re-encoded, no EXIF/GPS);
+        # small or lossless sources stay PNG. A 12 MP PNG would take seconds and ~20 MB.
         output = io.BytesIO()
-        image.save(output, format="PNG")
+        if photo_source or image.width * image.height > 2_000_000:
+            image.save(output, format="JPEG", quality=90, optimize=True)
+        else:
+            image.save(output, format="PNG")
         return output.getvalue()
 
-    return png(clean), png(clean.crop(tuple(box))), box, list(clean.size)
+    return encode(clean), encode(clean.crop(tuple(box))), box, list(clean.size)
 
 
 def registered_installations():
@@ -99,10 +107,61 @@ def tesseract_command():
     return None
 
 
-def read_words(content):
-    """Run local OCR, returning exact words, scores and crop-relative rectangles."""
+def tessdata_path():
+    """English model for the in-process reader: TESSDATA_PREFIX, then a bundled copy."""
+    for location in (os.environ.get("TESSDATA_PREFIX"), Path(__file__).resolve().parent / "tessdata",
+                     "/usr/share/tesseract-ocr/5/tessdata", "/usr/share/tessdata"):
+        if location and (Path(location) / "eng.traineddata").is_file():
+            return str(location)
+    return None
+
+
+def library_reader():
+    """The same Tesseract 5 engine linked in-process (tesserocr), for hosts without the CLI."""
+    try:
+        import tesserocr  # optional; installed for serverless hosting
+    except ImportError:
+        return None
+    return tesserocr if tessdata_path() else None
+
+
+def read_words_library(tesserocr, content):
+    """Sparse-text words, scores and boxes from libtesseract; mirrors the CLI's --psm 11 tsv."""
+    started_version = tesserocr.tesseract_version().splitlines()[0]
+    try:
+        with Image.open(io.BytesIO(content)) as image, \
+                tesserocr.PyTessBaseAPI(path=tessdata_path(), lang="eng",
+                                        psm=tesserocr.PSM.SPARSE_TEXT) as api:
+            api.SetImage(image.convert("RGB"))
+            api.Recognize()
+            words = []
+            iterator = api.GetIterator()
+            level = tesserocr.RIL.WORD
+            if iterator is not None:
+                for word in tesserocr.iterate_level(iterator, level):
+                    text = (word.GetUTF8Text(level) or "").strip()
+                    box = word.BoundingBox(level)
+                    if text and box:
+                        left, top, right, bottom = box
+                        words.append({"text": text, "score": float(word.Confidence(level)),
+                                      "box": [left, top, right - left, bottom - top]})
+        return words, {"engine": started_version, "language": "eng", "page_segmentation": 11,
+                       "binding": "tesserocr"}
+    except (RuntimeError, OSError, ValueError) as exc:
+        return [], {"engine": "failed", "reason": f"OCR did not finish ({type(exc).__name__}); take a clearer photo"}
+
+
+def reader_available():
+    return bool(tesseract_command() or library_reader())
+
+
+def read_words_single(content):
+    """One sparse-text Tesseract pass (the original reader), kept for comparison and parity."""
     command = tesseract_command()
     if not command:
+        library = library_reader()
+        if library:
+            return read_words_library(library, content)
         return [], {"engine": "unavailable", "reason": "Install Tesseract 5 or set TESSERACT_CMD"}
     try:
         version = subprocess.run([command, "--version"], capture_output=True, text=True,
@@ -123,17 +182,240 @@ def read_words(content):
         return [], {"engine": "failed", "reason": f"OCR did not finish ({type(exc).__name__}); take a clearer photo"}
 
 
-def classify(words, checked_station=None):
+OCR_MAX_SIDE = 2200
+
+
+def ocr_sized(content):
+    """Phone photos are often 12 MP; shrink very large crops so three OCR passes stay quick.
+
+    The archived crop keeps full resolution; only the copy sent to the reader is smaller.
+    """
+    with Image.open(io.BytesIO(content)) as image:
+        longest = max(image.size)
+        if longest <= OCR_MAX_SIDE:
+            return content
+        ratio = OCR_MAX_SIDE / longest
+        smaller = image.resize((max(1, int(image.width * ratio)), max(1, int(image.height * ratio))), Image.LANCZOS)
+        output = io.BytesIO()
+        smaller.save(output, format="PNG", compress_level=1)  # temporary reader copy: speed over size
+        return output.getvalue()
+
+
+def _prepared(content, height=96, big_side=1200):
+    """A second view for the reader: enlarge small crops, shrink large photos, stretch contrast.
+
+    Small crops gain legible strokes when enlarged; large phone frames read big or
+    slightly blurred print better when reduced. Returns the image and its scale.
+    """
+    with Image.open(io.BytesIO(content)) as image:
+        grey = ImageOps.autocontrast(image.convert("L"), cutoff=1)
+        scale = 1.0
+        if grey.height < height:
+            scale = float(max(1, height // max(1, grey.height)))
+        elif max(grey.size) > big_side * 1.4:
+            scale = big_side / max(grey.size)
+        if scale != 1.0:
+            grey = grey.resize((max(1, int(grey.width * scale)), max(1, int(grey.height * scale))), Image.LANCZOS)
+        background = 255 if grey.getpixel((0, 0)) > 127 else 0
+        grey = ImageOps.expand(grey, border=20, fill=background)
+        output = io.BytesIO()
+        grey.save(output, format="PNG", compress_level=1)
+        return output.getvalue(), scale
+
+
+def _tesseract(content, psm):
+    command = tesseract_command()
+    with tempfile.TemporaryDirectory(prefix="kitproof-ocr-") as folder:
+        path = Path(folder) / "crop.png"
+        path.write_bytes(content)
+        result = subprocess.run([command, str(path), "stdout", "-l", "eng", "--psm", str(psm), "tsv"],
+                                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                timeout=20, check=True)
+    return [{"text": row["text"].strip(), "score": float(row["conf"]),
+             "box": [int(row[k]) for k in ("left", "top", "width", "height")]}
+            for row in csv.DictReader(io.StringIO(result.stdout), delimiter="\t")
+            if row["level"] == "5" and row["text"].strip()]
+
+
+def read_codes(content):
+    """Decode QR codes and 1D barcodes exactly (OpenCV, optional). A decoded code is not a guess."""
+    try:
+        import cv2
+        import numpy
+    except ImportError:
+        return [], None
+    try:
+        image = cv2.imdecode(numpy.frombuffer(content, numpy.uint8), cv2.IMREAD_COLOR)
+        if image is None:
+            return [], "opencv"
+        found = []
+
+        def box(points):
+            if points is None:
+                return [0, 0, 0, 0]
+            pts = numpy.asarray(points).reshape(-1, 2)
+            x0, y0 = pts.min(axis=0)
+            x1, y1 = pts.max(axis=0)
+            return [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]
+        ok, texts, points, _ = cv2.QRCodeDetector().detectAndDecodeMulti(image)
+        if ok:
+            for index, text in enumerate(texts):
+                if text:
+                    found.append({"text": text.strip(), "score": 100.0, "kind": "qr",
+                                  "box": box(points[index] if points is not None else None)})
+        if hasattr(cv2, "barcode"):
+            result = cv2.barcode.BarcodeDetector().detectAndDecodeWithType(image)
+            ok = result[0] if isinstance(result[0], bool) else bool(result[0])
+            texts = result[1] if isinstance(result[0], bool) else result[0]
+            points = result[3] if isinstance(result[0], bool) and len(result) > 3 else None
+            for index, text in enumerate(texts or ()):
+                if text:
+                    found.append({"text": text.strip(), "score": 100.0, "kind": "barcode",
+                                  "box": box(points[index] if points is not None else None)})
+        return found, "opencv " + cv2.__version__
+    except Exception:  # a code reader failure must never block the label reading
+        return [], "opencv"
+
+
+CONSENSUS = 2  # of the three passes below
+
+
+def read_words(content):
+    """Read a crop with three OCR passes and keep only words at least two passes agree on.
+
+    Measured on 150 real photographed number crops (TextOCR, see real_photo_eval):
+    one sparse pass read 11 exactly and 5 confidently wrong; two-of-three consensus
+    reads 17 exactly and 2 confidently wrong, at the same 85 threshold. Words without
+    agreement stay in the provenance but are capped below the threshold, so they can
+    never identify a unit. Decoded QR codes and barcodes are exact and always kept.
+    """
+    words, engine = read_words_single(content)
+    if engine.get("engine") in ("unavailable", "failed"):
+        codes, _ = read_codes(content)
+        return codes, engine
+    passes = [("original, sparse text", words, 1)]
+    if tesseract_command():
+        try:
+            prepared, scale = _prepared(content)
+            label = "enlarged" if scale > 1 else "reduced" if scale < 1 else "contrast-stretched"
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                sparse = pool.submit(_tesseract, prepared, 11)
+                block = pool.submit(_tesseract, prepared, 6)
+                passes.append((f"{label}, sparse text", sparse.result(), scale))
+                passes.append((f"{label}, uniform block", block.result(), scale))
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+            pass
+    votes, best = {}, {}
+    for name, found, scale in passes:
+        seen = set()
+        for word in found:
+            key = word["text"].upper().strip(".,:;()[]{}'\"!|")
+            if not key:
+                continue
+            if name != passes[0][0]:
+                left, top, width, height = word["box"]
+                word = dict(word, box=[int((left - 20) / scale), int((top - 20) / scale),
+                                       int(width / scale), int(height / scale)])
+            if word["score"] >= MIN_SCORE and key not in seen:
+                votes[key] = votes.get(key, 0) + 1
+                seen.add(key)
+            if key not in best or word["score"] > best[key]["score"]:
+                best[key] = dict(word, passes=[])
+            best[key]["passes"].append(name)
+    required = CONSENSUS if len(passes) >= 3 else 1
+    merged = []
+    for key, word in best.items():
+        agreed = votes.get(key, 0) >= required
+        merged.append(dict(word, agreed=agreed, votes=votes.get(key, 0),
+                           score=word["score"] if agreed else min(word["score"], MIN_SCORE - 1)))
+    codes, code_engine = read_codes(content)
+    engine = dict(engine, passes=[name for name, _, _ in passes], consensus=f"{required} of {len(passes)}",
+                  code_reader=code_engine)
+    return merged + codes, engine
+
+
+UNIT_MASK_DEFAULT = "J##+"
+STATION_MASK_DEFAULT = "G#+, R#+"
+
+
+def mask_pattern(masks):
+    """Turn simple label masks into a safe regex. # digit, A letter, ? letter or digit,
+    + after a symbol repeats it; everything else is literal. Example: "PKG-####, J##+"."""
+    if not isinstance(masks, str) or len(masks) > 200:
+        raise ProjectError("invalid_mask", "Use up to 200 characters of label masks")
+    parts = []
+    for mask in (m.strip().upper() for m in masks.split(",")):
+        if not mask:
+            continue
+        if len(mask) > 40:
+            raise ProjectError("invalid_mask", "Each label mask can be at most 40 characters")
+        out, previous = [], None
+        for char in mask:
+            if char == "+":
+                if previous is None or out[-1].endswith("+"):
+                    raise ProjectError("invalid_mask", "Put + right after #, A or ?")
+                out[-1] += "+"
+                continue
+            token = {"#": "[0-9]", "A": "[A-Z]", "?": "[A-Z0-9]"}.get(char, re.escape(char))
+            out.append(token)
+            previous = char
+        parts.append("".join(out))
+    if not parts:
+        raise ProjectError("invalid_mask", "Give at least one label mask")
+    return re.compile("(?:" + "|".join(parts) + r")\Z")
+
+
+def _token(text):
+    return text.upper().strip(".,:;()[]{}'\"!|")
+
+
+def classify(words, checked_station=None, *, known_units=None, known_stations=None,
+             unit_masks=None, station_masks=None):
+    """Exact label rules: a unit is a project unit ID or matches the project's mask; no fuzzy match.
+
+    known_units come from the project's own tally, delivery note and sightings, so
+    a site's own label format works without configuration. Separators are ignored
+    only when that maps to exactly one known unit.
+    """
+    unit_rule = mask_pattern(unit_masks) if unit_masks else UNIT
+    station_rule = mask_pattern(station_masks) if station_masks else STATION
+    known_units = {u.upper(): u for u in (known_units or ()) if isinstance(u, str) and u}
+    loose = {}
+    for upper, original in known_units.items():
+        loose.setdefault(re.sub(r"[^A-Z0-9]", "", upper), set()).add(original)
+    known_stations = {s.upper() for s in (known_stations or ()) if isinstance(s, str) and s}
+    if checked_station is not None and isinstance(checked_station, str):
+        checked_station = checked_station.strip().upper()
+        if not (station_rule.fullmatch(checked_station) or checked_station in known_stations
+                or STATION.fullmatch(checked_station)):
+            raise ProjectError("invalid_station", "Use the rack card you checked, such as R2 or G1")
+    remapped = []
+    for word in words:
+        text = _token(word["text"])
+        if text in known_units:
+            text = known_units[text]
+        elif len(loose.get(re.sub(r"[^A-Z0-9]", "", text), ())) == 1 and word["score"] >= MIN_SCORE:
+            text = next(iter(loose[re.sub(r"[^A-Z0-9]", "", text)]))
+        remapped.append(dict(word, text=text))
+    return _classify_rules(remapped, checked_station, unit_rule, station_rule,
+                           set(known_units.values()), known_stations)
+
+
+def _classify_rules(words, checked_station, unit_rule, station_rule, known_units, known_stations):
     """No fuzzy label matching, forced tally match, digit repair or guessed ID."""
-    if checked_station is not None and (not isinstance(checked_station, str) or not STATION.fullmatch(checked_station)):
+    if checked_station is not None and not isinstance(checked_station, str):
         raise ProjectError("invalid_station", "Use the rack card you checked, such as R2 or G1")
     units, stations = set(), set()
     for word in words:
-        text = word["text"].upper().strip(".,:;()[]")
+        raw = word["text"].strip(".,:;()[]{}'\"!|")
+        text = raw.upper()
         if word["score"] >= MIN_SCORE:
-            if UNIT.fullmatch(text):
-                units.add(text)
-            if STATION.fullmatch(text):
+            is_known = raw in known_units
+            is_unit = is_known or bool(unit_rule.fullmatch(text))
+            is_station = bool(station_rule.fullmatch(text)) or text in known_stations
+            if is_unit and (is_known or not is_station):
+                units.add(raw if is_known else text)
+            elif is_station:
                 stations.add(text)
     station = next(iter(stations)) if len(stations) == 1 else None
     if len(stations) > 1 or (checked_station and station and checked_station != station):
@@ -169,7 +451,7 @@ class PhotoFlow:
             tick = assessment["as_of_time"] + 1
         if type(tick) is not int or tick < 0:
             raise ProjectError("invalid_time", "Capture time must be a nonnegative integer project tick")
-        if input_kind not in {"uploaded_image", "synthetic_test_image"}:
+        if not isinstance(input_kind, str) or input_kind not in {"uploaded_image", "synthetic_test_image"}:
             raise ProjectError("invalid_input_kind", "Use uploaded_image or synthetic_test_image")
         # Committed development cards can never be presented as genuine uploads.
         digest = hashlib.sha256(content).hexdigest()
@@ -178,11 +460,17 @@ class PhotoFlow:
             input_kind = "synthetic_test_image"
         original, cropped, box, dimensions = prepare_image(content, crop)
         started = time.perf_counter()
-        words, engine = read_words(cropped)
+        reader_input = ocr_sized(cropped)
+        words, engine = read_words(reader_input)
+        if reader_input is not cropped:
+            engine = dict(engine, reader_input=f"crop shrunk to {OCR_MAX_SIDE} px on its longest side; word boxes use that size")
         elapsed = round((time.perf_counter() - started) * 1000, 2)
         if "SYNTHETIC TEST IMAGE" in " ".join(w["text"].upper() for w in words):
             input_kind = "synthetic_test_image"
-        decision = classify(words, checked_station)
+        context = self.store.label_context(project, snapshot)
+        decision = classify(words, checked_station, known_units=context["known_units"],
+                            known_stations=context["known_stations"],
+                            unit_masks=context["unit_masks"] or None, station_masks=context["station_masks"] or None)
         provenance = {"input_sha256": hashlib.sha256(content).hexdigest(),
                       "photo_ref": self.store.register_asset(project, "photo.png", original),
                       "crop_box": box, "photo_dimensions": dimensions, "input_kind": input_kind,

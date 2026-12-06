@@ -31,8 +31,11 @@ class PhotoSafetyTests(unittest.TestCase):
         for content in (original, crop):
             cleaned = Image.open(io.BytesIO(content))
             self.assertEqual(dict(cleaned.getexif()), {})
-            self.assertEqual(cleaned.info, {})
+            # A JPEG always carries a structural JFIF header (version, pixel density);
+            # nothing else may survive: no EXIF, GPS, ICC, XMP or comments.
+            self.assertLessEqual(set(cleaned.info), {"jfif", "jfif_version", "jfif_unit", "jfif_density"})
             self.assertNotIn(b"private", content)
+            self.assertNotIn(b"Exif", content)
         self.assertEqual(Image.open(io.BytesIO(crop)).size, (40, 60))
 
     def test_removes_png_text_metadata(self):
@@ -157,3 +160,19 @@ class PhotoStorageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LibraryReaderParity(unittest.TestCase):
+    """Serverless hosts use libtesseract in-process; it must read the cards exactly like the CLI."""
+
+    def test_library_reader_matches_the_command_line(self):
+        from kitproof import photos
+        library = photos.library_reader()
+        if not (library and photos.tesseract_command()):
+            self.skipTest("needs both the tesseract CLI and tesserocr")
+        for card in sorted((Path(__file__).parents[1] / "fixtures/photos").glob("*.png")):
+            _, crop, _, _ = photos.prepare_image(card.read_bytes())
+            cli = photos.classify(photos.read_words_single(crop)[0])
+            lib = photos.classify(photos.read_words_library(library, crop)[0])
+            keys = ("unit_id", "station", "evidence_quality")
+            self.assertEqual([cli[k] for k in keys], [lib[k] for k in keys], card.name)
