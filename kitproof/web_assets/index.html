@@ -8,6 +8,7 @@
       content="Find which crew has a complete material kit, check the evidence, and print a pick list for the next shift."
     />
     <title>KitProof · Plan the next shift</title>
+    <meta name="theme-color" content="#f4efe4" />
     <link rel="stylesheet" href="/app.css" />
     <script src="/app.js" defer></script>
   </head>
@@ -45,12 +46,29 @@
             <path d="M6 3h9l4 4v14H6Z M15 3v5h4M9 12h7M9 16h7" /></svg
           >Project records
         </button>
+        <button type="button" class="nav-item" data-view="history">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" /></svg
+          >Plan history<span id="nav-history-count" class="nav-count"
+            >—</span
+          >
+        </button>
       </nav>
       <div class="sidebar-bottom">
         <button id="how-open" type="button" class="nav-item">
           <span class="help-icon">?</span>How it works
         </button>
-        <div class="local-label"><span></span>Runs on your computer</div>
+        <div id="local-label" class="local-label">
+          <span></span>Runs on your computer
+        </div>
+        <div id="public-panel" class="public-panel hidden">
+          <p class="public-title"><span></span>Hosted demo</p>
+          <p>You have a private copy of the sample. Nothing you add is seen by anyone else.</p>
+          <button id="reset-demo" type="button" class="text-button">
+            Restore the original sample
+          </button>
+        </div>
       </div>
     </aside>
     <div class="app-shell">
@@ -112,7 +130,7 @@
           </div>
           <nav class="workflow" aria-label="Planning workflow">
             <button id="step-records" type="button">
-              <span class="step-number">1</span
+              <span class="step-number">I</span
               ><span
                 ><b>Add project records</b
                 ><small id="records-step-detail"
@@ -120,7 +138,7 @@
                 ></span
               ><span class="step-done" aria-hidden="true">✓</span></button
             ><button id="step-photos" type="button">
-              <span class="step-number">2</span
+              <span class="step-number">II</span
               ><span
                 ><b>Check cartons</b
                 ><small id="photos-step-detail"
@@ -128,7 +146,7 @@
                 ></span
               ><span class="step-done" aria-hidden="true">→</span></button
             ><button id="step-picks" class="current" type="button">
-              <span class="step-number">3</span
+              <span class="step-number">III</span
               ><span
                 ><b>Review the pick list</b
                 ><small id="picks-step-detail"
@@ -171,8 +189,12 @@
             class="decision-banner"
             aria-labelledby="decision-title"
           >
-            <div class="decision-icon" id="decision-icon" aria-hidden="true">
-              ✓
+            <div class="decision-icon seal" id="decision-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="29" />
+                <circle cx="32" cy="32" r="23.5" />
+                <path id="seal-mark" d="m22 33 7 7 14-15" />
+              </svg>
             </div>
             <div class="decision-copy">
               <p class="eyebrow" id="decision-eyebrow">Next shift</p>
@@ -181,14 +203,22 @@
                 Opening project records and saved carton sightings.
               </p>
             </div>
-            <a
-              id="print-link"
-              class="button print-button"
-              href="/print"
-              target="_blank"
-              rel="noopener"
-              >Print pick list <span aria-hidden="true">↗</span></a
-            >
+            <div class="decision-actions">
+              <a
+                id="print-link"
+                class="button print-button"
+                href="/print"
+                target="_blank"
+                rel="noopener"
+                >Print pick list <span aria-hidden="true">↗</span></a
+              ><a
+                id="audit-link"
+                class="text-link audit-link"
+                href="/api/audit-pack"
+                download
+                >Download audit pack</a
+              >
+            </div>
           </section>
           <div class="board-grid">
             <section aria-labelledby="crews-title">
@@ -205,7 +235,11 @@
                 <h2 id="next-title">What to check next</h2>
               </div>
               <div id="next-check"></div>
-              <button id="next-photo" type="button" class="secondary full">
+              <div id="simulation" class="simulation hidden" aria-live="polite"></div>
+              <button id="simulate-next" type="button" class="secondary full">
+                What if this check passes?
+              </button>
+              <button id="next-photo" type="button" class="primary full">
                 Add a photo to check it
               </button>
             </aside>
@@ -315,6 +349,35 @@
               >Download the blank CSV templates ↗</a
             ><span>Fill the seven files, then import them together.</span>
           </div>
+        </section>
+        <section
+          id="view-history"
+          class="view-panel hidden"
+          aria-labelledby="history-view-title"
+        >
+          <div class="section-heading">
+            <div>
+              <h2 id="history-view-title">The ledger of saved plans</h2>
+              <p class="muted">
+                Every reading creates a new version. Earlier plans stay exactly as
+                they were saved.
+              </p>
+            </div>
+            <span id="history-count" class="small-count"></span>
+          </div>
+          <ol id="timeline" class="timeline"></ol>
+          <section
+            id="compare-panel"
+            class="compare-panel hidden"
+            aria-labelledby="compare-title"
+            aria-live="polite"
+          >
+            <div class="section-heading">
+              <h2 id="compare-title">What changed</h2>
+              <button id="compare-close" type="button" class="icon-button" aria-label="Close comparison">×</button>
+            </div>
+            <div id="compare-content"></div>
+          </section>
         </section>
         <footer class="app-footer">
           <span

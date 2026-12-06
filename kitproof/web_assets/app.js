@@ -72,8 +72,10 @@ function evidenceLabel(ref, i) {
   );
 }
 function setView(view, focus = false) {
-  currentView = ["plan", "evidence", "records"].includes(view) ? view : "plan";
-  for (const id of ["plan", "evidence", "records"])
+  currentView = ["plan", "evidence", "records", "history"].includes(view)
+    ? view
+    : "plan";
+  for (const id of ["plan", "evidence", "records", "history"])
     $("view-" + id).classList.toggle("hidden", id !== currentView);
   document.querySelectorAll("[data-view]").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === currentView);
@@ -93,7 +95,12 @@ function setView(view, focus = false) {
       "Your project records",
       "A complete material list is the starting point for a complete pick list.",
     ],
+    history: [
+      "Plan history",
+      "Each saved reading is a new version. Open any version or see exactly what changed.",
+    ],
   };
+  if (currentView === "history") loadTimeline();
   $("page-title").textContent = copy[currentView][0];
   $("page-description").textContent = copy[currentView][1];
   if (state?.snapshot)
@@ -392,7 +399,12 @@ function render() {
       ? "More than one plan has equal priority. Confirm which crew goes first before promising materials."
       : "The delivery note alone is not enough. Check a carton below to move the plan forward.";
   $("decision-banner").classList.toggle("no-ready", !halls.length);
-  $("decision-icon").textContent = halls.length ? "✓" : "—";
+  $("seal-mark").setAttribute(
+    "d",
+    halls.length ? "m22 33 7 7 14-15" : a.tied_plans.length ? "M32 21v14M32 42v1" : "M22 32h20",
+  );
+  $("audit-link").href =
+    `/api/audit-pack?${new URLSearchParams({ project: state.project, snapshot: state.snapshot })}`;
   $("evidence-mode").textContent = a.photo_evidence_count
     ? `${a.photo_evidence_count} photo reading(s) + project records`
     : state.demo
@@ -458,6 +470,12 @@ function render() {
       ),
     );
   $("next-photo").classList.toggle("hidden", !check);
+  $("simulation").classList.add("hidden");
+  $("simulate-next").classList.toggle(
+    "hidden",
+    !(check && check.unit_id && check.reason !== "unreadable"),
+  );
+  $("simulate-next").dataset.unit = check?.unit_id || "";
   $("unit-count").textContent =
     `${a.eligible_units.length} verified units · ${a.findings.length} tracked`;
   $("findings").replaceChildren(
@@ -488,6 +506,15 @@ function render() {
       f.evidence.forEach((r, i) =>
         links.append(sourceButton(r, evidenceLabel(r, i))),
       );
+      if (!["located", "issued", "quarantined"].includes(f.status)) {
+        const sim = node("button", "text-button what-if", "What if verified?");
+        sim.type = "button";
+        sim.addEventListener("click", () => {
+          setView("plan", true);
+          simulate(f.unit_id);
+        });
+        links.append(sim);
+      }
       sources.append(links);
       row.append(status, sources);
       return row;
@@ -553,9 +580,151 @@ function render() {
         "No photos added yet. Add a carton photo, check the reading, then save it to update the plan.",
       ),
     );
+  $("public-panel").classList.toggle("hidden", !state.public_demo);
+  $("local-label").classList.toggle("hidden", !!state.public_demo);
+  $("nav-history-count").textContent = state.snapshots.length;
   $("ocr-note").textContent = state.ocr_available
     ? "The label reader runs on this computer. Your images are not sent to a model service."
     : "The local label reader is unavailable. The reading will stay unresolved until Tesseract is installed.";
+}
+async function simulate(unit) {
+  const box = $("simulation");
+  box.classList.remove("hidden");
+  box.replaceChildren(node("p", "muted", `Simulating a passed check on ${unit}…`));
+  try {
+    const r = await api(
+      `/api/simulate?${new URLSearchParams({ project: state.project, snapshot: state.snapshot, unit })}`,
+    );
+    const crews = (list) =>
+      list.length ? "Crew " + list.join(" + ") : "no crew";
+    box.replaceChildren(
+      node("p", "simulation-label", "Hypothetical · nothing saved"),
+      node(
+        "p",
+        "simulation-result",
+        r.would_change_plan
+          ? `If ${unit} checks out, ${crews(r.after.promised_halls)} can be supplied instead of ${crews(r.before.promised_halls)}.`
+          : r.simulable
+            ? `Verifying ${unit} would not change who is supplied (${crews(r.after.promised_halls)}).`
+            : `${unit} is already counted or out of stock; the plan cannot change through it.`,
+      ),
+    );
+    const picks = Object.entries(r.after.assignments || {});
+    if (r.would_change_plan && picks.length)
+      box.append(
+        node(
+          "p",
+          "footnote",
+          picks.map(([h, u]) => `Crew ${h}: ${u.join(", ")}`).join(" · "),
+        ),
+      );
+    box.append(node("p", "footnote", "The carton still needs the real check before it is counted."));
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    box.replaceChildren(node("p", "error", e.message));
+  }
+}
+const roman = (n) => {
+  const map = [[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+  let out = "";
+  for (const [v, r] of map) while (n >= v) { out += r; n -= v; }
+  return out;
+};
+async function loadTimeline() {
+  if (!state?.project || !state.assessment) {
+    $("timeline").replaceChildren(node("p", "empty-state", "Import a project to start its ledger."));
+    return;
+  }
+  $("timeline").replaceChildren(node("p", "muted", "Reading the ledger…"));
+  try {
+    const t = await api(`/api/timeline?${new URLSearchParams({ project: state.project })}`);
+    const labels = Object.fromEntries(state.snapshots.map((s) => [s.id, s.label]));
+    $("history-count").textContent = `${t.entries.length} saved plan${t.entries.length === 1 ? "" : "s"}`;
+    $("timeline").replaceChildren(
+      ...t.entries.map((e, i) => {
+        const li = node("li", `timeline-entry${e.snapshot === state.snapshot ? " current" : ""}`);
+        const mark = node("span", "timeline-mark", roman(i + 1));
+        const body = node("div", "timeline-body");
+        const title = node(
+          "h3",
+          "",
+          e.promised_halls.length
+            ? `Crew ${e.promised_halls.join(" + ")} supplied`
+            : e.tied_plans.length
+              ? "Priority needs a person"
+              : "No complete kit",
+        );
+        const label = labels[e.snapshot] && sampleLabels[labels[e.snapshot]]
+          ? `Prepared scenario · ${sampleLabels[labels[e.snapshot]]}`
+          : e.origin === "photo_reading"
+            ? "Photo reading saved"
+            : "Imported records";
+        const meter = node("span", "meter");
+        const fill = node("span", "meter-fill");
+        fill.style.width = `${Math.max(0, Math.min(100, e.evidence_completeness))}%`;
+        meter.append(fill);
+        const facts = node("p", "timeline-facts");
+        facts.append(
+          node("span", "", `${e.verified_units} of ${e.tracked_units} units verified`),
+          node("span", "", `${e.open_checks} open check${e.open_checks === 1 ? "" : "s"}`),
+          node("span", "", `capture order ${e.as_of_time}`),
+        );
+        const actions = node("div", "timeline-actions");
+        const open = node("button", "secondary", e.snapshot === state.snapshot ? "Open now" : "Open this plan");
+        open.type = "button";
+        open.disabled = e.snapshot === state.snapshot;
+        open.addEventListener("click", () =>
+          load(state.project, e.snapshot).then(() => setView("plan", true)).catch((x) => notice(x.message, true)),
+        );
+        actions.append(open);
+        const parentIndex = t.entries.findIndex((x) => x.snapshot === e.parent);
+        if (parentIndex >= 0) {
+          const diff = node("button", "text-button", `What did this reading change from ${roman(parentIndex + 1)}?`);
+          diff.type = "button";
+          diff.addEventListener("click", () => compare(e.parent, e.snapshot, parentIndex + 1, i + 1));
+          actions.append(diff);
+        }
+        body.append(node("p", "eyebrow", label), title, facts, meter,
+          node("small", "muted", `Evidence completeness ${e.evidence_completeness}/100 · not a probability`), actions);
+        li.append(mark, body);
+        return li;
+      }),
+    );
+  } catch (e) {
+    $("timeline").replaceChildren(node("p", "error", e.message));
+  }
+}
+const prettyReason = (r) =>
+  r
+    .replace(/from None to/g, "from unsighted to")
+    .replace(/\[([^\]]*)\]/g, (_, l) =>
+      l.trim() ? "Crew " + l.replace(/'/g, "").split(/,\s*/).join(" + ") : "no crew",
+    )
+    .replace(/\bneither\b/g, "no crew");
+async function compare(oldId, newId, fromN, toN) {
+  const panel = $("compare-panel"), content = $("compare-content");
+  panel.classList.remove("hidden");
+  content.replaceChildren(node("p", "muted", "Comparing the two saved plans…"));
+  try {
+    const c = await api(`/api/change?${new URLSearchParams({ project: state.project, old: oldId, new: newId })}`);
+    const crews = (l) => (l.length ? "Crew " + l.join(" + ") : "No crew");
+    const row = node("div", "compare-row");
+    row.append(
+      node("div", "compare-side", `${roman(fromN)} · ${crews(c.before_proposal)}`),
+      node("span", "compare-arrow", "→"),
+      node("div", "compare-side strong", `${roman(toN)} · ${crews(c.after_proposal)}`),
+    );
+    const list = node("ul", "compare-reasons");
+    (c.reason === "no change" ? ["No change in eligibility or the proposal."] : c.reason.split("; ")).forEach((r) =>
+      list.append(node("li", "", prettyReason(r.charAt(0).toUpperCase() + r.slice(1)))),
+    );
+    content.replaceChildren(row, list);
+    if (c.changed_findings.length)
+      content.append(node("p", "footnote", `Findings that changed: ${c.changed_findings.join(", ")}`));
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    content.replaceChildren(node("p", "error", e.message));
+  }
 }
 function filterEvidence() {
   const query = $("evidence-search").value.trim().toLowerCase();
@@ -969,6 +1138,32 @@ async function startWalkthrough() {
   }
 }
 $("walkthrough-start").addEventListener("click", startWalkthrough);
+$("simulate-next").addEventListener("click", (e) => {
+  if (e.currentTarget.dataset.unit) simulate(e.currentTarget.dataset.unit);
+});
+$("compare-close").addEventListener("click", () => $("compare-panel").classList.add("hidden"));
+$("reset-demo").addEventListener("click", async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true;
+  try {
+    await api("/api/reset", {});
+    walkthrough = false;
+    await load("two-halls");
+    setView("plan", true);
+    notice("The original sample is restored. Your earlier readings were removed from this copy.");
+  } catch (x) {
+    notice(x.message, true);
+  } finally {
+    b.disabled = false;
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !e.target.closest("input, textarea, select, dialog")) {
+    e.preventDefault();
+    setView("evidence", false);
+    $("evidence-search").focus();
+  }
+});
 $("how-try").addEventListener("click", startWalkthrough);
 $("walkthrough-close").addEventListener("click", () => {
   walkthrough = false;

@@ -1,6 +1,5 @@
 """Enumerate complete multi-item plans without reusing stock or breaking reservations."""
 from dataclasses import dataclass, field
-from itertools import combinations
 
 from .models import Requirements, Policy, Reservation
 
@@ -24,6 +23,107 @@ def _reservation_map(reservations, eligible):
             raise ValueError(f"Conflicting reservations for {unit}; confirm its owner")
         out[unit] = hall
     return {unit: hall for unit, hall in out.items() if unit in eligible}
+
+
+class PlanTooLarge(ValueError):
+    code = "plan_too_large"
+
+
+# Upper bound on search nodes per allocation. The exact search below explores far
+# fewer nodes than full enumeration, but a hostile import must not stall the server.
+NODE_BUDGET = 400_000
+MAX_TIED_PLANS = 64
+
+
+def _best_plans(halls, requirements, reserved, items, free, score, groups=(), order=None):
+    """Return every feasible plan with the best score, in combinations() order.
+
+    Units of one project item are interchangeable, and reservations are fixed, so
+    a plan is feasible exactly when, for every item, the units its halls still need
+    after their own reservations fit inside the free pool. Feasibility is therefore
+    monotone: a superset of an infeasible plan is infeasible. A depth-first search
+    with that prune, plus a size bound, finds the same optimum as full enumeration.
+    """
+    capacity = {}
+    for unit in free:
+        capacity[items.get(unit)] = capacity.get(items.get(unit), 0) + 1
+    demand = {}
+    for hall in halls:
+        need = {}
+        for item, amount in requirements.lines(hall).items():
+            held = sum(1 for u, owner in reserved.items() if owner == hall and items.get(u) == item)
+            if amount - held > 0:
+                need[item] = amount - held
+        demand[hall] = need
+    best, plans, nodes = None, [], 0
+    used = {}
+    chosen = []
+    # Visit halls in priority order so the best plan of each size is met early,
+    # and bound each branch by the best score it could still reach.
+    sequence = [h for h in (order or halls) if h in demand]
+    needed_items = {item for need in demand.values() for item in need}
+    capacity_items = [(item, capacity.get(item, 0)) for item in sorted(needed_items, key=str)]
+    group_of = {h: g for g, group in enumerate(groups) for h in group}
+    current = [0] * len(groups)
+    left = [[0] * len(groups) for _ in range(len(sequence) + 1)]
+    for i in range(len(sequence) - 1, -1, -1):
+        left[i] = list(left[i + 1])
+        if sequence[i] in group_of:
+            left[i][group_of[sequence[i]]] += 1
+
+    def visit(index):
+        nonlocal best, plans, nodes
+        nodes += 1
+        if nodes > NODE_BUDGET:
+            raise PlanTooLarge("This project has too many crews to plan at once; "
+                               "set a strict shift priority or request specific crews")
+        if best is not None:
+            # Each item alone bounds how many more halls any completion can add:
+            # the cheapest remaining halls that fit the units of that item left.
+            rest = sequence[index:]
+            more = len(rest)
+            for item, total in capacity_items:
+                room = total - used.get(item, 0)
+                fit = 0
+                for cost in sorted(demand[h].get(item, 0) for h in rest):
+                    if cost > room:
+                        break
+                    room -= cost
+                    fit += 1
+                more = min(more, fit)
+            optimistic = (len(chosen) + more,
+                          tuple(c + r for c, r in zip(current, left[index])))
+            if optimistic < best:
+                return
+        if index == len(sequence):
+            plan = tuple(sorted(chosen, key=halls.index))
+            value = score(plan)
+            if best is None or value > best:
+                best, plans = value, [plan]
+            elif value == best:
+                plans.append(plan)
+                if len(plans) > MAX_TIED_PLANS:
+                    raise PlanTooLarge("Too many equal-priority plans to list; set a shift priority")
+            return
+        hall = sequence[index]
+        need = demand[hall]
+        group = group_of.get(hall)
+        if all(used.get(item, 0) + n <= capacity.get(item, 0) for item, n in need.items()):
+            for item, n in need.items():
+                used[item] = used.get(item, 0) + n
+            chosen.append(hall)
+            if group is not None:
+                current[group] += 1
+            visit(index + 1)
+            if group is not None:
+                current[group] -= 1
+            chosen.pop()
+            for item, n in need.items():
+                used[item] -= n
+        visit(index + 1)
+
+    visit(0)
+    return sorted(plans, key=lambda plan: (len(plan), [halls.index(h) for h in plan]))
 
 
 def allocate(eligible_unit_ids, reservations, requirements: Requirements,
@@ -55,19 +155,15 @@ def allocate(eligible_unit_ids, reservations, requirements: Requirements,
                 picks[hall].extend(selected)
         return {hall: tuple(units) for hall, units in picks.items()}
 
-    feasible = []
-    for count in range(len(halls) + 1):
-        for plan in combinations(halls, count):
-            if assign(plan) is not None:
-                feasible.append(plan)
+    # Unranked halls share a priority; sorting only makes output deterministic.
+    groups = policy.groups or tuple((h,) for h in dict.fromkeys(policy.priority))
 
     def score(plan):
-        # Unranked halls share a priority; sorting only makes output deterministic.
-        groups = policy.groups or tuple((h,) for h in dict.fromkeys(policy.priority))
         return len(plan), tuple(sum(h in plan for h in group) for group in groups)
 
-    best = max(map(score, feasible))
-    tied = [plan for plan in feasible if score(plan) == best]
+    if len(halls) > 400:
+        raise PlanTooLarge("KitProof plans up to 400 crews at a time; request specific crews")
+    tied = _best_plans(halls, requirements, reserved, items, free, score, groups, ordered)
     human_tie = len(tied) > 1
     # A consequential tie is advisory: return all choices without promising one.
     chosen = () if human_tie else tied[0]

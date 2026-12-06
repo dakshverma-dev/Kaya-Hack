@@ -263,6 +263,41 @@ def assess_staging(payload: dict) -> dict:
     }
 
 
+def simulate_check(payload: dict, unit_id: str) -> dict:
+    """Show what the plan would become if one pending check on a known unit passed.
+
+    Read-only and advisory: nothing is saved and no unit becomes eligible. Only a
+    unit that the evidence already names can be simulated; an unreadable label
+    could be any unit, so it never gains stock even hypothetically.
+    """
+    observations, events, reservations, req, policy = parse_inputs(payload)
+    elig = _resolve(payload, observations, events)
+    if not isinstance(unit_id, str) or unit_id not in elig.units:
+        raise ValueError("Simulate a physical unit that already appears in the evidence")
+    status = elig.units[unit_id]
+    unit_items = {o.unit_id: o.item_id for o in observations if o.unit_id}
+    for row in payload.get("tally", []):
+        unit_items.setdefault(row["unit_id"], row["item_id"])
+    before = allocate(elig.eligible_unit_ids, reservations, req, policy, unit_items)
+    if status.eligible or status.reason in (ISSUED_OUT, QUARANTINED_OUT):
+        after = before
+    else:
+        after = allocate(set(elig.eligible_unit_ids) | {unit_id}, reservations, req, policy, unit_items)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "mode": "hypothetical",
+        "unit_id": unit_id,
+        "current_status": _STATUS_LABEL.get(status.reason, status.reason),
+        "check": status.requested_check,
+        "simulable": not status.eligible and status.reason not in (ISSUED_OUT, QUARANTINED_OUT),
+        "before": {"promised_halls": list(before.chosen_halls), "tied_plans": [list(p) for p in before.tied_plans]},
+        "after": {"promised_halls": list(after.chosen_halls), "tied_plans": [list(p) for p in after.tied_plans],
+                  "assignments": {h: list(u) for h, u in after.assignments.items()}},
+        "would_change_plan": (before.chosen_halls != after.chosen_halls or before.tied_plans != after.tied_plans),
+        "note": "Hypothetical only. Nothing is saved; the unit still needs the real check.",
+    }
+
+
 # --- Tool 3: explain_change ------------------------------------------------------------------
 
 def explain_change(old_payload: dict, new_payload: dict) -> dict:

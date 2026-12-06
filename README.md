@@ -290,6 +290,25 @@ Saved readings are available in the board's photo history and in the SQLite
 `photo_captures` table; the CLI JSON includes the reading, source and provenance.
 Keep the project database for the recorded replay. No blind data are read.
 
+## Hosted demonstration and planning tools
+
+`python -m kitproof.web --public --host 0.0.0.0 --port 7860` runs the hosted mode used by the `Dockerfile`. No pairing link is needed: each browser receives its own private copy of the sample project (a random workspace cookie, kept for 24 hours), so one visitor's readings never change another visitor's plan. **Restore the original sample** in the sidebar resets that copy. Photo reading is limited to 20 photos a minute per visitor and two concurrent OCR jobs. Local mode keeps the printed pairing link exactly as before.
+
+```powershell
+docker build -t kitproof .
+docker run -p 7860:7860 kitproof
+```
+
+Three read-only tools sit on top of the same `Store` decision:
+
+| Tool | Where | What it answers |
+| --- | --- | --- |
+| What if this check passes? | Shift plan, Carton evidence (`GET /api/simulate`) | Which crews could be supplied if one named, unverified unit passed its check. Nothing is saved; an unreadable label is never simulated as stock. |
+| Plan history | Sidebar (`GET /api/timeline`) | Every saved plan with its crews, verified units and open checks. A photo reading links to the plan it was applied to, and the comparison shows exactly what that reading changed. Prepared sample scenarios are labelled as such. |
+| Download audit pack | Decision banner (`GET /api/audit-pack`) | A zip with `plan.json`, `pick-list.csv`, every cited source and photo crop, and `manifest.csv` with SHA-256 hashes so anyone can re-verify the evidence offline. |
+
+The plan search is exact but pruned: units of one item are interchangeable and reservations are fixed, so feasibility is monotone and a priority-ordered depth-first search with per-item bounds returns the same plan as full enumeration (checked against brute force on 2,500 random cases in `tests/test_allocation_search.py`). A 200-crew ranked import plans in milliseconds; an unranked import with too many equal plans returns `plan_too_large` instead of stalling the server.
+
 ## Remaining physical and team checks
 
 The Member 2/3 software is implemented: local OCR, paired phone uploads, crop and

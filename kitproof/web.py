@@ -12,11 +12,16 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import secrets
+import shutil
 import socket
 import sqlite3
 import tempfile
+import threading
+import time
 import zipfile
+from collections import deque
 from urllib.parse import urlsplit
 
 from starlette.applications import Starlette
@@ -33,6 +38,14 @@ from .store import ProjectError, Store
 
 STATIC = Path(__file__).with_name("web_assets")
 MAX_REQUEST = 17 * 1024 * 1024
+FONTS = {p.name for p in (STATIC / "fonts").glob("*.woff2")}
+WORKSPACE = re.compile(r"[A-Za-z0-9_-]{22,64}\Z")
+# Public demo limits: each visitor gets a private copy of the sample, OCR runs
+# at most two at a time, and one workspace may read at most 20 photos a minute.
+OCR_SLOTS = threading.BoundedSemaphore(2)
+OCR_PER_MINUTE = 20
+WORKSPACE_TTL = 24 * 3600
+MAX_WORKSPACES = 400
 
 
 def local_addresses():
@@ -43,11 +56,63 @@ def local_addresses():
         return []
 
 
-def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, hosts=None):
+def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, hosts=None,
+              public=False, workspaces=None):
+    """Build the web app.
+
+    Local mode (default) requires the printed pairing link. Public mode is for a
+    hosted demonstration: every browser gets its own private copy of the sample
+    project, so one visitor's readings never change another visitor's plan.
+    """
     token = token or secrets.token_urlsafe(24)
-    demo_data = seed(database) if demo else None
-    with Store(database) as store:
+    template = Path(database)
+    demo_data = seed(template) if (demo or public) else None
+    with Store(template) as store:
         PhotoFlow(store)
+        store.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    workspace_root = Path(workspaces or template.parent / "workspaces")
+    if public:
+        workspace_root.mkdir(parents=True, exist_ok=True)
+    workspace_lock = threading.Lock()
+    ocr_history = {}
+
+    def workspace_path(workspace):
+        return workspace_root / f"{workspace}.sqlite3"
+
+    def prune_workspaces():
+        now = time.time()
+        files = sorted(workspace_root.glob("*.sqlite3"), key=lambda p: p.stat().st_mtime)
+        for index, path in enumerate(files):
+            if now - path.stat().st_mtime > WORKSPACE_TTL or len(files) - index > MAX_WORKSPACES:
+                for suffix in ("", "-wal", "-shm"):
+                    Path(str(path) + suffix).unlink(missing_ok=True)
+
+    def open_workspace(workspace, *, reset=False):
+        path = workspace_path(workspace)
+        with workspace_lock:
+            if reset or not path.exists():
+                prune_workspaces()
+                for suffix in ("-wal", "-shm"):
+                    Path(str(path) + suffix).unlink(missing_ok=True)
+                partial = path.with_suffix(".tmp")
+                shutil.copyfile(template, partial)
+                os.replace(partial, path)
+            else:
+                os.utime(path)
+        return path
+
+    def database_for(request):
+        return request.state.database if public else template
+
+    def ocr_allowed(key):
+        now = time.monotonic()
+        recent = ocr_history.setdefault(key, deque())
+        while recent and now - recent[0] > 60:
+            recent.popleft()
+        if len(recent) >= OCR_PER_MINUTE:
+            return False
+        recent.append(now)
+        return True
 
     async def body(request):
         chunks, size = [], 0
@@ -70,7 +135,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             raise ProjectError("invalid_input", f"Provide a valid {key}")
         return value
 
-    def state(query):
+    def state(query, database):
         with Store(database) as store:
             projects = [r[0] for r in store.db.execute("SELECT DISTINCT project FROM snapshots ORDER BY project")]
             project = query.get("project") or ("two-halls" if "two-halls" in projects else next(iter(projects), ""))
@@ -109,10 +174,39 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     "ocr_available": bool(tesseract_command()), "demo": bool(demo_data and project == "two-halls")}
 
     async def api(request):
+        database = database_for(request)
         try:
             path = request.url.path
             if path == "/api/state":
-                return JSONResponse(await asyncio.to_thread(state, request.query_params))
+                result = await asyncio.to_thread(state, request.query_params, database)
+                result["public_demo"] = public
+                return JSONResponse(result)
+            if path == "/api/timeline":
+                project = required(request.query_params, "project")
+
+                def timeline():
+                    with Store(database) as store:
+                        return store.timeline(project)
+                return JSONResponse(await asyncio.to_thread(timeline))
+            if path == "/api/simulate":
+                query = request.query_params
+                project, snapshot, unit = required(query, "project"), required(query, "snapshot"), required(query, "unit")
+
+                def simulate():
+                    with Store(database) as store:
+                        return store.simulate(project, snapshot, unit)
+                return JSONResponse(await asyncio.to_thread(simulate))
+            if path == "/api/audit-pack":
+                query = request.query_params
+                project, snapshot = required(query, "project"), required(query, "snapshot")
+
+                def pack():
+                    with Store(database) as store:
+                        return store.audit_pack(project, snapshot)
+                content = await asyncio.to_thread(pack)
+                name = re.sub(r"[^A-Za-z0-9_-]+", "-", project)[:40] or "project"
+                return Response(content, media_type="application/zip", headers={
+                    "Content-Disposition": f'attachment; filename="kitproof-audit-{name}-{snapshot[5:17]}.zip"'})
             if path == "/api/sample-photo":
                 name = request.query_params.get("name")
                 if name not in {"j17-g1", "j17-r1", "j18-r2", "unreadable-r2"}:
@@ -150,6 +244,11 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 result.pop("content_base64", None)
                 return JSONResponse(result)
             data = await body(request)
+            if path == "/api/reset":
+                if not public:
+                    raise ProjectError("not_public", "Reset is only available in the hosted demonstration")
+                await asyncio.to_thread(open_workspace, request.state.workspace, reset=True)
+                return JSONResponse({"status": "reset"})
             if path == "/api/import":
                 project = required(data, "project")
                 files = data.get("files")
@@ -160,6 +259,8 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     raise ProjectError("too_large", "Each CSV file must be text under 1 MB")
                 if demo_data and project == demo_data["project"]:
                     raise ProjectError("sample_project", "Use a different project name so the sample stays available")
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}", project):
+                    raise ProjectError("invalid_project", "Use up to 64 letters, digits, spaces, dots, dashes or underscores")
 
                 def import_records():
                     with tempfile.TemporaryDirectory(prefix="kitproof-import-") as folder:
@@ -174,6 +275,8 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 with Store(database) as store:
                     flow = PhotoFlow(store)
                     if path == "/api/capture":
+                        if public and not ocr_allowed(request.state.workspace):
+                            raise ProjectError("rate_limited", "Too many photos in one minute; wait a moment and try again")
                         encoded = required(data, "image") if not isinstance(data.get("image"), str) else data["image"]
                         if len(encoded) > ((MAX_BYTES + 2) // 3) * 4:
                             raise ProjectError("too_large", "Choose an image under 12 MB")
@@ -181,21 +284,35 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                             content = base64.b64decode(encoded, validate=True)
                         except (binascii.Error, ValueError) as exc:
                             raise ProjectError("invalid_image", "The image upload is incomplete") from exc
-                        return flow.capture(project, snapshot, content, crop=data.get("crop"),
-                                            checked_station=data.get("checked_station"), tick=data.get("time"),
-                                            input_kind=data.get("input_kind", "uploaded_image"))
+                        with OCR_SLOTS:
+                            return flow.capture(project, snapshot, content, crop=data.get("crop"),
+                                                checked_station=data.get("checked_station"), tick=data.get("time"),
+                                                input_kind=data.get("input_kind", "uploaded_image"))
                     return flow.apply(project, snapshot, required(data, "capture_id"), replay=path == "/api/replay")
 
             return JSONResponse(await asyncio.to_thread(mutate))
         except (ValueError, OSError, sqlite3.Error) as exc:
             code = getattr(exc, "code", "invalid_input")
-            status = 404 if code.startswith("missing_") else 413 if code == "too_large" else 400
+            status = (404 if code.startswith("missing_") else 413 if code == "too_large"
+                      else 429 if code == "rate_limited" else 400)
             return JSONResponse({"error": {"code": code, "message": str(exc)}}, status_code=status)
+        except Exception as exc:  # never answer a browser with an HTML traceback page
+            import logging
+            logging.getLogger("kitproof").exception("Unexpected error on %s", request.url.path)
+            return JSONResponse({"error": {"code": "internal_error",
+                                           "message": f"KitProof could not finish this request ({type(exc).__name__}). Nothing was saved."}},
+                                status_code=500)
 
     async def page(request):
+        if request.url.path.startswith("/fonts/"):
+            font = request.path_params.get("name", "")
+            if font not in FONTS:
+                return JSONResponse({"error": {"code": "missing_font", "message": "Font not found"}}, status_code=404)
+            return Response((STATIC / "fonts" / font).read_bytes(), media_type="font/woff2",
+                            headers={"Cache-Control": "public, max-age=604800, immutable"})
         name = {"/": "index.html", "/capture": "index.html", "/print": "print.html",
                 "/labels": "labels.html", "/app.css": "app.css", "/app.js": "app.js",
-                "/print.js": "print.js", "/fonts/source-sans-3.woff2": "fonts/source-sans-3.woff2"}[request.url.path]
+                "/print.js": "print.js"}[request.url.path]
         mime = "font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css") else "text/javascript" if name.endswith("js") else "text/html"
         return Response((STATIC / name).read_bytes(), media_type=mime)
 
@@ -203,8 +320,10 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         ("/api/state", ["GET"]), ("/api/source", ["GET"]), ("/api/asset", ["GET"]),
         ("/api/sample-photo", ["GET"]), ("/api/records-template", ["GET"]), ("/api/import", ["POST"]),
         ("/api/change", ["GET"]), ("/api/capture", ["POST"]),
-        ("/api/observe", ["POST"]), ("/api/replay", ["POST"]))]
-    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/source-sans-3.woff2")]
+        ("/api/observe", ["POST"]), ("/api/replay", ["POST"]),
+        ("/api/timeline", ["GET"]), ("/api/simulate", ["GET"]), ("/api/audit-pack", ["GET"]),
+        ("/api/reset", ["POST"]))]
+    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/{name}")]
     routes += [Route("/health", lambda request: JSONResponse({"status": "ok"}))]
     app = Starlette(routes=routes)
     app.state.pairing_token = token
@@ -213,6 +332,23 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
     async def paired(request, call_next):
         if request.url.path == "/health":
             return await call_next(request)
+        if public:
+            workspace = request.cookies.get("kitproof_workspace", "")
+            fresh = not WORKSPACE.fullmatch(workspace)
+            if fresh:
+                workspace = secrets.token_urlsafe(24)
+            request.state.workspace = workspace
+            request.state.database = await asyncio.to_thread(open_workspace, workspace)
+            if request.method == "POST":
+                origin = request.headers.get("origin")
+                if not origin or urlsplit(origin).netloc != request.headers.get("host"):
+                    return JSONResponse({"error": {"code": "wrong_origin", "message": "Use the KitProof page"}}, status_code=403)
+            response = await call_next(request)
+            if fresh:
+                response.set_cookie("kitproof_workspace", workspace, httponly=True, samesite="lax",
+                                    secure=request.headers.get("x-forwarded-proto", request.url.scheme) == "https",
+                                    max_age=WORKSPACE_TTL)
+            return secure_headers(request, response)
         supplied = request.query_params.get("token", "")
         if supplied and hmac.compare_digest(supplied, token) and request.method == "GET" and request.url.path == "/":
             response = RedirectResponse("/", status_code=303)
@@ -225,13 +361,20 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             if not origin or urlsplit(origin).netloc != request.headers.get("host"):
                 return JSONResponse({"error": {"code": "wrong_origin", "message": "Use the paired KitProof page"}}, status_code=403)
         response = await call_next(request)
-        response.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+        return secure_headers(request, response)
+
+    def secure_headers(request, response):
+        if not request.url.path.startswith("/fonts/"):
+            response.headers["Cache-Control"] = "no-store"
+        response.headers.update({ "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
-            "Content-Security-Policy": "default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+            "Content-Security-Policy": "default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors " + ("https://huggingface.co" if public else "'none'") + "; base-uri 'none'; form-action 'self'"})
+        if public:
+            del response.headers["X-Frame-Options"]
         return response
 
     app.add_middleware(BaseHTTPMiddleware, dispatch=paired)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts or ["localhost", "127.0.0.1", "[::1]", *local_addresses()])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts or (["*"] if public else ["localhost", "127.0.0.1", "[::1]", *local_addresses()]))
     return app
 
 
@@ -241,8 +384,17 @@ def main(argv=None):
     parser.add_argument("--db", default=".kitproof/kitproof.sqlite3")
     parser.add_argument("--demo", action="store_true", help="Seed the explicitly synthetic two-hall replay")
     parser.add_argument("--host", default="127.0.0.1", help="Use 0.0.0.0 for a phone on the same trusted network")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8765)))
+    parser.add_argument("--public", action="store_true",
+                        help="Hosted demonstration: no pairing, a private sample copy per browser")
     args = parser.parse_args(argv)
+    if args.public:
+        hosts = [h.strip() for h in os.environ.get("KITPROOF_ALLOWED_HOSTS", "*").split(",") if h.strip()]
+        app = build_app(args.db, public=True, hosts=hosts)
+        print(f"KitProof public demo on http://{args.host}:{args.port}/", flush=True)
+        uvicorn.run(app, host=args.host, port=args.port, access_log=False, proxy_headers=True,
+                    forwarded_allow_ips="*")
+        return
     token = os.environ.get("KITPROOF_PAIRING_TOKEN") or secrets.token_urlsafe(24)
     app = build_app(args.db, token=token, demo=args.demo, hosts=["localhost", "127.0.0.1", "[::1]", *local_addresses(), args.host])
     print(f"KitProof: http://127.0.0.1:{args.port}/?token={token}", flush=True)

@@ -169,7 +169,7 @@ class PhotoFlow:
             tick = assessment["as_of_time"] + 1
         if type(tick) is not int or tick < 0:
             raise ProjectError("invalid_time", "Capture time must be a nonnegative integer project tick")
-        if input_kind not in {"uploaded_image", "synthetic_test_image"}:
+        if not isinstance(input_kind, str) or input_kind not in {"uploaded_image", "synthetic_test_image"}:
             raise ProjectError("invalid_input_kind", "Use uploaded_image or synthetic_test_image")
         # Committed development cards can never be presented as genuine uploads.
         digest = hashlib.sha256(content).hexdigest()

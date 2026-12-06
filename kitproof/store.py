@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 
 from .import_csv import corroborate, read_project
-from .tools import SCHEMA_VERSION, assess_staging, observe_delivery, explain_change
+from .tools import SCHEMA_VERSION, assess_staging, observe_delivery, explain_change, simulate_check
 
 
 def canonical(value):
@@ -26,8 +26,14 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(self.path, timeout=10)
         self.db.row_factory = sqlite3.Row
+        # WAL lets readers continue while one visitor saves a reading.
+        try:
+            self.db.execute("PRAGMA journal_mode=WAL")
+        except sqlite3.DatabaseError:
+            pass
         self.db.executescript('''
             PRAGMA foreign_keys=ON;
+            PRAGMA busy_timeout=10000;
             CREATE TABLE IF NOT EXISTS sources (
                 project TEXT NOT NULL, ref TEXT NOT NULL, metadata TEXT NOT NULL,
                 content BLOB NOT NULL, PRIMARY KEY(project, ref));
@@ -238,3 +244,87 @@ class Store:
         return dict(result, project=project, old_snapshot=old_snapshot, new_snapshot=new_snapshot,
                     changed_findings=changed,
                     cited_sources=sorted(self._references(old) | self._references(new)))
+
+    def simulate(self, project, snapshot, unit_id):
+        """Hypothetical plan if one pending check passed. Nothing is written."""
+        return dict(simulate_check(self.load(project, snapshot), unit_id), project=project, snapshot=snapshot)
+
+    def timeline(self, project, limit=40):
+        """Saved plans oldest first, each with the crews it could promise."""
+        rows = self.db.execute("SELECT snapshot_id FROM snapshots WHERE project=? ORDER BY rowid DESC LIMIT ?",
+                               (project, limit)).fetchall()
+        # A photo reading records the plan it was applied to; that plan is its parent.
+        parents = {}
+        try:
+            for capture, child in self.db.execute(
+                    "SELECT c.payload, a.snapshot FROM photo_applications a JOIN photo_captures c "
+                    "ON c.project=a.project AND c.capture_id=a.capture_id WHERE a.project=?", (project,)):
+                base = json.loads(capture).get("base_snapshot")
+                if base and base != child:
+                    parents.setdefault(child, base)
+        except sqlite3.OperationalError:
+            pass  # no photo tables yet: every plan came from an import or a trusted save
+        entries = []
+        for (snapshot,) in reversed(rows):
+            assessment = self.assess(project, snapshot)
+            entries.append({"snapshot": snapshot, "parent": parents.get(snapshot),
+                            "origin": "photo_reading" if snapshot in parents else "records",
+                            "promised_halls": assessment["proposal"]["promised_halls"],
+                            "tied_plans": assessment["tied_plans"],
+                            "verified_units": len(assessment["eligible_units"]),
+                            "tracked_units": len(assessment["findings"]),
+                            "open_checks": len(assessment["review_requests"]),
+                            "evidence_completeness": assessment["confidence"]["score"],
+                            "as_of_time": assessment["as_of_time"]})
+        return {"project": project, "schema_version": SCHEMA_VERSION, "entries": entries}
+
+    def audit_pack(self, project, snapshot):
+        """A self-verifying zip: the plan, the pick list and every cited source with its SHA-256."""
+        import csv
+        import io
+        import zipfile
+        assessment = self.assess(project, snapshot)
+        output = io.BytesIO()
+        manifest = io.StringIO()
+        writer = csv.writer(manifest)
+        writer.writerow(["reference", "kind", "file", "sha256", "path"])
+        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+            for index, ref in enumerate(assessment["source_references"]):
+                row = self.db.execute("SELECT metadata, content FROM sources WHERE project=? AND ref=?",
+                                      (project, ref)).fetchone()
+                metadata, content = json.loads(row[0]), row[1]
+                digest = hashlib.sha256(content).hexdigest()
+                if digest != metadata["file_hash"]:
+                    raise ProjectError("source_corrupt", f"Stored source {ref} no longer matches its hash")
+                kind = metadata.get("kind", "record")
+                extension = (".png" if content.startswith(b"\x89PNG") else ".jpg" if content.startswith(b"\xff\xd8")
+                             else ".json" if kind == "observation" else Path(metadata.get("file", "")).suffix or ".bin")
+                path = f"sources/{index:03d}-{kind}{extension}"
+                archive.writestr(path, content)
+                writer.writerow([ref, kind, metadata.get("file", ""), digest, path])
+                asset = metadata.get("asset_ref")
+                if asset and asset not in assessment["source_references"]:
+                    crop = self.db.execute("SELECT content FROM sources WHERE project=? AND ref=?",
+                                           (project, asset)).fetchone()
+                    if crop:
+                        crop_path = f"sources/{index:03d}-crop.png"
+                        archive.writestr(crop_path, crop[0])
+                        writer.writerow([asset, "asset", "crop.png", hashlib.sha256(crop[0]).hexdigest(), crop_path])
+            picks = io.StringIO()
+            pick_writer = csv.writer(picks)
+            pick_writer.writerow(["crew", "physical_unit", "project_item", "rack", "evidence"])
+            for hall, info in sorted(assessment["halls"].items()):
+                for pick in info["picks"]:
+                    pick_writer.writerow([hall, pick["unit_id"], pick["item_id"], pick["station"],
+                                          " ".join(pick["evidence"])])
+            archive.writestr("pick-list.csv", picks.getvalue())
+            archive.writestr("manifest.csv", manifest.getvalue())
+            archive.writestr("plan.json", json.dumps(assessment, indent=2, sort_keys=True))
+            archive.writestr("VERIFY.txt",
+                "KitProof audit pack - advisory staging proposal, not a reservation.\n"
+                f"Project: {project}\nSaved plan: {snapshot}\n"
+                f"Crews with a complete kit: {', '.join(assessment['proposal']['promised_halls']) or 'none'}\n\n"
+                "Every file under sources/ is listed in manifest.csv with its SHA-256.\n"
+                "Recompute each hash (for example: sha256sum sources/*) and compare it with the manifest\n"
+                "to confirm that the evidence behind each pick is unchanged.\n")
+        return output.getvalue()
