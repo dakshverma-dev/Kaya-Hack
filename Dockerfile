@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements-hosted.txt
 
 COPY --chown=kitproof:kitproof kitproof ./kitproof
 COPY --chown=kitproof:kitproof fixtures ./fixtures
+COPY --chown=kitproof:kitproof data/dev ./data/dev
 COPY --chown=kitproof:kitproof run_mcp.py ./
 
 USER kitproof

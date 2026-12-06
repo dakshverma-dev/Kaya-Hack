@@ -137,21 +137,28 @@ def allocate(eligible_unit_ids, reservations, requirements: Requirements,
     ordered = list(dict.fromkeys(h for h in ranked if h in halls))
     ordered += [h for h in halls if h not in ordered]
 
+    # Units of one item are interchangeable; bucket them once instead of rescanning the pool.
+    free_by_item = {}
+    for unit in free:  # already sorted, so each bucket stays sorted
+        free_by_item.setdefault(items.get(unit), []).append(unit)
+    held_by = {}
+    for unit, owner in sorted(reserved.items()):
+        held_by.setdefault((owner, items.get(unit)), []).append(unit)
+
     def assign(plan):
-        pool = list(free)
+        taken = {}
         picks = {}
         for hall in (h for h in ordered if h in plan):
             picks[hall] = []
             for item, amount in sorted(requirements.lines(hall).items()):
-                held = sorted(u for u, owner in reserved.items()
-                              if owner == hall and items.get(u) == item)
-                selected = held[:amount]
+                selected = held_by.get((hall, item), [])[:amount]
                 needed = amount - len(selected)
-                candidates = [u for u in pool if items.get(u) == item]
-                if len(candidates) < needed:
+                bucket = free_by_item.get(item, [])
+                start = taken.get(item, 0)
+                if len(bucket) - start < needed:
                     return None
-                selected += candidates[:needed]
-                pool = [u for u in pool if u not in selected]
+                selected = selected + bucket[start:start + needed]
+                taken[item] = start + needed
                 picks[hall].extend(selected)
         return {hall: tuple(units) for hall, units in picks.items()}
 
@@ -169,14 +176,20 @@ def allocate(eligible_unit_ids, reservations, requirements: Requirements,
     chosen = () if human_tie else tied[0]
     assignments = assign(chosen)
     used = {u for units in assignments.values() for u in units}
+    free_left, owned_left = {}, {}
+    for unit in eligible - used:
+        item = items.get(unit)
+        if unit in reserved:
+            owned_left[(reserved[unit], item)] = owned_left.get((reserved[unit], item), 0) + 1
+        else:
+            free_left[item] = free_left.get(item, 0) + 1
     gaps = {}
     for hall in halls:
         if hall in chosen:
             continue
         gap = 0
         for item, amount in requirements.lines(hall).items():
-            available = sum(items.get(u) == item for u in eligible - used
-                            if u not in reserved or reserved[u] == hall)
+            available = free_left.get(item, 0) + owned_left.get((hall, item), 0)
             gap += max(0, amount - available)
         gaps[hall] = gap
     return Allocation(chosen, assignments, gaps,

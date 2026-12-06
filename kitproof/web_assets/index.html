@@ -54,6 +54,18 @@
             >—</span
           >
         </button>
+        <button type="button" class="nav-item" data-view="checks">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6h11M9 12h11M9 18h11" />
+            <path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5 2.5-2.5" /></svg
+          >Storekeeper checks<span id="nav-checks-count" class="nav-count">—</span>
+        </button>
+        <button type="button" class="nav-item" data-view="proof">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z" />
+            <path d="m8.5 12 2.5 2.5 4.5-5" /></svg
+          >Accuracy &amp; system
+        </button>
       </nav>
       <div class="sidebar-bottom">
         <button id="how-open" type="button" class="nav-item">
@@ -104,12 +116,20 @@
               each pick.
             </p>
           </div>
+          <div class="heading-actions">
+          <button id="event-open" class="secondary" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M4 12h10M4 17h7" />
+              <circle cx="18" cy="16" r="3.5" /></svg
+            >Record stock event
+          </button>
           <button id="capture-open" class="primary" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 5h8l2 3h3v12H3V8h3Z" />
               <circle cx="12" cy="13" r="4" /></svg
             >Add carton photo
           </button>
+          </div>
         </div>
         <div
           id="notice"
@@ -314,6 +334,17 @@
           class="view-panel hidden"
           aria-labelledby="evidence-title"
         >
+          <section id="reconcile" class="reconcile" aria-labelledby="reconcile-title">
+            <div class="section-heading">
+              <div>
+                <h2 id="reconcile-title">From delivery note to pick list</h2>
+                <p class="muted">Where claimed stock stops being usable, item by item.</p>
+              </div>
+              <span id="reconcile-summary" class="small-count"></span>
+            </div>
+            <div id="funnels" class="funnels"></div>
+            <ul id="reconcile-issues" class="reconcile-issues"></ul>
+          </section>
           <div class="section-heading">
             <div>
               <h2 id="evidence-title">Every carton, with its proof</h2>
@@ -378,6 +409,15 @@
             </button>
           </div>
           <div id="record-groups"></div>
+          <section id="priority-lab" class="priority-lab" aria-labelledby="priority-title">
+            <div>
+              <h3 id="priority-title">What if the shift priority changed?</h3>
+              <p class="muted">Try another order without changing the schedule record.</p>
+            </div>
+            <div id="priority-order" class="priority-order"></div>
+            <button id="priority-run" type="button" class="secondary">Show the plan for this order</button>
+            <div id="priority-result" class="simulation hidden" aria-live="polite"></div>
+          </section>
           <div class="template-note">
             <p>Starting your own project?</p>
             <a href="/api/records-template" class="text-link" download
@@ -412,6 +452,40 @@
               <button id="compare-close" type="button" class="icon-button" aria-label="Close comparison">×</button>
             </div>
             <div id="compare-content"></div>
+          </section>
+        </section>
+        <section id="view-checks" class="view-panel hidden" aria-labelledby="checks-title">
+          <div class="section-heading">
+            <div>
+              <h2 id="checks-title">The storekeeper’s round</h2>
+              <p class="muted">Every open check, most useful first. Assign it, note progress, print the round.</p>
+            </div>
+            <a id="checklist-link" class="button secondary" href="/checklist" target="_blank" rel="noopener">Print the round ↗</a>
+          </div>
+          <div class="checks-legend">
+            <span class="pill impact">Could change the plan</span>
+            <span class="muted">Marking a check done records the handoff. Only a new photo or record changes the plan.</span>
+          </div>
+          <ol id="check-list" class="check-list"></ol>
+        </section>
+        <section id="view-proof" class="view-panel hidden" aria-labelledby="proof-title">
+          <div class="section-heading">
+            <div>
+              <h2 id="proof-title">How often is KitProof right?</h2>
+              <p id="proof-caveat" class="muted"></p>
+            </div>
+            <button id="proof-run" type="button" class="secondary">Run the 24 scenes again</button>
+          </div>
+          <div id="scorecard" class="scorecard"></div>
+          <div id="scene-grid" class="scene-grid"></div>
+          <section class="system-card" aria-labelledby="system-title">
+            <div class="section-heading">
+              <div>
+                <h2 id="system-title">System card</h2>
+                <p class="muted">Models, versions, measured speed and cost on this server.</p>
+              </div>
+            </div>
+            <div id="system" class="system-grid"></div>
           </section>
         </section>
         <footer class="app-footer">
@@ -630,6 +704,36 @@
         <button id="import-submit" type="submit" class="primary full">
           Import &amp; open project
         </button>
+      </form>
+    </dialog>
+    <dialog id="event-dialog" aria-labelledby="event-title">
+      <form id="event-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">From the floor</p>
+            <h2 id="event-title">Record a stock event</h2>
+          </div>
+          <button id="event-close" type="button" class="icon-button" aria-label="Close stock event">×</button>
+        </div>
+        <p class="muted">An issue, hold, release, move or reservation creates a new saved plan with its own source record.</p>
+        <div class="field-row">
+          <label>What happened<select id="event-type">
+            <option value="issued">Issued to the floor</option>
+            <option value="quarantined">Put on hold (quarantine)</option>
+            <option value="released">Released from hold</option>
+            <option value="transferred">Moved to another rack</option>
+            <option value="reserved">Reserved for a crew</option>
+          </select></label>
+          <label>Physical unit<select id="event-unit"></select></label>
+        </div>
+        <div class="field-row">
+          <label id="event-crew-field" class="hidden">Crew<select id="event-crew"></select></label>
+          <label id="event-rack-field" class="hidden">New rack<input id="event-rack" maxlength="8" placeholder="For example, R3" autocomplete="off" /></label>
+        </div>
+        <label>Note for the record<input id="event-note" maxlength="200" placeholder="Optional, for example: damaged corner, taken by crew A" autocomplete="off" /></label>
+        <p id="event-help" class="field-note"></p>
+        <p id="event-error" class="error" role="alert"></p>
+        <button id="event-submit" type="submit" class="primary full">Save event &amp; update plan</button>
       </form>
     </dialog>
     <dialog id="account-dialog" aria-labelledby="account-title">

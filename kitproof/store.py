@@ -1,17 +1,25 @@
 """Project-scoped immutable evidence, event identities and content-addressed snapshots."""
 import base64
 import copy
+import re
 import hashlib
 import json
 import sqlite3
 from pathlib import Path
 
 from .import_csv import corroborate, read_project
-from .tools import SCHEMA_VERSION, assess_staging, observe_delivery, explain_change, simulate_check
+from .tools import (SCHEMA_VERSION, assess_staging, observe_delivery, explain_change, simulate_check,
+                    simulate_priority, ranked_checks, reconcile)
 
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def spreadsheet_safe(value):
+    """Neutralise spreadsheet formulas in exported cells (CSV/formula injection)."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
 class ProjectError(ValueError):
@@ -45,6 +53,9 @@ class Store:
                 PRIMARY KEY(project, snapshot_id));
             CREATE TABLE IF NOT EXISTS imports (
                 project TEXT PRIMARY KEY, payload TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS check_tasks (
+                project TEXT NOT NULL, check_key TEXT NOT NULL, payload TEXT NOT NULL,
+                PRIMARY KEY(project, check_key));
         ''')
 
     def close(self):
@@ -301,7 +312,7 @@ class Store:
                              else ".json" if kind == "observation" else Path(metadata.get("file", "")).suffix or ".bin")
                 path = f"sources/{index:03d}-{kind}{extension}"
                 archive.writestr(path, content)
-                writer.writerow([ref, kind, metadata.get("file", ""), digest, path])
+                writer.writerow([spreadsheet_safe(v) for v in (ref, kind, metadata.get("file", ""), digest, path)])
                 asset = metadata.get("asset_ref")
                 if asset and asset not in assessment["source_references"]:
                     crop = self.db.execute("SELECT content FROM sources WHERE project=? AND ref=?",
@@ -315,8 +326,8 @@ class Store:
             pick_writer.writerow(["crew", "physical_unit", "project_item", "rack", "evidence"])
             for hall, info in sorted(assessment["halls"].items()):
                 for pick in info["picks"]:
-                    pick_writer.writerow([hall, pick["unit_id"], pick["item_id"], pick["station"],
-                                          " ".join(pick["evidence"])])
+                    pick_writer.writerow([spreadsheet_safe(v) for v in (hall, pick["unit_id"], pick["item_id"],
+                                                                    pick["station"], " ".join(pick["evidence"]))])
             archive.writestr("pick-list.csv", picks.getvalue())
             archive.writestr("manifest.csv", manifest.getvalue())
             archive.writestr("plan.json", json.dumps(assessment, indent=2, sort_keys=True))
@@ -328,3 +339,86 @@ class Store:
                 "Recompute each hash (for example: sha256sum sources/*) and compare it with the manifest\n"
                 "to confirm that the evidence behind each pick is unchanged.\n")
         return output.getvalue()
+
+    EVENT_TYPES = {"issued", "quarantined", "released", "transferred", "reserved"}
+    STATION = re.compile(r"[A-Z][A-Z0-9-]{0,7}\Z")
+
+    def record_event(self, project, snapshot, event_type, unit_id, hall=None, note="", *, now=None):
+        """Record a floor event (issue, hold, release, transfer, reservation) as a new snapshot.
+
+        The event gets its own archived source row, so it is cited like any imported
+        record. Newer events win; a reservation that conflicts with an existing owner
+        is refused by the same decision rules that validate every snapshot.
+        """
+        payload = self.load(project, snapshot)
+        if event_type not in self.EVENT_TYPES:
+            raise ProjectError("invalid_event", "Choose issued, quarantined, released, transferred or reserved")
+        known = ({r["unit_id"] for r in payload.get("tally", []) + (payload.get("slip") or [])}
+                 | {o["unit_id"] for o in payload.get("observations", []) if o.get("unit_id")})
+        if not isinstance(unit_id, str) or unit_id not in known:
+            raise ProjectError("unknown_unit", "Choose a physical unit that appears in this project's records")
+        hall = (hall or "").strip().upper() or None if isinstance(hall, (str, type(None))) else None
+        if event_type == "reserved":
+            if hall not in payload.get("requirements", {}):
+                raise ProjectError("invalid_crew", "Reserve the unit for one of this project's crews")
+        elif event_type == "transferred":
+            if not hall or not self.STATION.fullmatch(hall):
+                raise ProjectError("invalid_station", "Give the rack the unit moved to, such as R3")
+        else:
+            hall = None
+        note = (note or "").strip()[:200] if isinstance(note, str) else ""
+        ticks = [o["time"] for o in payload.get("observations", []) + payload.get("events", [])]
+        tick = int(now) if now is not None else self.assess(project, snapshot)["as_of_time"] + 1
+        tick = max([tick] + [t + 1 for t in ticks])
+        row = {"event_id": "", "type": event_type, "unit_id": unit_id, "time": str(tick), "hall": hall or ""}
+        row["event_id"] = "floor-" + hashlib.sha256(canonical(dict(row, note=note, base=snapshot)).encode()).hexdigest()[:20]
+        raw = canonical({"row": dict(row, note=note), "entered_by": "floor"}).encode()
+        ref = "operator:" + hashlib.sha256(raw).hexdigest()
+        event = {"event_id": row["event_id"], "type": event_type, "unit_id": unit_id, "time": tick,
+                 "hall": hall, "source": ref}
+        payload["events"] = payload.get("events", []) + [event]
+        try:
+            assess_staging(payload)
+        except ValueError as exc:
+            raise ProjectError("event_conflict", str(exc)) from exc
+        with self.db:
+            self._source(project, ref, {"kind": "operator_event", "file": "floor entry",
+                                        "row": dict(row, note=note),
+                                        "file_hash": hashlib.sha256(raw).hexdigest()}, raw)
+            new_snapshot = self._save(project, corroborate(payload))
+        return {"snapshot": new_snapshot, "event": event, "source": ref,
+                "assessment": self.assess(project, new_snapshot),
+                "change": self.compare(project, snapshot, new_snapshot)}
+
+    def reconcile(self, project, snapshot):
+        return dict(reconcile(self.load(project, snapshot), self.assess(project, snapshot)),
+                    project=project, snapshot=snapshot)
+
+    def simulate_order(self, project, snapshot, order):
+        return dict(simulate_priority(self.load(project, snapshot), order), project=project, snapshot=snapshot)
+
+    TASK_STATUS = {"open", "in_progress", "done", "cannot_find"}
+
+    def checks(self, project, snapshot):
+        """Pending checks, most useful first, with the storekeeper's progress notes."""
+        tasks = {row[0]: json.loads(row[1]) for row in self.db.execute(
+            "SELECT check_key, payload FROM check_tasks WHERE project=?", (project,))}
+        out = []
+        for rank, check in enumerate(ranked_checks(self.load(project, snapshot)), 1):
+            key = check.get("unit_id") or check.get("source") or f"check-{rank}"
+            out.append(dict(check, key=key, rank=rank,
+                            task=tasks.get(key, {"status": "open", "assignee": "", "note": "", "updated_at": None})))
+        return {"project": project, "snapshot": snapshot, "checks": out,
+                "note": "Marking a check done records the handoff. Only a new photo or record changes the plan."}
+
+    def update_check(self, project, key, status, assignee="", note="", *, now=None):
+        if not isinstance(key, str) or not 0 < len(key) <= 200:
+            raise ProjectError("invalid_check", "Choose a check")
+        if status not in self.TASK_STATUS:
+            raise ProjectError("invalid_status", "Use open, in_progress, done or cannot_find")
+        clean = lambda v, n: (v or "").strip()[:n] if isinstance(v, str) else ""
+        task = {"status": status, "assignee": clean(assignee, 60), "note": clean(note, 300),
+                "updated_at": int(now if now is not None else __import__("time").time())}
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO check_tasks VALUES (?, ?, ?)", (project, key, canonical(task)))
+        return task

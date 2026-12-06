@@ -299,6 +299,19 @@ docker build -t kitproof .
 docker run -p 7860:7860 kitproof
 ```
 
+### Floor tools, accuracy and the remote MCP server
+
+| Feature | Where | What it does |
+| --- | --- | --- |
+| Record stock event | Page heading (`POST /api/event`) | Issue, hold, release, move or reserve a unit from the floor. The event gets its own archived `operator:` source row and creates a new saved plan with a change explanation. Newer events win, an issue is terminal, and a reservation that conflicts with an existing owner is refused. |
+| From delivery note to pick list | Carton evidence (`GET /api/reconcile`) | Per item: on the delivery note → accepted tally → readable sighting → verified → picked, with every discrepancy (claim only, paperwork gap, never sighted, unknown unit, quantity mismatch, issued, on hold, two racks) linked to its record. |
+| Storekeeper checks | Sidebar (`GET /api/checks`, `POST /api/checks/update`, `/checklist`) | Every open check, ranked by whether it could change the plan, with assignee, status and a floor note, plus a printable round. Marking a check done records the handoff only; the plan changes only with new evidence. |
+| What if the shift priority changed? | Project records (`GET /api/simulate-priority`) | The plan under another crew order, without touching the schedule record. |
+| Accuracy & system | Sidebar (`GET /api/evaluation`, `GET /api/system`) | Re-runs the 24 development scenes live for KitProof and the delivery-note count, shows the recorded Gemma baseline beside them, and lists every model and engine with measured latency and cost. Labelled as development scenes, not blind or field accuracy. |
+| Remote MCP server | `https://<host>/mcp` | Streamable HTTP (stateless, JSON) with the stdio tools plus `reconcile_delivery`, `list_checks` and `simulate_check`, on a sample copy. Connect any MCP client to the URL; the sample snapshot IDs are on the Accuracy & system page. |
+
+Large imports stay responsive: the next-check search simulates one extra unit per (item, owner) group instead of per unit, allocation buckets interchangeable units, and the unverified-unit pass is linear. A 3,000-unit, 30-crew import assesses in about 0.4 s (previously 6.8 s). Exported CSV cells that start with `=`, `+`, `-` or `@` are neutralised against spreadsheet formula injection.
+
 ### Accounts
 
 The hosted app has email and password accounts (`/login`). Passwords are hashed with scrypt; a session is an HMAC-signed, 14-day cookie that names the account and its session version, so **Sign out everywhere** and a password change revoke older sessions. Five wrong passwords lock the account for 15 minutes, sign-in attempts are rate-limited per network, and wrong-email and wrong-password errors are identical. Each account owns a workspace database that is saved to a private **Vercel Blob** store after every change (`BLOB_READ_WRITE_TOKEN`; a local folder otherwise) and refreshed when another server instance changed it. Signing up keeps the sample the visitor was working on as a guest. The account dialog changes the password, signs out everywhere or deletes the account and its data. Guests still get a private one-day sample copy without signing up.

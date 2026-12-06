@@ -5,6 +5,8 @@ All decisions use Store, the same service called by the MCP tools.
 """
 import argparse
 import asyncio
+import contextlib
+import statistics
 import base64
 import binascii
 import hmac
@@ -42,7 +44,18 @@ STATIC = Path(__file__).with_name("web_assets")
 MAX_REQUEST = 17 * 1024 * 1024
 FONTS = {p.name for p in (STATIC / "fonts").glob("*.woff2")}
 WORKSPACE = re.compile(r"g-[A-Za-z0-9_-]{22,64}\Z")  # guest workspaces; accounts use u-
-MUTATING = {"/api/capture", "/api/observe", "/api/replay", "/api/import", "/api/reset"}
+MUTATING = {"/api/capture", "/api/observe", "/api/replay", "/api/import", "/api/reset",
+            "/api/event", "/api/checks/update"}
+DEV_MANIFEST = Path(__file__).resolve().parent.parent / "data" / "dev" / "manifest.json"
+# Recorded single-prompt model baseline (docs/DEVELOPMENT_RESULTS.md, prompts-and-docs branch,
+# 6 Dec 2026, product commit 2f55bd7). Kept as recorded; it is not re-run on the server.
+RECORDED_MODEL_BASELINE = {
+    "system": "gemma3:4b single prompt (recorded)", "recorded": True, "scenes": 24,
+    "exact": {"num": 2, "den": 24}, "false_ready": {"num": 8, "den": 23},
+    "decisive_coverage": {"num": 2, "den": 17}, "sent_to_review": {"num": 0, "den": 7},
+    "next_check_ok": {"num": 0, "den": 6}, "unsupported_units": 18, "invalid_promised_halls": 28,
+    "system_failures": 0, "latency_ms": {"cold_mean": 10150.752, "warm_mean": 10790.981},
+    "cost_per_run_usd": 0.0}
 MAX_WORKSPACE_BYTES = 60 * 1024 * 1024
 AI_PER_MINUTE = 12
 # Public demo limits: each visitor gets a private copy of the sample, OCR runs
@@ -84,6 +97,8 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
     auth_history = {}
     ai_cache = {}
     remote_versions = {}
+    metrics = {"decision_ms": deque(maxlen=300), "ocr_ms": deque(maxlen=300), "model_ms": deque(maxlen=300)}
+    evaluation_cache = {}
     accounts = None
     if public:
         data_root = template.parent / "account-data"
@@ -211,6 +226,9 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             raise ProjectError("invalid_input", f"Provide a valid {key}")
         return value
 
+    def query_flag(request, name):
+        return request.query_params.get(name) in {"1", "true", "yes"}
+
     def state(query, database):
         with Store(database) as store:
             projects = [r[0] for r in store.db.execute("SELECT DISTINCT project FROM snapshots ORDER BY project")]
@@ -220,7 +238,10 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             snapshots = [r[0] for r in rows]
             selected = query.get("snapshot") or (demo_data["snapshots"]["b_only"]
                         if demo_data and project == demo_data["project"] else next(iter(snapshots), None))
+            started = time.perf_counter()
             assessment = store.assess(project, selected) if selected else None
+            if assessment:
+                metrics["decision_ms"].append((time.perf_counter() - started) * 1000)
             captures = PhotoFlow(store).list(project)
             payload = store.load(project, selected) if selected else {}
             labels = {v: k for k, v in demo_data["snapshots"].items()} if demo_data and project == demo_data["project"] else {}
@@ -261,6 +282,74 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 result["ai"] = assistant.status()
                 result["storage"] = accounts.storage.kind if accounts else "local"
                 return JSONResponse(result)
+            if path in {"/api/reconcile", "/api/checks", "/api/simulate-priority"}:
+                query = request.query_params
+                project, snapshot = required(query, "project"), required(query, "snapshot")
+
+                def read():
+                    with Store(database) as store:
+                        if path == "/api/reconcile":
+                            return store.reconcile(project, snapshot)
+                        if path == "/api/checks":
+                            return store.checks(project, snapshot)
+                        order = [h.strip() for h in required(query, "order").split(",") if h.strip()]
+                        return store.simulate_order(project, snapshot, order)
+                return JSONResponse(await asyncio.to_thread(read))
+            if path == "/api/evaluation":
+                if "report" not in evaluation_cache or query_flag(request, "refresh"):
+                    from .evaluate import evaluate
+                    report = await asyncio.to_thread(evaluate, DEV_MANIFEST, ("kitproof", "slip_count"))
+                    for system in report["systems"]:
+                        system.pop("run_metadata", None)
+                    report["manifest"] = "data/dev/manifest.json"
+                    if report.get("commit", "unknown").startswith("unknown"):
+                        report["commit"] = (os.environ.get("VERCEL_GIT_COMMIT_SHA") or "deployed build")[:12]
+                    manifest = json.loads(DEV_MANIFEST.read_text(encoding="utf-8"))
+                    report["descriptions"] = {s["id"]: s.get("description", "") for s in manifest["scenes"]}
+                    report["recorded_baselines"] = [RECORDED_MODEL_BASELINE]
+                    report["caveat"] = ("Team-authored typed development scenes, not blind, photo or field accuracy. "
+                                        "KitProof and the slip-count baseline are re-run live on this server; "
+                                        "the model baseline is the recorded 6 Dec 2026 run.")
+                    evaluation_cache["report"] = report
+                return JSONResponse(evaluation_cache["report"])
+            if path == "/api/system":
+                def summary(values):
+                    values = list(values)
+                    if not values:
+                        return None
+                    ordered = sorted(values)
+                    return {"samples": len(values), "mean": round(statistics.fmean(values), 2),
+                            "p95": round(ordered[min(len(ordered) - 1, int(0.95 * len(ordered)))], 2)}
+                from .photos import tesseract_command, library_reader
+                engine = "unavailable"
+                command = tesseract_command()
+                if command:
+                    try:
+                        import subprocess
+                        engine = subprocess.run([command, "--version"], capture_output=True, text=True,
+                                                timeout=5).stdout.splitlines()[0]
+                    except Exception:
+                        engine = "tesseract (version unknown)"
+                elif library_reader():
+                    engine = library_reader().tesseract_version().splitlines()[0] + " (in-process)"
+                from . import tools as _tools
+                return JSONResponse({
+                    "decision_engine": {"name": "KitProof eligibility + exact pruned allocation",
+                                        "schema": _tools.SCHEMA_VERSION, "latency_ms": summary(metrics["decision_ms"]),
+                                        "cost_usd": 0},
+                    "label_reader": {"name": engine, "settings": "English, page segmentation 11, word score >= 85",
+                                     "latency_ms": summary(metrics["ocr_ms"]), "cost_usd": 0,
+                                     "runs": "On this server; images are not sent anywhere"},
+                    "models": dict(assistant.status(), latency_ms=summary(metrics["model_ms"]),
+                                   cost="Billed by the Hugging Face provider per token; no KitProof markup",
+                                   role="Advisory explanations and cross-checks only"),
+                    "mcp": {"endpoint": "/mcp", "transport": "Streamable HTTP (stateless, JSON)",
+                            "tools": ["assess_staging", "observe_delivery", "explain_change", "reconcile_delivery",
+                                      "list_checks", "simulate_check", "resolve_source"],
+                            "project": demo_data["project"] if demo_data else None,
+                            "snapshots": demo_data["snapshots"] if demo_data else {}},
+                    "storage": accounts.storage.kind if accounts else "local",
+                    "measured_on": "this server instance since it started"})
             if path == "/api/auth/me":
                 account = getattr(request.state, "account", None) if public else None
                 return JSONResponse({"account": Accounts.public(account[1]) if account else None,
@@ -339,6 +428,22 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     raise ProjectError("not_public", "Reset is only available in the hosted demonstration")
                 await asyncio.to_thread(open_workspace, request.state.workspace, reset=True)
                 return JSONResponse({"status": "reset"})
+            if path == "/api/checks/update":
+                project = required(data, "project")
+
+                def update():
+                    with Store(database) as store:
+                        return store.update_check(project, required(data, "key"), data.get("status"),
+                                                  data.get("assignee", ""), data.get("note", ""))
+                return JSONResponse(await asyncio.to_thread(update))
+            if path == "/api/event":
+                project, snapshot = required(data, "project"), required(data, "snapshot")
+
+                def record():
+                    with Store(database) as store:
+                        return store.record_event(project, snapshot, data.get("type"), data.get("unit_id"),
+                                                  data.get("hall"), data.get("note", ""))
+                return JSONResponse(await asyncio.to_thread(record))
             if path == "/api/import":
                 project = required(data, "project")
                 files = data.get("files")
@@ -377,9 +482,12 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                         except (binascii.Error, ValueError) as exc:
                             raise ProjectError("invalid_image", "The image upload is incomplete") from exc
                         with OCR_SLOTS:
-                            return flow.capture(project, snapshot, content, crop=data.get("crop"),
-                                                checked_station=data.get("checked_station"), tick=data.get("time"),
-                                                input_kind=data.get("input_kind", "uploaded_image"))
+                            captured = flow.capture(project, snapshot, content, crop=data.get("crop"),
+                                                    checked_station=data.get("checked_station"), tick=data.get("time"),
+                                                    input_kind=data.get("input_kind", "uploaded_image"))
+                        if captured.get("ocr_elapsed_ms") is not None:
+                            metrics["ocr_ms"].append(float(captured["ocr_elapsed_ms"]))
+                        return captured
                     return flow.apply(project, snapshot, required(data, "capture_id"), replay=path == "/api/replay")
 
             return JSONResponse(await asyncio.to_thread(mutate))
@@ -453,6 +561,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     return capture, base64.b64decode(asset["content_base64"])
             capture, image = await asyncio.to_thread(crop)
             result = await asyncio.to_thread(assistant.cross_check, image, capture["classification"])
+            metrics["model_ms"].append(result["elapsed_ms"])
             return JSONResponse(dict(result, capture_id=capture_id))
         snapshot = required(data, "snapshot")
 
@@ -469,6 +578,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             if cached and time.time() - cached[0] < 600 and not data.get("refresh"):
                 return JSONResponse(dict(cached[1], cached=True))
             result = await asyncio.to_thread(assistant.briefing, plan)
+            metrics["model_ms"].append(result["elapsed_ms"])
             result.update(project=project, snapshot=snapshot)
             ai_cache[cache_key] = (time.time(), result)
             if len(ai_cache) > 500:
@@ -476,6 +586,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             return JSONResponse(result)
         if path == "/api/ai/ask":
             result = await asyncio.to_thread(assistant.ask, plan, data.get("question"))
+            metrics["model_ms"].append(result["elapsed_ms"])
             return JSONResponse(dict(result, project=project, snapshot=snapshot))
         raise ProjectError("missing_route", "Unknown model action")
 
@@ -488,7 +599,8 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                             headers={"Cache-Control": "public, max-age=604800, immutable"})
         name = {"/": "index.html", "/capture": "index.html", "/print": "print.html",
                 "/labels": "labels.html", "/app.css": "app.css", "/app.js": "app.js",
-                "/print.js": "print.js", "/login": "login.html", "/login.js": "login.js"}[request.url.path]
+                "/print.js": "print.js", "/login": "login.html", "/login.js": "login.js",
+                "/checklist": "checklist.html", "/checklist.js": "checklist.js"}[request.url.path]
         mime = "font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css") else "text/javascript" if name.endswith("js") else "text/html"
         return Response((STATIC / name).read_bytes(), media_type=mime)
 
@@ -499,18 +611,79 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
         ("/api/observe", ["POST"]), ("/api/replay", ["POST"]),
         ("/api/timeline", ["GET"]), ("/api/simulate", ["GET"]), ("/api/audit-pack", ["GET"]),
         ("/api/reset", ["POST"]), ("/api/auth/me", ["GET"]),
+        ("/api/reconcile", ["GET"]), ("/api/checks", ["GET"]), ("/api/simulate-priority", ["GET"]),
+        ("/api/evaluation", ["GET"]), ("/api/system", ["GET"]),
+        ("/api/event", ["POST"]), ("/api/checks/update", ["POST"]),
         *((p, ["POST"]) for p in ("/api/auth/signup", "/api/auth/login", "/api/auth/logout",
                                    "/api/auth/logout-all", "/api/auth/password", "/api/auth/delete",
                                    "/api/ai/briefing", "/api/ai/ask", "/api/ai/crosscheck")))]
-    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js")]
+    routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js",
+                                              "/checklist", "/checklist.js")]
     routes += [Route("/health", lambda request: JSONResponse({"status": "ok"}))]
-    app = Starlette(routes=routes)
+    # A callable MCP server for judges and agents: same tools as stdio, on a sample copy.
+    mcp_state = {"app": None, "active": 0, "factory": None}
+    if public:
+        try:
+            from mcp.server.transport_security import TransportSecuritySettings
+            from .mcp_server import build_server
+            mcp_db = template.parent / "mcp-sample.sqlite3"
+            if not mcp_db.exists():
+                shutil.copyfile(template, mcp_db)
+
+            def make_mcp():
+                return build_server(str(mcp_db)).streamable_http_app(
+                    streamable_http_path="/mcp", stateless_http=True, json_response=True,
+                    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
+            make_mcp()  # fail at startup, not on first call, if the SDK is unusable
+            mcp_state["factory"] = make_mcp
+        except Exception:  # MCP is optional for the web app; never block startup on it
+            import logging
+            logging.getLogger("kitproof").exception("Remote MCP endpoint unavailable")
+
+    class MCPProxy:
+        """ASGI hand-off to the MCP app whose session manager is running."""
+
+        async def __call__(self, scope, receive, send):
+            target = mcp_state["app"]
+            if target is None:
+                response = JSONResponse({"error": {"code": "mcp_unavailable",
+                                                   "message": "The MCP endpoint is not running"}}, status_code=503)
+                return await response(scope, receive, send)
+            await target(scope, receive, send)
+
+    if mcp_state["factory"]:
+        routes.append(Route("/mcp", endpoint=MCPProxy(), methods=["GET", "POST", "DELETE"]))
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_app):
+        if mcp_state["factory"] and mcp_state["active"] == 0:
+            target = mcp_state["factory"]()
+            async with target.router.lifespan_context(target):
+                mcp_state["app"], mcp_state["active"] = target, 1
+                try:
+                    yield
+                finally:
+                    mcp_state["app"], mcp_state["active"] = None, 0
+        else:
+            mcp_state["active"] += 1 if mcp_state["factory"] else 0
+            try:
+                yield
+            finally:
+                if mcp_state["factory"]:
+                    mcp_state["active"] = max(0, mcp_state["active"] - 1)
+
+    app = Starlette(routes=routes, lifespan=lifespan)
     app.state.pairing_token = token
     app.state.database = str(database)
 
     async def paired(request, call_next):
         if request.url.path == "/health":
             return await call_next(request)
+        if public and request.url.path == "/mcp":
+            # No cookies or visitor data are involved; the MCP copy is a shared read-mostly sample.
+            response = await call_next(request)
+            response.headers["Cache-Control"] = "no-store"
+            return response
         if public:
             if request.method == "POST":
                 origin = request.headers.get("origin")

@@ -87,3 +87,40 @@ class SearchMatchesEnumeration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NextCheckCacheMatchesNaive(unittest.TestCase):
+    """Grouping checks by item and owner must pick exactly what simulating each one picks."""
+
+    def naive(self, payload):
+        from kitproof import tools
+        from kitproof.eligibility import UNREADABLE
+        observations, events, reservations, req, policy = tools.parse_inputs(payload)
+        elig = tools._resolve(payload, observations, events)
+        unit_items = {o.unit_id: o.item_id for o in observations if o.unit_id}
+        for row in payload.get("tally", []):
+            unit_items.setdefault(row["unit_id"], row["item_id"])
+        base = allocate(elig.eligible_unit_ids, reservations, req, policy, unit_items)
+        out = []
+        for check in elig.requested_checks:
+            unit = check.get("unit_id")
+            changes = False
+            if unit and unit in elig.units and check["reason"] != UNREADABLE:
+                hyp = allocate(set(elig.eligible_unit_ids) | {unit}, reservations, req, policy, unit_items)
+                changes = hyp.chosen_halls != base.chosen_halls or hyp.tied_plans != base.tied_plans
+            out.append((unit, changes))
+        return out
+
+    def test_development_scenes(self):
+        import json
+        from pathlib import Path
+        from kitproof import tools
+        scenes = sorted((Path(__file__).parents[1] / "data/dev/scenes").glob("*.json"))
+        self.assertGreaterEqual(len(scenes), 24)
+        for path in scenes:
+            payload = json.loads(path.read_text())
+            result = tools.assess_staging(payload)
+            expected = dict(self.naive(payload))
+            check = result["next_useful_check"]
+            if check:
+                self.assertEqual(check["would_change_plan"], expected[check.get("unit_id")], path.name)

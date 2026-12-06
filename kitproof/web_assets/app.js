@@ -72,10 +72,9 @@ function evidenceLabel(ref, i) {
   );
 }
 function setView(view, focus = false) {
-  currentView = ["plan", "evidence", "records", "history"].includes(view)
-    ? view
-    : "plan";
-  for (const id of ["plan", "evidence", "records", "history"])
+  const views = ["plan", "evidence", "records", "history", "checks", "proof"];
+  currentView = views.includes(view) ? view : "plan";
+  for (const id of views)
     $("view-" + id).classList.toggle("hidden", id !== currentView);
   document.querySelectorAll("[data-view]").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === currentView);
@@ -99,8 +98,19 @@ function setView(view, focus = false) {
       "Plan history",
       "Each saved reading is a new version. Open any version or see exactly what changed.",
     ],
+    checks: [
+      "Storekeeper checks",
+      "The human handoff: what to look at on the floor, in the order that matters most.",
+    ],
+    proof: [
+      "Accuracy & system",
+      "The evidence that KitProof decides correctly, and exactly what runs it.",
+    ],
   };
   if (currentView === "history") loadTimeline();
+  if (currentView === "checks") loadChecks();
+  if (currentView === "proof") loadProof();
+  if (currentView === "evidence") loadReconcile();
   $("page-title").textContent = copy[currentView][0];
   $("page-description").textContent = copy[currentView][1];
   if (state?.snapshot)
@@ -595,6 +605,12 @@ function render() {
   $("public-panel").classList.toggle("hidden", !state.public_demo);
   $("local-label").classList.toggle("hidden", !!state.public_demo);
   $("nav-history-count").textContent = state.snapshots.length;
+  $("nav-checks-count").textContent = state.assessment ? state.assessment.review_requests.length : "—";
+  $("checklist-link").href = `/checklist?${new URLSearchParams({ project: state.project, snapshot: state.snapshot || "" })}`;
+  $("event-open").disabled = !state.assessment;
+  renderPriorityLab();
+  if (currentView === "evidence") loadReconcile();
+  if (currentView === "checks") loadChecks();
   $("ocr-note").textContent = state.ocr_available
     ? "The label reader runs on this computer. Your images are not sent to a model service."
     : "The local label reader is unavailable. The reading will stay unresolved until Tesseract is installed.";
@@ -737,6 +753,317 @@ async function compare(oldId, newId, fromN, toN) {
   } catch (e) {
     content.replaceChildren(node("p", "error", e.message));
   }
+}
+const pct = (n, d) => (d ? Math.round((100 * n) / d) : 0);
+async function loadReconcile() {
+  if (!state?.assessment) return;
+  try {
+    const r = await api(`/api/reconcile?${new URLSearchParams({ project: state.project, snapshot: state.snapshot })}`);
+    const s = r.summary;
+    $("reconcile-summary").textContent = `${s.claimed} claimed · ${s.verified} verified · ${s.picked} picked`;
+    const stages = [
+      ["on_delivery_note", "Delivery note"],
+      ["accepted", "Accepted tally"],
+      ["sighted", "Readable sighting"],
+      ["verified", "Verified"],
+      ["picked", "On the pick list"],
+    ];
+    $("funnels").replaceChildren(
+      ...r.items.map((row) => {
+        const box = node("article", "funnel");
+        const top = Math.max(1, ...stages.map(([k]) => row[k]), row.required);
+        box.append(node("h3", "", itemLabel(row.item)), node("p", "muted", `Crews need ${row.required}`));
+        const list = node("div", "funnel-bars");
+        stages.forEach(([key, label]) => {
+          const line = node("div", "funnel-row");
+          const bar = node("span", `funnel-bar ${key}`);
+          bar.style.width = `${Math.max(row[key] ? 6 : 0, pct(row[key], top))}%`;
+          const track = node("span", "funnel-track");
+          track.append(bar);
+          line.append(node("span", "funnel-label", label), track, node("b", "funnel-value", String(row[key])));
+          list.append(line);
+        });
+        box.append(list);
+        const short = row.required - row.verified;
+        box.append(node("p", short > 0 ? "funnel-note bad" : "funnel-note ok",
+          short > 0 ? `${short} short of what the crews need` : "Enough verified units for every crew’s need"));
+        return box;
+      }),
+    );
+    const names = {
+      not_on_tally: "Claim only", not_on_note: "Paperwork gap", never_sighted: "Not sighted",
+      unknown_unit: "Unknown unit", quantity_mismatch: "Quantity mismatch", issued: "Issued",
+      quarantined: "On hold", disputed_location: "Two racks", tally_quarantined: "Tally hold", tally_unknown: "Tally unknown",
+    };
+    $("reconcile-issues").replaceChildren(
+      ...r.issues.map((i) => {
+        const li = node("li", "reconcile-issue");
+        li.append(node("span", `pill issue-${i.kind}`, names[i.kind] || human(i.kind)), node("b", "unit", i.unit_id), node("span", "", i.message));
+        if (i.source) li.append(sourceButton(i.source, "Open record ↗"));
+        return li;
+      }),
+      ...(r.unreadable_sightings
+        ? [node("li", "reconcile-issue", `${r.unreadable_sightings} unreadable sighting(s) count as no stock until a clearer photo is read.`)]
+        : []),
+    );
+  } catch (e) {
+    $("funnels").replaceChildren(node("p", "error", e.message));
+  }
+}
+async function loadChecks() {
+  if (!state?.assessment) {
+    $("check-list").replaceChildren(node("p", "empty-state", "Import a project to see its checks."));
+    return;
+  }
+  $("check-list").replaceChildren(node("p", "muted shimmer", "Ranking the open checks…"));
+  try {
+    const r = await api(`/api/checks?${new URLSearchParams({ project: state.project, snapshot: state.snapshot })}`);
+    if (!r.checks.length) {
+      $("check-list").replaceChildren(node("p", "empty-state", "No open checks. Every tracked carton is either verified or out of stock."));
+      return;
+    }
+    $("check-list").replaceChildren(
+      ...r.checks.map((c) => {
+        const li = node("li", `check-item status-${c.task.status}`);
+        const head = node("div", "check-head");
+        head.append(
+          node("span", "check-rank", roman(c.rank)),
+          node("b", "unit", c.unit_id || "Unreadable label"),
+          node("span", "muted", c.station ? `at ${c.station}` : c.reason === "unverified" ? "not sighted yet" : ""),
+        );
+        if (c.would_change_plan) head.append(node("span", "pill impact", "Could change the plan"));
+        li.append(head, node("p", "check-text", c.check));
+        const form = node("form", "check-form");
+        const status = node("select");
+        [["open", "Open"], ["in_progress", "In progress"], ["done", "Checked on the floor"], ["cannot_find", "Cannot find it"]].forEach(([v, t]) => {
+          const o = node("option", "", t);
+          o.value = v;
+          status.append(o);
+        });
+        status.value = c.task.status;
+        status.setAttribute("aria-label", `Status for ${c.unit_id || "this check"}`);
+        const who = node("input");
+        who.placeholder = "Assigned to";
+        who.maxLength = 60;
+        who.value = c.task.assignee;
+        who.setAttribute("aria-label", "Assigned to");
+        const note = node("input");
+        note.placeholder = "Floor note";
+        note.maxLength = 300;
+        note.value = c.task.note;
+        note.setAttribute("aria-label", "Floor note");
+        const save = node("button", "secondary", "Save");
+        save.type = "submit";
+        const saved = node("small", "muted", c.task.updated_at ? `Updated ${new Date(c.task.updated_at * 1000).toLocaleString()}` : "");
+        form.append(status, who, note, save);
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          save.disabled = true;
+          try {
+            const t = await api("/api/checks/update", { project: state.project, key: c.key, status: status.value, assignee: who.value, note: note.value });
+            li.className = `check-item status-${t.status}`;
+            saved.textContent = `Saved ${new Date(t.updated_at * 1000).toLocaleTimeString()}`;
+          } catch (x) {
+            saved.textContent = x.message;
+          } finally {
+            save.disabled = false;
+          }
+        });
+        const actions = node("div", "check-actions");
+        if (c.unit_id && c.reason !== "unreadable") {
+          const sim = node("button", "text-button", "What if it passes?");
+          sim.type = "button";
+          sim.addEventListener("click", () => { setView("plan", true); simulate(c.unit_id); });
+          actions.append(sim);
+        }
+        const photo = node("button", "text-button", "Add its photo");
+        photo.type = "button";
+        photo.addEventListener("click", () => $("capture-open").click());
+        actions.append(photo);
+        if (c.source) actions.append(sourceButton(c.source, "Why? ↗"));
+        li.append(form, saved, actions);
+        return li;
+      }),
+    );
+  } catch (e) {
+    $("check-list").replaceChildren(node("p", "error", e.message));
+  }
+}
+let priorityOrder = [];
+function renderPriorityLab() {
+  const crews = Object.keys(state.assessment?.halls || {});
+  $("priority-lab").classList.toggle("hidden", crews.length < 2);
+  const current = (state.records.priority || []).length ? state.records.priority : (state.records.priority_groups || []).flat();
+  const base = [...current.filter((h) => crews.includes(h)), ...crews.filter((h) => !current.includes(h))];
+  if (priorityOrder.join() === "" || priorityOrder.length !== base.length || !priorityOrder.every((h) => base.includes(h)))
+    priorityOrder = base;
+  $("priority-result").classList.add("hidden");
+  const box = $("priority-order");
+  box.replaceChildren(
+    ...priorityOrder.map((h, i) => {
+      const chip = node("div", "order-chip");
+      chip.append(node("span", "order-rank", roman(i + 1)), node("b", "", `Crew ${h}`));
+      const up = node("button", "icon-button", "↑");
+      up.type = "button";
+      up.disabled = i === 0;
+      up.setAttribute("aria-label", `Move Crew ${h} earlier`);
+      up.addEventListener("click", () => {
+        [priorityOrder[i - 1], priorityOrder[i]] = [priorityOrder[i], priorityOrder[i - 1]];
+        renderPriorityLab();
+      });
+      chip.append(up);
+      return chip;
+    }),
+  );
+}
+async function runPriority() {
+  const box = $("priority-result");
+  box.classList.remove("hidden");
+  box.replaceChildren(node("p", "muted", "Planning with this order…"));
+  try {
+    const r = await api(`/api/simulate-priority?${new URLSearchParams({ project: state.project, snapshot: state.snapshot, order: priorityOrder.join(",") })}`);
+    const crews = (l) => (l.length ? "Crew " + l.join(" + ") : "no crew");
+    box.replaceChildren(
+      node("p", "simulation-label", "Hypothetical · nothing saved"),
+      node("p", "simulation-result", r.would_change_plan
+        ? `With ${priorityOrder.map((h) => "Crew " + h).join(" before ")}, ${crews(r.after.promised_halls)} would be supplied instead of ${crews(r.before.promised_halls)}.`
+        : `This order keeps the same plan: ${crews(r.after.promised_halls)}.`),
+      node("p", "footnote", r.note),
+    );
+  } catch (e) {
+    box.replaceChildren(node("p", "error", e.message));
+  }
+}
+const ratio = (r) => (r.den ? `${r.num}/${r.den}` : "—");
+async function loadProof(refresh = false) {
+  $("scorecard").replaceChildren(node("p", "muted shimmer", "Running the 24 development scenes…"));
+  try {
+    const [ev, sys] = await Promise.all([
+      api(`/api/evaluation${refresh ? "?refresh=1" : ""}`),
+      api("/api/system"),
+    ]);
+    $("proof-caveat").textContent = ev.caveat;
+    const systems = [...ev.systems, ...ev.recorded_baselines];
+    const titles = { kitproof: "KitProof (live)", slip_count: "Delivery-note count (live)" };
+    const rows = [
+      ["Exact decisions", (s) => ratio(s.exact), "higher"],
+      ["False-ready halls (crew sent without materials)", (s) => ratio(s.false_ready), "lower"],
+      ["Correct decisive answers", (s) => ratio(s.decisive_coverage), "higher"],
+      ["Ambiguous scenes sent to a person", (s) => ratio(s.sent_to_review), "higher"],
+      ["Useful next check named", (s) => ratio(s.next_check_ok), "higher"],
+      ["Picked units without located evidence", (s) => String(s.unsupported_units), "lower"],
+      ["Invented crew IDs", (s) => String(s.invalid_promised_halls), "lower"],
+      ["Mean decision time", (s) => `${s.latency_ms.cold_mean.toLocaleString()} ms`, "lower"],
+      ["Paid API cost per decision", (s) => `$${s.cost_per_run_usd.toFixed(2)}`, "lower"],
+    ];
+    const table = node("table", "score-table");
+    const head = node("tr");
+    head.append(node("th", "", "Measure"));
+    systems.forEach((s) => head.append(node("th", s.recorded ? "recorded" : s.system === "kitproof" ? "ours" : "", titles[s.system] || s.system)));
+    const thead = node("thead");
+    thead.append(head);
+    const body = node("tbody");
+    rows.forEach(([label, fn]) => {
+      const tr = node("tr");
+      tr.append(node("th", "", label));
+      systems.forEach((s) => tr.append(node("td", s.system === "kitproof" ? "ours" : "", fn(s))));
+      body.append(tr);
+    });
+    table.append(thead, body);
+    const wrap = node("div", "table-scroll");
+    wrap.append(table);
+    const k = ev.systems.find((s) => s.system === "kitproof");
+    const lead = node("div", "proof-lead");
+    lead.append(
+      node("div", "proof-stat", ratio(k.exact)), node("p", "", "exact decisions on the team’s development scenes"),
+      node("div", "proof-stat zero", String(k.false_ready.num)), node("p", "", `crews falsely sent to work, of ${k.false_ready.den} that were not ready`),
+    );
+    $("scorecard").replaceChildren(lead, wrap,
+      node("p", "footnote", `Manifest ${ev.manifest} · fingerprint ${ev.fingerprint.slice(0, 16)}… · commit ${ev.commit} · run ${new Date(ev.date).toLocaleString()} · Python ${ev.python}`));
+    const slip = ev.systems.find((s) => s.system === "slip_count");
+    const slipRows = Object.fromEntries(slip.rows.map((r) => [r.id, r]));
+    $("scene-grid").replaceChildren(
+      node("h3", "", "Scene by scene"),
+      ...k.rows.map((r) => {
+        const card = node("article", `scene ${r.exact ? "pass" : "fail"}`);
+        const sr = slipRows[r.id];
+        card.append(
+          node("p", "scene-id", `${r.id} · ${r.kind}`),
+          node("p", "scene-desc", ev.descriptions[r.id] || ""),
+          node("p", "scene-answer", `Expected ${r.expected.length ? "Crew " + r.expected.join(" + ") : "no crew"}${r.needs_review ? " + a person’s review" : ""}`),
+        );
+        const verdicts = node("div", "scene-verdicts");
+        verdicts.append(node("span", `pill ${r.exact ? "ready" : "bad"}`, `KitProof ${r.exact ? "✓" : "✗"}`));
+        if (sr) verdicts.append(node("span", `pill ${sr.exact ? "ready" : "bad"}`, `Note count ${sr.exact ? "✓" : "✗"}${sr.false_ready.length ? " · false ready " + sr.false_ready.join(",") : ""}`));
+        card.append(verdicts);
+        return card;
+      }),
+    );
+    renderSystem(sys);
+  } catch (e) {
+    $("scorecard").replaceChildren(node("p", "error", e.message));
+  }
+}
+function renderSystem(sys) {
+  const lat = (l) => (l ? `${l.mean} ms mean · ${l.p95} ms p95 · ${l.samples} run${l.samples === 1 ? "" : "s"}` : "No runs on this server yet");
+  const card = (title, lines) => {
+    const box = node("article", "system-item");
+    box.append(node("h3", "", title));
+    const dl = node("dl");
+    lines.forEach(([k, v]) => {
+      const row = node("div");
+      row.append(node("dt", "", k), node("dd", "", v));
+      dl.append(row);
+    });
+    box.append(dl);
+    return box;
+  };
+  const endpoint = `${location.origin}${sys.mcp.endpoint}`;
+  const mcp = card("Callable MCP server", [
+    ["Endpoint", endpoint],
+    ["Transport", sys.mcp.transport],
+    ["Tools", sys.mcp.tools.join(", ")],
+    ["Sample project", sys.mcp.project || "—"],
+  ]);
+  const copy = node("button", "secondary", "Copy MCP URL");
+  copy.type = "button";
+  copy.addEventListener("click", () => navigator.clipboard?.writeText(endpoint).then(() => (copy.textContent = "Copied")));
+  const ids = node("details", "mcp-ids");
+  ids.append(node("summary", "", "Sample snapshot IDs for tool calls"));
+  Object.entries(sys.mcp.snapshots || {}).forEach(([k, v]) => ids.append(node("p", "mono", `${k}: ${v}`)));
+  mcp.append(copy, ids);
+  $("system").replaceChildren(
+    card("Decision engine", [["Method", sys.decision_engine.name], ["Schema", sys.decision_engine.schema], ["Speed", lat(sys.decision_engine.latency_ms)], ["Cost", "$0 · runs on this server"]]),
+    card("Label reader", [["Engine", sys.label_reader.name], ["Settings", sys.label_reader.settings], ["Speed", lat(sys.label_reader.latency_ms)], ["Privacy", sys.label_reader.runs], ["Cost", "$0"]]),
+    card("Hugging Face models", [["Status", sys.models.connected ? "Connected" : "Not connected (no HF_TOKEN)"], ["Text", sys.models.text_model], ["Vision", sys.models.vision_model], ["Speed", lat(sys.models.latency_ms)], ["Cost", sys.models.cost], ["Role", sys.models.role]]),
+    mcp,
+  );
+}
+function openEventDialog() {
+  const units = new Set();
+  (state.assessment?.findings || []).forEach((f) => units.add(f.unit_id));
+  (state.records.tally || []).forEach((r) => units.add(r.unit_id));
+  (state.records.slip || []).forEach((r) => units.add(r.unit_id));
+  $("event-unit").replaceChildren(...[...units].sort().map((u) => { const o = node("option", "", u); o.value = u; return o; }));
+  $("event-crew").replaceChildren(...Object.keys(state.assessment.halls).map((h) => { const o = node("option", "", `Crew ${h}`); o.value = h; return o; }));
+  $("event-error").textContent = "";
+  $("event-note").value = "";
+  $("event-rack").value = "";
+  syncEventFields();
+  $("event-dialog").showModal();
+}
+function syncEventFields() {
+  const type = $("event-type").value;
+  $("event-crew-field").classList.toggle("hidden", type !== "reserved");
+  $("event-rack-field").classList.toggle("hidden", type !== "transferred");
+  $("event-crew-field").parentElement.classList.toggle("hidden", !["reserved", "transferred"].includes(type));
+  $("event-help").textContent = {
+    issued: "Issued stock leaves the available pool for good. A later release cannot bring it back.",
+    quarantined: "Held stock is excluded until a newer release.",
+    released: "Releases a hold. It does not undo an issue.",
+    transferred: "The unit’s current rack becomes the new one.",
+    reserved: "A confirmed reservation is protected in every later plan. A unit already owned by another crew is refused.",
+  }[type];
 }
 function renderAccount() {
   const account = state.account;
@@ -1315,6 +1642,40 @@ async function startWalkthrough() {
   }
 }
 $("walkthrough-start").addEventListener("click", startWalkthrough);
+$("priority-run").addEventListener("click", runPriority);
+$("proof-run").addEventListener("click", () => loadProof(true));
+$("event-open").addEventListener("click", openEventDialog);
+$("event-close").addEventListener("click", () => $("event-dialog").close());
+$("event-type").addEventListener("change", syncEventFields);
+$("event-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = $("event-submit");
+  button.disabled = true;
+  $("event-error").textContent = "";
+  try {
+    const type = $("event-type").value;
+    const old = state.snapshot;
+    const oldHalls = [...state.assessment.proposal.promised_halls];
+    const r = await api("/api/event", {
+      project: state.project, snapshot: old, type, unit_id: $("event-unit").value,
+      hall: type === "reserved" ? $("event-crew").value : type === "transferred" ? $("event-rack").value.trim() : null,
+      note: $("event-note").value,
+    });
+    await load(state.project, r.snapshot);
+    previousSnapshot = old;
+    $("event-dialog").close();
+    setView("plan");
+    $("change-section").classList.remove("hidden");
+    const changed = JSON.stringify(oldHalls) !== JSON.stringify(state.assessment.proposal.promised_halls);
+    $("change-title").textContent = changed ? "The plan has been updated" : "The crew plan stays the same";
+    $("change-text").textContent = prettyReason(r.change.reason.charAt(0).toUpperCase() + r.change.reason.slice(1)).replaceAll("; ", ". ") + ".";
+    notice(`Stock event saved with its own source record (${human(type)} · ${r.event.unit_id}).`);
+  } catch (x) {
+    $("event-error").textContent = x.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 $("briefing-run").addEventListener("click", () => writeBriefing(false));
 $("ask-form").addEventListener("submit", (e) => {
   e.preventDefault();

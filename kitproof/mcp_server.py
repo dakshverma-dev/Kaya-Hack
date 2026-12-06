@@ -13,7 +13,7 @@ def build_server(database=None):
     except ImportError as exc:
         raise RuntimeError("Install requirements.txt to run MCP; the JSON CLI needs no packages") from exc
     database = database or os.environ.get("KITPROOF_DB", ".kitproof/kitproof.sqlite3")
-    server = MCPServer("kitproof", version=tools.SCHEMA_VERSION,
+    server = MCPServer("kitproof", version=tools.SCHEMA_VERSION, log_level="WARNING",
                        instructions="Advisory staging only. Open evidence sources. Never infer stock from a slip.")
 
     def stored(action):
@@ -57,6 +57,21 @@ def build_server(database=None):
         if not isinstance(old_snapshot, str) or not isinstance(new_snapshot, str):
             raise ValueError("Use two snapshot IDs or two JSON snapshots")
         return stored(lambda store: store.compare(project, old_snapshot, new_snapshot))
+
+    @server.tool(structured_output=True)
+    def reconcile_delivery(project: str, snapshot: str) -> dict[str, Any]:
+        """Follow every unit from delivery note to accepted tally, sighting, verification and pick list."""
+        return stored(lambda store: store.reconcile(project, snapshot))
+
+    @server.tool(structured_output=True)
+    def list_checks(project: str, snapshot: str) -> dict[str, Any]:
+        """All pending storekeeper checks, most useful first, with whether each could change the plan."""
+        return stored(lambda store: store.checks(project, snapshot))
+
+    @server.tool(structured_output=True)
+    def simulate_check(project: str, snapshot: str, unit_id: str) -> dict[str, Any]:
+        """Hypothetical plan if one named unit's pending check passed. Nothing is saved."""
+        return stored(lambda store: store.simulate(project, snapshot, unit_id))
 
     @server.tool(structured_output=True)
     def resolve_source(project: str, reference: str) -> dict[str, Any]:
