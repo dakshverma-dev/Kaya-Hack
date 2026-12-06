@@ -99,10 +99,61 @@ def tesseract_command():
     return None
 
 
+def tessdata_path():
+    """English model for the in-process reader: TESSDATA_PREFIX, then a bundled copy."""
+    for location in (os.environ.get("TESSDATA_PREFIX"), Path(__file__).resolve().parent / "tessdata",
+                     "/usr/share/tesseract-ocr/5/tessdata", "/usr/share/tessdata"):
+        if location and (Path(location) / "eng.traineddata").is_file():
+            return str(location)
+    return None
+
+
+def library_reader():
+    """The same Tesseract 5 engine linked in-process (tesserocr), for hosts without the CLI."""
+    try:
+        import tesserocr  # optional; installed for serverless hosting
+    except ImportError:
+        return None
+    return tesserocr if tessdata_path() else None
+
+
+def read_words_library(tesserocr, content):
+    """Sparse-text words, scores and boxes from libtesseract; mirrors the CLI's --psm 11 tsv."""
+    started_version = tesserocr.tesseract_version().splitlines()[0]
+    try:
+        with Image.open(io.BytesIO(content)) as image, \
+                tesserocr.PyTessBaseAPI(path=tessdata_path(), lang="eng",
+                                        psm=tesserocr.PSM.SPARSE_TEXT) as api:
+            api.SetImage(image.convert("RGB"))
+            api.Recognize()
+            words = []
+            iterator = api.GetIterator()
+            level = tesserocr.RIL.WORD
+            if iterator is not None:
+                for word in tesserocr.iterate_level(iterator, level):
+                    text = (word.GetUTF8Text(level) or "").strip()
+                    box = word.BoundingBox(level)
+                    if text and box:
+                        left, top, right, bottom = box
+                        words.append({"text": text, "score": float(word.Confidence(level)),
+                                      "box": [left, top, right - left, bottom - top]})
+        return words, {"engine": started_version, "language": "eng", "page_segmentation": 11,
+                       "binding": "tesserocr"}
+    except (RuntimeError, OSError, ValueError) as exc:
+        return [], {"engine": "failed", "reason": f"OCR did not finish ({type(exc).__name__}); take a clearer photo"}
+
+
+def reader_available():
+    return bool(tesseract_command() or library_reader())
+
+
 def read_words(content):
     """Run local OCR, returning exact words, scores and crop-relative rectangles."""
     command = tesseract_command()
     if not command:
+        library = library_reader()
+        if library:
+            return read_words_library(library, content)
         return [], {"engine": "unavailable", "reason": "Install Tesseract 5 or set TESSERACT_CMD"}
     try:
         version = subprocess.run([command, "--version"], capture_output=True, text=True,

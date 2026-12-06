@@ -157,3 +157,19 @@ class PhotoStorageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LibraryReaderParity(unittest.TestCase):
+    """Serverless hosts use libtesseract in-process; it must read the cards exactly like the CLI."""
+
+    def test_library_reader_matches_the_command_line(self):
+        from kitproof import photos
+        library = photos.library_reader()
+        if not (library and photos.tesseract_command()):
+            self.skipTest("needs both the tesseract CLI and tesserocr")
+        for card in sorted((Path(__file__).parents[1] / "fixtures/photos").glob("*.png")):
+            _, crop, _, _ = photos.prepare_image(card.read_bytes())
+            cli = photos.classify(photos.read_words(crop)[0])
+            lib = photos.classify(photos.read_words_library(library, crop)[0])
+            keys = ("unit_id", "station", "evidence_quality")
+            self.assertEqual([cli[k] for k in keys], [lib[k] for k in keys], card.name)

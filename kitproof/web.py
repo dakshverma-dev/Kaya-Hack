@@ -31,7 +31,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from .photos import MAX_BYTES, PhotoFlow, tesseract_command
+from .photos import MAX_BYTES, PhotoFlow, reader_available
 from .import_csv import COLUMNS
 from .seed import seed
 from .store import ProjectError, Store
@@ -171,7 +171,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                     "records": {key: payload.get(key, []) for key in
                                 ("requirements", "priority", "priority_groups", "reservations", "tally", "slip", "observations", "events", "record_sources")},
                     "source_labels": source_labels,
-                    "ocr_available": bool(tesseract_command()), "demo": bool(demo_data and project == "two-halls")}
+                    "ocr_available": reader_available(), "demo": bool(demo_data and project == "two-halls")}
 
     async def api(request):
         database = database_for(request)

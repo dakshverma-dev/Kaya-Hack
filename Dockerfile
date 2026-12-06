@@ -20,5 +20,5 @@ COPY --chown=kitproof:kitproof run_mcp.py ./
 USER kitproof
 ENV PYTHONUNBUFFERED=1 PORT=7860
 EXPOSE 7860
-HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/health')"
-CMD ["python", "-m", "kitproof.web", "--public", "--host", "0.0.0.0", "--port", "7860", "--db", "/tmp/kitproof/template.sqlite3"]
+# The server listens on $PORT (Vercel, Cloud Run, Fly) and falls back to 7860.
+CMD ["python", "-m", "kitproof.web", "--public", "--host", "0.0.0.0", "--db", "/tmp/kitproof/template.sqlite3"]
