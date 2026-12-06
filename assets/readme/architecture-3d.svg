@@ -5,8 +5,105 @@
     <path d="M0,0 L10,5 L0,10 z" fill="#8f6f32"/></marker>
   <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#8f6f32" opacity="0.18"/></pattern>
   <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#f7f3ea"/>
+    <stop offset="55%" stop-color="#f3ede0"/>
+    <stop offset="100%" stop-color="#ece3d0"/>
+  </linearGradient>
+  <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#fffdf8"/>
+    <stop offset="100%" stop-color="#f8f2e4"/>
+  </linearGradient>
+  <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#9e7a36"/>
+    <stop offset="50%" stop-color="#d2b46e"/>
+    <stop offset="100%" stop-color="#8f6f32"/>
+  </linearGradient>
+  <linearGradient id="emeraldGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#386f4c"/>
+    <stop offset="100%" stop-color="#224630"/>
+  </linearGradient>
+  <linearGradient id="crimsonGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#993a33"/>
+    <stop offset="100%" stop-color="#6b231e"/>
+  </linearGradient>
+  <linearGradient id="inkGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#293145"/>
+    <stop offset="100%" stop-color="#171c28"/>
+  </linearGradient>
+  <linearGradient id="scanBeam" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#d4b36a" stop-opacity="0"/>
+    <stop offset="50%" stop-color="#d4b36a" stop-opacity="0.55"/>
+    <stop offset="100%" stop-color="#2d5a3d" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="emeraldGlow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#3c7d54" stop-opacity="0.32"/>
+    <stop offset="100%" stop-color="#2d5a3d" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="brassGlow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#d2b46e" stop-opacity="0.35"/>
+    <stop offset="100%" stop-color="#8f6f32" stop-opacity="0"/>
+  </radialGradient>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#8f6f32"/>
+  </marker>
+  <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#2d5a3d"/>
+  </marker>
+  <marker id="arrowCrimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#7a2c27"/>
+  </marker>
+  <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="1" fill="#8f6f32" opacity="0.16"/>
+  </pattern>
+  <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+    <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1c2230" flood-opacity="0.11"/>
+  </filter>
+  <filter id="shadowSm" x="-15%" y="-15%" width="130%" height="140%">
+    <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1c2230" flood-opacity="0.12"/>
+  </filter>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="4" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+
 </defs>
-<rect width="1400" height="1120" fill="#f4efe4"/>
+
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+  .dash-flow { stroke-dasharray: 10 8; animation: dashFlow 1.6s linear infinite; }
+  .dash-flow-slow { stroke-dasharray: 7 6; animation: dashFlow 2.8s linear infinite; }
+  .dash-flow-rev { stroke-dasharray: 4 6; animation: dashRev 2.2s linear infinite; }
+  .pulse-soft { animation: pulseSoft 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .pulse-ring { animation: pulseRing 2.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .float-1 { animation: floatY 4.6s ease-in-out infinite; }
+  .float-2 { animation: floatY 4.6s ease-in-out 0.6s infinite; }
+  .float-3 { animation: floatY 4.6s ease-in-out 1.2s infinite; }
+  .float-4 { animation: floatY 4.6s ease-in-out 1.8s infinite; }
+  .float-5 { animation: floatY 4.6s ease-in-out 2.4s infinite; }
+  .spin-slow { animation: spinSlow 24s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .scan-sweep { animation: scanSweep 4.2s ease-in-out infinite; }
+  .sheen { animation: sheenSlide 4.5s ease-in-out infinite; }
+  .bar-grow { animation: barGrow 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; transform-box: fill-box; transform-origin: left center; }
+  .col-grow { animation: colGrow 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; transform-box: fill-box; transform-origin: center bottom; }
+  .fade-badge { animation: fadePulse 3.2s ease-in-out infinite; }
+  @keyframes dashFlow { to { stroke-dashoffset: -36; } }
+  @keyframes dashRev { to { stroke-dashoffset: 20; } }
+  @keyframes pulseSoft { 0%, 100% { opacity: 0.88; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+  @keyframes pulseRing { 0% { opacity: 0.75; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.7); } }
+  @keyframes floatY { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  @keyframes scanSweep { 0%, 100% { transform: translate(0px, 0px); opacity: 0.15; } 20%, 80% { opacity: 0.85; } 50% { transform: translate(175px, 95px); opacity: 0.9; } }
+  @keyframes sheenSlide { 0% { transform: translateX(-180px); opacity: 0; } 30%, 70% { opacity: 0.35; } 100% { transform: translateX(460px); opacity: 0; } }
+  @keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes colGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes fadePulse { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+</style>
+
+<rect width="1400" height="1120" fill="url(#bgGrad)"/>
 <rect width="1400" height="1120" fill="url(#dots)"/>
 <rect x="10" y="10" width="1380" height="1100" fill="none" stroke="#c4b48f" stroke-width="1.5"/>
 <rect x="17" y="17" width="1366" height="1086" fill="none" stroke="#ddd2bd" stroke-width="1"/>
@@ -30,7 +127,7 @@
 <g transform="translate(344.8,694.8) matrix(0.8660,0.5000,-0.8660,0.5000,0,0)"><text x="0" y="-5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#fff7e3" text-anchor="middle">Next check</text><text x="0" y="10" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#f1e6cc" text-anchor="middle">ranking</text></g>
 <g transform="translate(430.0,744.0) matrix(0.8660,0.5000,-0.8660,0.5000,0,0)"><text x="0" y="-5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#fff7e3" text-anchor="middle">Reconcile</text><text x="0" y="10" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#f1e6cc" text-anchor="middle">deliveries</text></g>
 <line x1="617" y1="731" x2="677" y2="731" stroke="#c4b48f" stroke-width="1.5"/><text x="687" y="736" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2.5" font-weight="700" fill="#8f6f32">DECISION CORE</text>
-<line x1="221" y1="736" x2="221" y2="923" stroke="#8f6f32" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
+<line x1="221" y1="736" x2="221" y2="923" stroke="#8f6f32" stroke-width="2.6" class="dash-flow" marker-end="url(#arrow)"/><circle r="4.5" fill="#8a6440" filter="url(#glow)"><animateMotion dur="1.8s" begin="1.0s" repeatCount="indefinite" path="M 221,736 L 221,923"/></circle>
 <polygon points="242.9,507.6 430.0,615.6 430.0,606.0 242.9,498.0" fill="#cdcbc5" stroke="#c4b48f" stroke-width="1.4" stroke-linejoin="round" /><polygon points="617.1,507.6 430.0,615.6 430.0,606.0 617.1,498.0" fill="#aaa8a3" stroke="#c4b48f" stroke-width="1.4" stroke-linejoin="round" /><polygon points="430.0,390.0 617.1,498.0 430.0,606.0 242.9,498.0" fill="#fbf8f1" stroke="#c4b48f" stroke-width="1.4" stroke-linejoin="round" />
 <polygon points="348.9,448.8 430.0,495.6 430.0,464.4 348.9,417.6" fill="#242a39" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" /><polygon points="511.1,448.8 430.0,495.6 430.0,464.4 511.1,417.6" fill="#1d232f" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" /><polygon points="430.0,370.8 511.1,417.6 430.0,464.4 348.9,417.6" fill="#2c3446" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" />
 <polygon points="434.2,498.0 515.2,544.8 515.2,513.6 434.2,466.8" fill="#242a39" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" /><polygon points="596.3,498.0 515.2,544.8 515.2,513.6 596.3,466.8" fill="#1d232f" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" /><polygon points="515.2,420.0 596.3,466.8 515.2,513.6 434.2,466.8" fill="#2c3446" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" />
@@ -41,7 +138,7 @@
 <g transform="translate(344.8,466.8) matrix(0.8660,0.5000,-0.8660,0.5000,0,0)"><text x="0" y="-5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#fff7e3" text-anchor="middle">Label reader</text><text x="0" y="10" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#f1e6cc" text-anchor="middle">Tesseract+CV</text></g>
 <g transform="translate(430.0,516.0) matrix(0.8660,0.5000,-0.8660,0.5000,0,0)"><text x="0" y="-5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#fff7e3" text-anchor="middle">HF models</text><text x="0" y="10" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#f1e6cc" text-anchor="middle">advisory</text></g>
 <line x1="617" y1="503" x2="677" y2="503" stroke="#c4b48f" stroke-width="1.5"/><text x="687" y="508" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2.5" font-weight="700" fill="#8f6f32">SERVICES</text>
-<line x1="221" y1="508" x2="221" y2="695" stroke="#8f6f32" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
+<line x1="221" y1="508" x2="221" y2="695" stroke="#8f6f32" stroke-width="2.6" class="dash-flow" marker-end="url(#arrow)"/><circle r="4.5" fill="#2d5a3d" filter="url(#glow)"><animateMotion dur="1.8s" begin="0.5s" repeatCount="indefinite" path="M 221,508 L 221,695"/></circle>
 <polygon points="242.9,279.6 430.0,387.6 430.0,378.0 242.9,270.0" fill="#cdcbc5" stroke="#c4b48f" stroke-width="1.4" stroke-linejoin="round" /><polygon points="617.1,279.6 430.0,387.6 430.0,378.0 617.1,270.0" fill="#aaa8a3" stroke="#c4b48f" stroke-width="1.4" stroke-linejoin="round" /><polygon points="430.0,162.0 617.1,270.0 430.0,378.0 242.9,270.0" fill="#fbf8f1" stroke="#c4b48f" stroke-width="1.4" stroke-linejoin="round" />
 <polygon points="348.9,220.8 430.0,267.6 430.0,236.4 348.9,189.6" fill="#967e49" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" /><polygon points="511.1,220.8 430.0,267.6 430.0,236.4 511.1,189.6" fill="#7d683d" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" /><polygon points="430.0,142.8 511.1,189.6 430.0,236.4 348.9,189.6" fill="#b89a5a" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" />
 <polygon points="434.2,270.0 515.2,316.8 515.2,285.6 434.2,238.8" fill="#967e49" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" /><polygon points="596.3,270.0 515.2,316.8 515.2,285.6 596.3,238.8" fill="#7d683d" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" /><polygon points="515.2,192.0 596.3,238.8 515.2,285.6 434.2,238.8" fill="#b89a5a" stroke="#1c2230" stroke-width="1.2" stroke-linejoin="round" />
@@ -52,5 +149,5 @@
 <g transform="translate(344.8,238.8) matrix(0.8660,0.5000,-0.8660,0.5000,0,0)"><text x="0" y="-5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#fff7e3" text-anchor="middle">AI agent</text><text x="0" y="10" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#f1e6cc" text-anchor="middle">via MCP</text></g>
 <g transform="translate(430.0,288.0) matrix(0.8660,0.5000,-0.8660,0.5000,0,0)"><text x="0" y="-5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#fff7e3" text-anchor="middle">Printed</text><text x="0" y="10" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#f1e6cc" text-anchor="middle">pick list</text></g>
 <line x1="617" y1="275" x2="677" y2="275" stroke="#c4b48f" stroke-width="1.5"/><text x="687" y="280" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2.5" font-weight="700" fill="#8f6f32">PEOPLE &amp; AGENTS</text>
-<line x1="221" y1="280" x2="221" y2="467" stroke="#8f6f32" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrow)"/><rect x="900" y="278" width="5" height="72" fill="#b89a5a"/><text x="922" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1c2230">Same decision everywhere</text><text x="922" y="324" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">The web app, the stdio MCP server and the remote</text><text x="922" y="344" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">/mcp endpoint all call one Store and one decision core.</text><rect x="900" y="428" width="5" height="72" fill="#b89a5a"/><text x="922" y="450" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1c2230">Models advise, rules decide</text><text x="922" y="474" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">Hugging Face models write briefings and cross-check</text><text x="922" y="494" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">photos; every unit they name is checked against evidence.</text><rect x="900" y="578" width="5" height="72" fill="#b89a5a"/><text x="922" y="600" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1c2230">Every finding has a source</text><text x="922" y="624" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">CSV rows, photo crops and floor events are archived with</text><text x="922" y="644" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">SHA-256 hashes; the audit pack re-verifies them offline.</text><rect x="900" y="728" width="5" height="72" fill="#b89a5a"/><text x="922" y="750" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1c2230">Private by design</text><text x="922" y="774" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">Labels are read on the server with Tesseract and OpenCV;</text><text x="922" y="794" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">photo metadata is stripped before anything is stored.</text>
+<line x1="221" y1="280" x2="221" y2="467" stroke="#8f6f32" stroke-width="2.6" class="dash-flow" marker-end="url(#arrow)"/><circle r="4.5" fill="#b89a5a" filter="url(#glow)"><animateMotion dur="1.8s" repeatCount="indefinite" path="M 221,280 L 221,467"/></circle><g class="float-1"><rect x="900" y="264" width="445" height="100" rx="4" fill="url(#cardGrad)" stroke="#c4b48f" stroke-width="1.2" filter="url(#shadowSm)"/><rect x="900" y="264" width="6" height="100" fill="url(#brassGrad)"/></g><text x="922" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1c2230">Same decision everywhere</text><text x="922" y="324" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">The web app, the stdio MCP server and the remote</text><text x="922" y="344" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">/mcp endpoint all call one Store and one decision core.</text><g class="float-2"><rect x="900" y="414" width="445" height="100" rx="4" fill="url(#cardGrad)" stroke="#c4b48f" stroke-width="1.2" filter="url(#shadowSm)"/><rect x="900" y="414" width="6" height="100" fill="url(#brassGrad)"/></g><text x="922" y="450" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1c2230">Models advise, rules decide</text><text x="922" y="474" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">Hugging Face models write briefings and cross-check</text><text x="922" y="494" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">photos; every unit they name is checked against evidence.</text><g class="float-3"><rect x="900" y="564" width="445" height="100" rx="4" fill="url(#cardGrad)" stroke="#c4b48f" stroke-width="1.2" filter="url(#shadowSm)"/><rect x="900" y="564" width="6" height="100" fill="url(#brassGrad)"/></g><text x="922" y="600" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1c2230">Every finding has a source</text><text x="922" y="624" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">CSV rows, photo crops and floor events are archived with</text><text x="922" y="644" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">SHA-256 hashes; the audit pack re-verifies them offline.</text><g class="float-4"><rect x="900" y="714" width="445" height="100" rx="4" fill="url(#cardGrad)" stroke="#c4b48f" stroke-width="1.2" filter="url(#shadowSm)"/><rect x="900" y="714" width="6" height="100" fill="url(#brassGrad)"/></g><text x="922" y="750" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1c2230">Private by design</text><text x="922" y="774" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">Labels are read on the server with Tesseract and OpenCV;</text><text x="922" y="794" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#645e52">photo metadata is stripped before anything is stored.</text>
 </svg>
