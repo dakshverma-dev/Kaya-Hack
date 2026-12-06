@@ -29,32 +29,13 @@ A delivery note says eleven cartons arrived. The foreman sends Crew A to Hall A.
 
 **KitProof sends a crew only when every carton it needs has proof**: an accepted tally row, a readable label photographed on a known rack, and no hold or prior reservation. When the answer is uncertain, it names the one check a storekeeper can make in a minute that could change the plan.
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**Paperwork guessing**
-- Treats a signed delivery note as usable stock
-- Double-counts one carton seen at gate and rack
-- Guesses through blurry or partial labels (`J?7`)
-- Lets priority changes break promised reservations
-
-</td>
-<td width="50%" valign="top">
-
-**KitProof evidence**
-- Requires accepted tally + readable rack sighting
-- Deduplicates by physical unit (`1 carton = 1 crew`)
-- Abstains on unclear labels and flags one check
-- Protects confirmed reservations across every replan
-
-</td>
-</tr>
-</table>
+<p align="center"><img src="assets/readme/section-problem.svg" alt="Paperwork guessing versus KitProof evidence" width="100%"></p>
 
 The plan is advisory. KitProof never writes reservations or dispatches anyone, and every pick it proposes leads back to the exact row, photo or floor event behind it.
 
 <p align="center"><img src="assets/readme/workflow.svg" alt="Add project records, check cartons on site, take a complete pick list" width="100%"></p>
+
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
 
 ## Hard product invariants
 
@@ -67,6 +48,8 @@ The plan is advisory. KitProof never writes reservations or dispatches anyone, a
 | An unreadable label is never stock | `J?7` asks for a clearer photo instead of guessing |
 | Reservations survive replanning | Crew B keeps what it was promised when priorities change |
 | Uncertainty becomes one check | “Find J18 and confirm its rack” is something a storekeeper can do |
+
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
 
 ## What the app looks like
 
@@ -107,6 +90,8 @@ This is the self-prepared two-zone laydown the field test recreates with real bo
 
 <p align="center"><img src="assets/readme/evidence-funnel-3d.svg" alt="Evidence funnel from delivery note to pick list" width="100%"></p>
 
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
+
 ## Architecture
 
 <p align="center"><img src="assets/readme/architecture-3d.svg" alt="Four-layer isometric architecture" width="100%"></p>
@@ -137,11 +122,15 @@ This is the self-prepared two-zone laydown the field test recreates with real bo
 
 Any MCP client can ask the same decision core the web app uses:
 
+<p align="center"><img src="assets/readme/mcp-terminal.svg" alt="Animated remote MCP tool call trace" width="100%"></p>
+
 ```text
 https://kitproof.vercel.app/mcp
 ```
 
 Tools: `assess_staging`, `observe_delivery`, `explain_change`, `reconcile_delivery`, `list_checks`, `simulate_check`, `resolve_source`. The stdio server (`python -m kitproof.mcp_server`) exposes the same Store.
+
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
 
 ## Feature list
 
@@ -181,6 +170,8 @@ Tools: `assess_staging`, `observe_delivery`, `explain_change`, `reconcile_delive
 
 ## Quick start
 
+<p align="center"><img src="assets/readme/quickstart-terminal.svg" alt="Animated quick start commands for local and Docker setup" width="100%"></p>
+
 ```bash
 python -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
@@ -189,6 +180,8 @@ python -m venv .venv
 ```
 
 Or with Docker: `docker build -t kitproof . && docker run -p 7860:7860 kitproof`. Windows commands and every option are in the [technical reference](#technical-reference).
+
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="100%"></p>
 
 ## The team
 
