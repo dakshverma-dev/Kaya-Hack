@@ -4,6 +4,7 @@ _Last updated: 2026-12-07 IST, by Daksh_
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
+- **Live · 7 Dec (Daksh):** [PR #21](https://github.com/dakshverma-dev/Kaya-Hack/pull/21) is merged (`2970475`) and deployed publicly at https://kitproof-field.vercel.app (landing page at `/welcome`). `kitproof.vercel.app`, the README's link, still serves the older build. Large demo photos sometimes stall; see the log.
 - **New design and landing page · 7 Dec (Daksh):** [PR #21](https://github.com/dakshverma-dev/Kaya-Hack/pull/21) is open into `main`, not merged. It restyles the app (stone with a tangerine accent) and adds an animated landing page at `/welcome`. 138 tests pass locally (2 optional skips). README screenshots still show the previous design. The published deadline (6 Dec, 23:45 IST) has passed; the reported extension is still unconfirmed.
 - **Merged demo checkpoint · 6 Dec:** [PR #19](https://github.com/dakshverma-dev/Kaya-Hack/pull/19) merged to `main` at `68d8db17f7140ee3a872484d7b0e3fc5d25ffc48`; its tree exactly matches tested/deployed source `4234b86`. [PR #20](https://github.com/dakshverma-dev/Kaya-Hack/pull/20) merged to `prompts-and-docs` at `08b6af1`. Both local checkouts are clean and synced. The local backup was restarted on merged code and verified. The final new Vercel preview is Ready but sign-in protected; the public-access request is still pending.
 - **Final software verification · 6 Dec:** PR #19 head `4234b86` passes **138 tests** in Windows/Ubuntu CI (optional skips: 2 Windows, 1 Ubuntu); both external MCP checks and final browser checks pass. Empty CSV slips no longer create delivered stock from reservations, and deployment sources explicitly exclude local environment files. Final preview build `dpl_FU87LRJvJEaat2J5W6sZATMrubWJ` is Ready. Full hosted acceptance/public access still needs explicit access approval; the longer expansion and physical/blind gates remain deferred.
@@ -109,6 +110,13 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-07 · Public production deployment of merged main (Daksh)
+Changed: with Daksh's approval, `vercel deploy --prod` of `main` at `2970475` to the `kitproof-field` project: `dpl_5E1EF5vyi76hhD2UW4FquFB13MMk`, public at https://kitproof-field.vercel.app. No protection or environment settings were changed. This supersedes the earlier "public access pending" notes for this production address.
+Checked signed out, live: `/health`, `/welcome`, `/`, `/field-kit`, `/labels` → 200; `/welcome` and the app at 1440 and 390px showed no sideways scrolling or console errors; guided demo goes from no ready crew to Crew B; real OCR on the typed card `fixtures/photos/j17-g1.png` read J17 at G1; `/mcp` answers `initialize`.
+Observed: the generated warehouse scene `fixtures/photos/generated/j17-r1.png`, uploaded to the live reader, returns "Label unreadable: no stock counted" (so did `j18-r2.png`). The guided demo uses reviewed readings for these scenes. The landing hero draws hand-placed brackets over `j17-r1`; its caption says only that the scene is generated.
+Open or blocked: 2 of 12 repeated downloads of the 2.1-2.4 MB demo PNGs via `/api/sample-photo` stalled past 40 s (others 2-9 s); cause not established. README links still point at `kitproof.vercel.app`.
+Next reproducible step: serve compressed demo scenes and reword the hero caption, then redeploy.
 
 ### 2026-12-07 · Team name correction (Daksh)
 Correction: the team member listed as "Srishti" in earlier entries is Shristi Choudhary (confirmed by Daksh). This closes the spelling question in the entry below. The landing page in [PR #21](https://github.com/dakshverma-dev/Kaya-Hack/pull/21) uses the full name (commit `8decf8b`).
