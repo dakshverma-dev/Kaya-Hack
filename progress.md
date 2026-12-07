@@ -347,3 +347,10 @@ Next reproducible step: `git checkout -b feat/allocation-engine` and port the fi
 Agreed the user, material-availability scope, original/revised proposals, preserved reservations, acceptance thresholds and submission gates. The worked example (`fixtures/README.md`) is the first reproducible check. Next step was G1 in the build plan.
 Checked: five stock/reservation cases; `python3 fixtures/check_example.py` reruns them.
 Open or blocked (as of 29 Nov): team roster/division, practitioner access, OCR/vision choice, model cost, tested runtime, blind scores, video and deck. No live agent or field-validation result claimed.
+
+### 2026-12-07 · Slow landing page: fix ready, not yet live (Daksh)
+
+- [PR #23](https://github.com/dakshverma-dev/Kaya-Hack/pull/23) (new landing page) was merged and deployed to https://kitproof-field.vercel.app. The live files matched `main`. Browser loads from one PC then stalled or reset at times; an untouched older deployment also timed out once, so part of this looks like the network (not proven).
+- Measured cause of slow images: landing files were sent `no-store` with a cookie, so each one came from the function in the US East region on every visit.
+- Fix in [PR #24](https://github.com/dakshverma-dev/Kaya-Hack/pull/24): landing files can be cached and set no cookie, images are WebP, hero is fetched first. `python -m unittest discover -s tests`: 139 run, 2 skipped, OK. Local headless browser, desktop and phone: no broken images or console errors.
+- Next: merge PR #24, deploy with `vercel deploy --prod --yes`, then check that a second request to a landing image shows `X-Vercel-Cache: HIT`. The live site still has the slow behaviour until then.
