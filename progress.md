@@ -20,7 +20,7 @@ _Last updated: 2026-12-07 IST, by Daksh_
 
 - **Current status · 6 Dec:** software and development evaluation are merged through [PR #7](https://github.com/dakshverma-dev/Kaya-Hack/pull/7), merge `b58383df0d4c588f7e06f1a09de135c1d19b56e7`. **83 tests pass**, external MCP and synthetic photo-to-MCP checks pass. Explicit evidence scores, the 24-scene scoring tools and a recorded local-model baseline are implemented. Windows/Ubuntu CI passes on final head `c366655`; a fresh environment and archived source pass all checks too.
 - **Development result:** KitProof 24/24 exact, false-ready 0/23; slip-count 9/24, 14/23; configured single-prompt Gemma 3 4B 2/24, 8/23 plus 28 invented hall IDs. Typed public development scenes only; no blind or camera-accuracy claim. Full records and the retained failed experiment are published in [docs PR #8](https://github.com/dakshverma-dev/Kaya-Hack/pull/8), merged at `edbcae7`.
-- **Team:** Daksh Verma, Srishti, Yash Jindal and Kartik Chilkoti; all IIT Madras students. Students division. Official criteria: accuracy 40%, customer value 30%, trustworthiness 20%, build quality 10% ([resources](https://kaya-ai-grand-challenge.devpost.com/resources), checked 6 Dec). Published deadline remains 6 Dec, 23:45 IST; the reported extension is unconfirmed.
+- **Team:** Daksh Verma, Shristi Choudhary, Yash Jindal and Kartik Chilkoti; all IIT Madras students. Students division. Official criteria: accuracy 40%, customer value 30%, trustworthiness 20%, build quality 10% ([resources](https://kaya-ai-grand-challenge.devpost.com/resources), checked 6 Dec). Published deadline remains 6 Dec, 23:45 IST; the reported extension is unconfirmed.
 - **User scope change:** Daksh's friend now handles the video and PPT. Further media/deck authoring is stopped. Finish software, truthful written submission copy and handoff; wait for the friend's final links before the actual entry can be complete.
 - **Open:** genuine carton photos, physical phone/network test, practitioner walkthrough, original private blind manifest/run, judge access to the private repo, final media links and submission confirmation. No physical result, feedback or accepted entry has been invented.
 - **Problem:** promise a crew a complete material kit only when every physical unit has evidence, and name the useful next check when it does not.
@@ -109,6 +109,10 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 ---
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
+
+### 2026-12-07 · Team name correction (Daksh)
+Correction: the team member listed as "Srishti" in earlier entries is Shristi Choudhary (confirmed by Daksh). This closes the spelling question in the entry below. The landing page in [PR #21](https://github.com/dakshverma-dev/Kaya-Hack/pull/21) uses the full name (commit `8decf8b`).
+Checked: `python -m unittest discover -s tests` → 138 tests OK (2 skipped), local.
 
 ### 2026-12-07 · New design and landing page opened for review (Daksh)
 Changed: [PR #21](https://github.com/dakshverma-dev/Kaya-Hack/pull/21) (branch `feat/new-design-and-landing`) adds `studio.css` as a restyle layer with app markup and behaviour unchanged, and a `/welcome` landing page using the sample project and the existing generated demo photos, labelled as generated. Daksh chose the style from rendered options and kept the generated photos.
