@@ -111,6 +111,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
 
+### 2026-12-07 · New landing page style, local only (Daksh)
+Changed: on the local branch `feat/landing-mono` the landing page is rebuilt after a reference design Daksh supplied: black and white, Inter, a giant name behind a cut-out of the demo carton, and scroll-driven sections. The app itself is unchanged. Not committed, no pull request, not deployed.
+Checked: `python -m unittest discover -s tests` → 138 tests, OK, 2 skipped; local browser runs at 360 to 1920 px, with reduced motion and without JavaScript: no overflow; no console errors in the scripted runs.
+Open or blocked: waiting for Daksh to review. The photos are still the generated demo scenes. The app keeps the tangerine style, so it no longer matches the landing page.
+Next reproducible step: review the page locally, then commit and open a pull request into `main`.
+
 ### 2026-12-07 · PR #22 merged (Daksh)
 Changed: merged [PR #22](https://github.com/dakshverma-dev/Kaya-Hack/pull/22) into `main` (`dae02aa`). This resolves the open merge in the entry below. No redeploy: `main` has the same files as the deployed commit `5181d97`.
 Checked: `git diff 5181d97 dae02aa` is empty; `python -m unittest discover -s tests` on `main` → 138 tests, OK, 2 skipped; live `/health` → 200. One of two Ubuntu CI runs on the PR still showed pending at merge time; the other Ubuntu run and both Windows runs passed.
