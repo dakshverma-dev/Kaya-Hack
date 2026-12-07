@@ -102,28 +102,126 @@
   render(null);
 })();
 
-/* Motion shows how a reading happens. It stays off for people who ask for less. */
+/* Header: a menu on phones, and a shadow once the page has moved. */
+(function () {
+  "use strict";
+  const nav = document.querySelector("#nav");
+  const button = document.querySelector("#menu-button");
+  const close = () => {
+    nav.classList.remove("open");
+    button.setAttribute("aria-expanded", "false");
+  };
+  button.addEventListener("click", () => {
+    const open = nav.classList.toggle("open");
+    button.setAttribute("aria-expanded", String(open));
+  });
+  nav.querySelectorAll("nav a").forEach((link) => link.addEventListener("click", close));
+  document.addEventListener("keydown", (event) => event.key === "Escape" && close());
+  const shade = () => nav.classList.toggle("scrolled", window.scrollY > 40);
+  window.addEventListener("scroll", shade, { passive: true });
+  shade();
+})();
+
+/* Scroll-driven motion. It stays off for people who ask for less; the page reads fine without it. */
 (function () {
   "use strict";
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.documentElement.classList.add("motion");
-  const reader = document.querySelector("#reader");
-  const play = (element) => {
-    element.classList.remove("play");
-    void element.offsetWidth;
-    element.classList.add("play");
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+  const clamp = (value) => Math.max(0, Math.min(1, value));
+  const set = (element, name, value) => element.style.setProperty(name, value);
+  // 0 when a tall section reaches the top of the screen, 1 when it is about to leave.
+  const through = (element) => {
+    const rect = element.getBoundingClientRect();
+    return clamp(-rect.top / Math.max(1, rect.height - window.innerHeight));
   };
-  play(reader);
-  document.querySelector("#replay").addEventListener("click", () => play(reader));
-  const slip = document.querySelector("#slip");
+
+  const narrow = window.matchMedia("(max-width: 700px)");
+  const hero = $('[data-scroll="hero"]');
+  const creed = $('[data-scroll="creed"]');
+  const turns = $$(".turns p");
+  const rules = $('[data-scroll="rules"]');
+  const photos = $$(".rules .centre img");
+  const cycles = $$("[data-cycle]");
+  const paragraphs = $$("[data-words]").map((paragraph) => {
+    const words = paragraph.textContent.trim().split(/\s+/);
+    paragraph.textContent = "";
+    const spans = words.map((word, index) => {
+      const span = document.createElement("span");
+      span.textContent = word;
+      paragraph.append(span, index < words.length - 1 ? " " : "");
+      return span;
+    });
+    return { paragraph, spans };
+  });
+
+  function update() {
+    const height = window.innerHeight;
+
+    // The hero only opens where there is room for columns.
+    const opening = narrow.matches ? 0 : through(hero);
+    set(hero, "--fade", clamp(1 - opening / 0.18));
+    set(hero, "--grow", clamp((opening - 0.12) / 0.68));
+
+    // Each line turns up into place, holds, and leaves as the next one starts. The last stays.
+    const turn = through(creed) * turns.length;
+    turns.forEach((line, index) => {
+      const local = turn - index;
+      const last = index === turns.length - 1;
+      const enter = index === 0 ? 1 : clamp(local / 0.35);
+      const leaving = !last && local >= 1;
+      set(line, "--turn", (leaving ? -90 : (1 - enter) * 90) + "deg");
+      set(line, "--o", leaving ? 0 : enter);
+    });
+
+    const rule = through(rules);
+    set(rules, "--grow", clamp((rule - 0.1) / 0.7));
+    photos.forEach((photo, index) => {
+      if (index) set(photo, "opacity", clamp((rule - index * 0.25 + 0.05) / 0.1));
+    });
+    cycles.forEach((line, index) => {
+      const local = rule * cycles.length - index;
+      const last = index === cycles.length - 1;
+      const enter = index === 0 ? 1 : clamp(local / 0.3);
+      const leave = last ? 0 : clamp((local - 0.8) / 0.2);
+      const shown = enter * (1 - leave);
+      set(line, "--o", shown);
+      set(line, "--blur", (1 - shown) * 18 + "px");
+    });
+
+    paragraphs.forEach(({ paragraph, spans }) => {
+      const rect = paragraph.getBoundingClientRect();
+      const read = clamp((height * 0.92 - rect.top) / (rect.height + height * 0.3));
+      spans.forEach((span, index) => {
+        const shown = clamp(read * (spans.length + 4) - index);
+        set(span, "opacity", 0.12 + shown * 0.88);
+        set(span, "filter", shown < 1 ? "blur(" + (1 - shown) * 5 + "px)" : "none");
+      });
+    });
+  }
+
+  let waiting = false;
+  const schedule = () => {
+    if (waiting) return;
+    waiting = true;
+    window.requestAnimationFrame(() => {
+      waiting = false;
+      update();
+    });
+  };
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  update();
+
   const watcher = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        slip.classList.add("play");
-        watcher.disconnect();
-      }
-    },
-    { threshold: 0.35 },
+    (entries) =>
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("in");
+        watcher.unobserve(entry.target);
+      }),
+    { rootMargin: "0px 0px -8% 0px" },
   );
-  watcher.observe(slip);
+  $$(".reveal").forEach((element) => watcher.observe(element));
 })();

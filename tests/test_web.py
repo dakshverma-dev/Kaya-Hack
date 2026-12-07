@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from starlette.testclient import TestClient
 
-from kitproof.web import build_app
+from kitproof.web import build_app, PAGE_IMAGES
 
 
 class WebBoundaryTests(unittest.TestCase):
@@ -38,11 +38,13 @@ class WebBoundaryTests(unittest.TestCase):
     def test_paired_pages_and_headers(self):
         state = self.pair()
         self.assertEqual(state["assessment"]["proposal"]["promised_halls"], ["B"])
-        for path in ("/", "/capture", "/print", "/labels", "/app.js", "/app.css", "/welcome", "/welcome.css", "/welcome.js", "/studio.css", "/shot-plan.jpg", "/shot-proof.jpg", "/carton-j17.jpg", "/carton-j18.jpg", "/carton-covered.jpg"):
+        for path in ("/", "/capture", "/print", "/labels", "/app.js", "/app.css", "/welcome", "/welcome.css", "/welcome.js", "/studio.css",
+                     *("/" + image for image in PAGE_IMAGES), "/fonts/inter-variable.woff2"):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.headers["cache-control"], "no-store")
+                if not path.startswith("/fonts/"):
+                    self.assertEqual(response.headers["cache-control"], "no-store")
                 self.assertIn("frame-ancestors 'none'", response.headers["content-security-policy"])
 
     def test_upload_preview_apply_source_and_replay(self):
