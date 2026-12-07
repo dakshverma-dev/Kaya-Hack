@@ -453,7 +453,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             if path == "/api/sample-photo":
                 name = request.query_params.get("name")
                 if name in {"scene-j17-g1", "scene-j17-r1", "scene-j18-r2", "scene-unreadable-r2"}:
-                    return Response((STATIC.parent.parent / "fixtures" / "photos" / "generated" / (name[6:] + ".png")).read_bytes(), media_type="image/png")
+                    return Response((STATIC.parent.parent / "fixtures" / "photos" / "generated" / (name[6:] + ".jpg")).read_bytes(), media_type="image/jpeg")
                 if name not in {"j17-g1", "j17-r1", "j18-r2", "unreadable-r2"}:
                     raise ProjectError("missing_sample", "Choose one of the supplied sample images")
                 return Response((STATIC.parent.parent / "fixtures" / "photos" / (name + ".png")).read_bytes(), media_type="image/png")
@@ -574,7 +574,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                             raise ProjectError("invalid_demo", "Choose a known generated demonstration scene")
                         if public and (not ocr_allowed(request.state.workspace) or Path(database).stat().st_size > MAX_WORKSPACE_BYTES):
                             raise ProjectError("rate_limited", "Demo workspace limit reached; wait or restore the sample")
-                        content = (STATIC.parent.parent / "fixtures/photos/generated" / (name + ".png")).read_bytes()
+                        content = (STATIC.parent.parent / "fixtures/photos/generated" / (name + ".jpg")).read_bytes()
                         return flow.capture(project, snapshot, content, tick=data.get("time"),
                                             input_kind="synthetic_test_image", reviewed_scene=name)
                     if path == "/api/capture":

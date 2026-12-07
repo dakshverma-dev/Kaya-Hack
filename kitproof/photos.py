@@ -456,7 +456,7 @@ class PhotoFlow:
         # Committed development cards can never be presented as genuine uploads.
         digest = hashlib.sha256(content).hexdigest()
         fixtures = Path(__file__).resolve().parent.parent / "fixtures/photos"
-        if any(hashlib.sha256(p.read_bytes()).hexdigest() == digest for p in fixtures.rglob("*.png")):
+        if any(hashlib.sha256(p.read_bytes()).hexdigest() == digest for pattern in ("*.png", "*.jpg") for p in fixtures.rglob(pattern)):
             input_kind = "synthetic_test_image"
         original, cropped, box, dimensions = prepare_image(content, crop)
         started = time.perf_counter()
@@ -468,7 +468,7 @@ class PhotoFlow:
             # exact generated files can use the visible, manually reviewed labels.
             labels = {"j17-g1": ("J17", "G1"), "j17-r1": ("J17", "R1"),
                       "j18-r2": ("J18", "R2"), "unreadable-r2": (None, "R2")}
-            sample = fixtures / "generated" / (str(reviewed_scene) + ".png")
+            sample = fixtures / "generated" / (str(reviewed_scene) + ".jpg")
             if (project != "two-halls" or reviewed_scene not in labels or crop is not None
                     or hashlib.sha256(sample.read_bytes()).hexdigest() != digest):
                 raise ProjectError("invalid_demo", "Reviewed demo readings apply only to the exact sample scenes")
