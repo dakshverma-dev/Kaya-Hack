@@ -362,3 +362,4 @@ Open or blocked (as of 29 Nov): team roster/division, practitioner access, OCR/v
 - The first request for a file after a deployment still goes to the function (0.3–0.6 s to first byte).
 - Headless browser on the live page: desktop 3.7 s on the first load and 0.4 s on a later one; phone width 0.5 s. One phone run had six lazy images not yet drawn after 2 s; three repeat runs drew all of them.
 - Still seen from this PC: two downloads stalled until timeout during timing and succeeded or were skipped on retry. The cause is not proven.
+- Correction, 2026-12-07: of the two stalled downloads, one ended the first timing run and the other succeeded on retry. None was skipped.
