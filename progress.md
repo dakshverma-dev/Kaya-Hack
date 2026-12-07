@@ -111,6 +111,12 @@ Workspace migration + strategy + prompt pack (this commit) → allocation engine
 
 ## Log (newest first, append only, never delete; fix mistakes with a dated correction)
 
+### 2026-12-07 · New photos on the local landing page (Daksh)
+Changed: on `feat/landing-mono` (still local) the single carton cut-out is replaced by a pallet scene behind the name, with new generated site and storeroom photos and a dawn closing image. Sources and edits are listed in `kitproof/web_assets/IMAGES.md`. The agent card no longer links to the repository, which is private, so visitors could not open it.
+Checked: `python -m unittest discover -s tests` → 138 tests, OK, 2 skipped; local browser runs at 360 to 1920 px, sideways phone, reduced motion and without JavaScript: no overflow or console errors in the scripted runs.
+Open or blocked: waiting for Daksh to review. Not committed, no pull request, not deployed. The images are generated and are not evidence of photo-reading accuracy.
+Next reproducible step: review the page locally, then commit and open a pull request into `main`.
+
 ### 2026-12-07 · New landing page style, local only (Daksh)
 Changed: on the local branch `feat/landing-mono` the landing page is rebuilt after a reference design Daksh supplied: black and white, Inter, a giant name behind a cut-out of the demo carton, and scroll-driven sections. The app itself is unchanged. Not committed, no pull request, not deployed.
 Checked: `python -m unittest discover -s tests` → 138 tests, OK, 2 skipped; local browser runs at 360 to 1920 px, with reduced motion and without JavaScript: no overflow; no console errors in the scripted runs.
