@@ -45,21 +45,22 @@ MAX_REQUEST = 17 * 1024 * 1024
 FONTS = {p.name for p in (STATIC / "fonts").glob("*.woff2")}
 PAGE_IMAGES = (  # photographs and screens on the landing page
     "hero-yard.webp",
-    "shot-proof.jpg",
-    "carton-j17.jpg",
-    "carton-j18.jpg",
-    "carton-covered.jpg",
-    "closing-dawn.jpg",
-    "tall-j18.jpg",
-    "tall-rack.jpg",
-    "wide-gate.jpg",
-    "wide-rack.jpg",
-    "wide-j18.jpg",
-    "wide-covered.jpg",
-    "step-start.jpg",
-    "step-reading.jpg",
-    "step-plan.jpg",
+    "shot-proof.webp",
+    "carton-j17.webp",
+    "carton-j18.webp",
+    "carton-covered.webp",
+    "closing-dawn.webp",
+    "tall-j18.webp",
+    "tall-rack.webp",
+    "wide-gate.webp",
+    "wide-rack.webp",
+    "wide-j18.webp",
+    "wide-covered.webp",
+    "step-start.webp",
+    "step-reading.webp",
+    "step-plan.webp",
 )
+LANDING = {"/welcome", "/welcome.css", "/welcome.js", "/icon.svg", *("/" + image for image in PAGE_IMAGES)}
 WORKSPACE = re.compile(r"g-[A-Za-z0-9_-]{22,64}\Z")  # guest workspaces; accounts use u-
 MUTATING = {"/api/capture", "/api/demo-reading", "/api/observe", "/api/replay", "/api/import", "/api/reset",
             "/api/event", "/api/checks/update", "/api/settings", "/api/field-test/start", "/api/field-trial"}
@@ -821,6 +822,15 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
             # No cookies or visitor data are involved; the MCP copy is a shared read-mostly sample.
             response = await call_next(request)
             response.headers["Cache-Control"] = "no-store"
+            return response
+        if public and request.method in ("GET", "HEAD") and (
+                request.url.path in LANDING or request.url.path.startswith("/fonts/")):
+            # The landing page is the same for everyone. With no cookie and no workspace the CDN
+            # can keep a copy, which it drops on the next deployment.
+            response = secure_headers(request, await call_next(request))
+            if response.status_code == 200 and not request.url.path.startswith("/fonts/"):
+                browser_seconds = 86400 if request.url.path[1:] in PAGE_IMAGES else 0
+                response.headers["Cache-Control"] = f"public, max-age={browser_seconds}, s-maxage=31536000"
             return response
         if public:
             if request.method == "POST":

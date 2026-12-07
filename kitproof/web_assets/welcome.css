@@ -387,13 +387,13 @@ code {
   object-position: 72% 50%;
 }
 /* Where each wide photograph keeps its subject when a slot is narrower than the frame. */
-img[src="/wide-gate.jpg"] {
+img[src="/wide-gate.webp"] {
   object-position: 68% 50%;
 }
-img[src="/wide-rack.jpg"] {
+img[src="/wide-rack.webp"] {
   object-position: 36% 50%;
 }
-img[src="/wide-covered.jpg"] {
+img[src="/wide-covered.webp"] {
   object-position: 66% 50%;
 }
 .tile-sketch {

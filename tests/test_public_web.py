@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from starlette.testclient import TestClient
 
-from kitproof.web import build_app
+from kitproof.web import build_app, PAGE_IMAGES
 
 ORIGIN = {"origin": "http://testserver"}
 PHOTO = Path(__file__).parents[1] / "fixtures/photos/j18-r2.png"
@@ -51,6 +51,21 @@ class PublicDemoTests(unittest.TestCase):
             self.assertEqual(len(other["snapshots"]), len(state["snapshots"]))
             self.assertEqual(other["captures"], [])
             self.assertEqual(len(list((Path(self.temp.name) / "ws").glob("*.sqlite3"))), 2)
+
+    def test_landing_files_can_be_cached_and_carry_no_visitor_cookie(self):
+        files = ("/welcome", "/welcome.css", "/welcome.js", "/icon.svg", *("/" + name for name in PAGE_IMAGES))
+        for url in files:
+            with self.subTest(url=url), self.visitor() as client:
+                response = client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("set-cookie", response.headers)
+                self.assertTrue(response.headers["cache-control"].startswith("public, "))
+                self.assertIn("s-maxage=", response.headers["cache-control"])
+                self.assertIn("default-src 'self'", response.headers["content-security-policy"])
+        with self.visitor() as client:
+            for url in ("/", "/api/state"):
+                with self.subTest(url=url):
+                    self.assertEqual(client.get(url).headers["cache-control"], "no-store")
 
     def test_reset_restores_the_sample(self):
         with self.visitor() as client:
