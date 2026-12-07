@@ -710,10 +710,11 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 "/print.js": "print.js", "/login": "login.html", "/login.js": "login.js",
                 "/checklist": "checklist.html", "/checklist.js": "checklist.js",
                 "/manifest.webmanifest": "manifest.webmanifest", "/sw.js": "sw.js", "/icon.svg": "icon.svg",
-                "/field-kit": "field-kit.html", "/field-kit.js": "field-kit.js"}[request.url.path]
+                "/field-kit": "field-kit.html", "/field-kit.js": "field-kit.js",
+                "/welcome": "welcome.html", "/welcome.css": "welcome.css", "/studio.css": "studio.css", "/shot-plan.jpg": "shot-plan.jpg", "/shot-proof.jpg": "shot-proof.jpg", "/carton-j17.jpg": "carton-j17.jpg", "/carton-j18.jpg": "carton-j18.jpg", "/carton-covered.jpg": "carton-covered.jpg", "/welcome.js": "welcome.js"}[request.url.path]
         mime = ("font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css")
                 else "text/javascript" if name.endswith("js") else "application/manifest+json" if name.endswith("webmanifest")
-                else "image/svg+xml" if name.endswith("svg") else "text/html")
+                else "image/svg+xml" if name.endswith("svg") else "image/jpeg" if name.endswith("jpg") else "text/html")
         headers = {"Service-Worker-Allowed": "/"} if name == "sw.js" else {}
         return Response((STATIC / name).read_bytes(), media_type=mime, headers=headers)
 
@@ -736,7 +737,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
     routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/field.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js",
                                               "/checklist", "/checklist.js",
                                               "/manifest.webmanifest", "/sw.js", "/icon.svg",
-                                              "/field-kit", "/field-kit.js")]
+                                              "/field-kit", "/field-kit.js", "/welcome", "/welcome.css", "/welcome.js", "/studio.css", "/shot-plan.jpg", "/shot-proof.jpg", "/carton-j17.jpg", "/carton-j18.jpg", "/carton-covered.jpg")]
     routes += [Route("/health", lambda request: JSONResponse({"status": "ok"}))]
     # A callable MCP server for judges and agents: same tools as stdio, on a sample copy.
     mcp_state = {"app": None, "active": 0, "factory": None}

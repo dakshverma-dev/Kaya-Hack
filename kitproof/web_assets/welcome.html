@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KitProof · A complete kit only when every carton has proof</title>
+    <meta
+      name="description"
+      content="KitProof tells a site superintendent which crew can be supplied a complete material kit for the next shift, with a source behind every pick. Built for the Kaya AI Grand Challenge."
+    />
+    <meta name="theme-color" content="#1a1919" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/welcome.css" />
+    <script src="/welcome.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <p class="announce">Kaya AI Grand Challenge · Track 02</p>
+
+    <header class="nav">
+      <a class="wordmark" href="/welcome" aria-label="KitProof home">KitProof</a>
+      <nav aria-label="Page sections">
+        <a href="#proof">Evidence</a>
+        <a href="#plan">How it works</a>
+        <a href="#rules">Rules</a>
+        <a href="#checked">What we checked</a>
+        <a href="#team">Team</a>
+      </nav>
+      <a class="btn btn-primary btn-small" href="/">Open the demo</a>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">
+            A complete kit, <em>only when every carton has <span class="marked">proof.<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 15C46 8 104 6 160 9c14 1 27 2 36 4M22 20c40-5 92-6 139-3" /></svg></span></em>
+          </h1>
+          <p class="lede">
+            KitProof checks a project's material lists against what a phone
+            camera sees in the laydown area, and tells the superintendent which
+            crew can be supplied for the next shift.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/">Open the live demo</a>
+            <a class="btn btn-dark" href="#try">Try the plan</a>
+          </div>
+        </div>
+        <figure class="stage" id="reader">
+          <div class="frame">
+            <img
+              src="/carton-j17.jpg"
+              width="1200"
+              height="900"
+              alt="A carton labelled J17 on a shelf with a rack card reading R1"
+            />
+            <svg class="boxes" viewBox="0 0 1200 900" aria-hidden="true">
+              <path class="box box-unit" pathLength="1" d="M76 292V228h64M706 228h64v64M770 636v64h-64M140 700H76v-64" />
+              <path class="box box-rack" pathLength="1" d="M784 690v-40h40M1150 650h40v40M1190 828v40h-40M824 868h-40v-40" />
+              <g class="flag flag-unit"><rect x="76" y="168" width="196" height="52" rx="8" /><text x="94" y="204">unit J17</text></g>
+              <g class="flag flag-rack"><rect x="784" y="590" width="176" height="52" rx="8" /><text x="802" y="626">rack R1</text></g>
+            </svg>
+            <span class="scan" aria-hidden="true"></span>
+          </div>
+          <ul class="reading">
+            <li><span>Carton J17 at rack R1</span><small>photo</small></li>
+            <li><span>One electrical module inside</span><small>accepted tally</small></li>
+            <li><span>Crew B kit is complete, with rail RB1</span><b>Ready to pick</b></li>
+          </ul>
+          <button type="button" class="link-button replay" id="replay">Read it again</button>
+          <figcaption>Generated demo scene, not a real site.</figcaption>
+        </figure>
+      </section>
+
+      <section class="screen" aria-label="The app">
+        <figure class="product">
+          <img
+            src="/shot-plan.jpg"
+            width="2560"
+            height="1800"
+            alt="The KitProof shift plan: Crew B has a complete kit, with a pick list and the next check to make"
+          />
+          <figcaption>
+            The app running on the sample project. Advisory only: it never
+            reserves stock or dispatches a crew.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="wrap" id="try" aria-labelledby="try-title">
+        <div class="try">
+          <div class="section-head">
+            <h2 id="try-title">Two crews. <em>One carton they both want.</em></h2>
+            <p>
+              Record sightings and watch who gets the kit. A carton seen twice
+              still counts once, and a covered label counts for nothing.
+            </p>
+          </div>
+        <div class="table" id="ticket" aria-labelledby="ticket-title">
+          <div class="table-head">
+            <div>
+              <h2 id="ticket-title">Sightings</h2>
+              <p>Tap a photo to record that sighting.</p>
+            </div>
+          </div>
+
+          <div class="sightings" role="group" aria-label="Carton sightings">
+            <button type="button" class="tag" data-sight="J17" aria-pressed="false">
+              <span class="thumb"><img src="/carton-j17.jpg" width="640" height="480" alt="Carton J17 beside rack card R1" /></span>
+              <span class="tag-id">J17</span>
+              <span class="tag-rack">R1</span>
+              <span class="tag-state" data-state="J17">Not seen</span>
+            </button>
+            <button type="button" class="tag" data-sight="J18" aria-pressed="false">
+              <span class="thumb"><img src="/carton-j18.jpg" width="640" height="480" alt="Carton J18 beside rack card R2" /></span>
+              <span class="tag-id">J18</span>
+              <span class="tag-rack">R2</span>
+              <span class="tag-state" data-state="J18">Not seen</span>
+            </button>
+            <button type="button" class="tag tag-covered" data-sight="COVER" aria-pressed="false">
+              <span class="thumb"><img src="/carton-covered.jpg" width="640" height="480" alt="A carton whose label is taped over, beside rack card R2" /></span>
+              <span class="tag-id">??</span>
+              <span class="tag-rack">R2</span>
+              <span class="tag-state" data-state="COVER">Label covered</span>
+            </button>
+          </div>
+
+          <div class="crews">
+            <article class="crew" data-crew="A" data-status="waiting" aria-label="Crew A">
+              <header>
+                <h3>Crew A</h3>
+                <span class="stamp" data-stamp="A">No proof yet</span>
+              </header>
+              <ul>
+                <li><span>Electrical module</span><b data-count="A">0 / 2</b></li>
+                <li><span>Mounting rail</span><b class="ok">1 / 1</b></li>
+              </ul>
+              <p class="picks" data-picks="A">Pick list appears when the kit is complete.</p>
+            </article>
+            <article class="crew" data-crew="B" data-status="waiting" aria-label="Crew B">
+              <header>
+                <h3>Crew B</h3>
+                <span class="stamp" data-stamp="B">No proof yet</span>
+              </header>
+              <ul>
+                <li><span>Electrical module</span><b data-count="B">0 / 1</b></li>
+                <li><span>Mounting rail</span><b class="ok">1 / 1</b></li>
+              </ul>
+              <p class="picks" data-picks="B">Pick list appears when the kit is complete.</p>
+            </article>
+          </div>
+
+          <p class="verdict" id="verdict" role="status" aria-live="polite">
+            Start with J17. A photo of its label and rack card is all it takes.
+          </p>
+          <div class="table-foot">
+            <button type="button" class="link-button" id="reset-ticket">Start over</button>
+            <span>Replays the guided demo with sample records. Not field data.</span>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <section class="band" id="proof" aria-labelledby="proof-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="proof-title">
+              A signed slip says what was sent. <em>It does not say what is on
+              the rack.</em>
+            </h2>
+            <p>
+              Crews lose a shift when a kit that looked complete on paper is
+              missing a carton. KitProof treats each record as a different kind
+              of evidence, and never lets one stand in for another.
+            </p>
+          </div>
+
+          <figure class="slip" id="slip">
+            <ol>
+            <li>
+              <div><b>On the delivery slip</b><small>what was sent</small></div>
+              <div class="boxes-row"><i class="on"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i><i class="on"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i><i class="on"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i></div>
+              <strong>3</strong>
+            </li>
+            <li>
+              <div><b>On the accepted tally</b><small>what the store took in</small></div>
+              <div class="boxes-row"><i class="on"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i><i class="on"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i><i class="on"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i></div>
+              <strong>3</strong>
+            </li>
+            <li>
+              <div><b>Seen on a rack</b><small>what a photo can show</small></div>
+              <div class="boxes-row"><i class="found"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i><i class="gone"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i><i class="gone"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 60 17v24L32 53 4 41V17Z" /><path class="crease" d="M4 17l28 12 28-12M32 29v24M18 10.5 46 23v9" /></svg></i></div>
+              <strong>1</strong>
+            </li>
+            </ol>
+            <figcaption>Electrical modules in the sample project. The crews need three. Paper says three; only one can be picked.</figcaption>
+          </figure>
+
+          <div class="ledger" role="table" aria-label="What each source can and cannot prove">
+            <div class="ledger-row ledger-top" role="row">
+              <span role="columnheader">Evidence</span>
+              <span role="columnheader">What it can show</span>
+              <span role="columnheader">What it cannot show</span>
+            </div>
+            <div class="ledger-row" role="row">
+              <span role="cell"><b>Delivery slip</b><i>a claim</i></span>
+              <span role="cell">What the supplier says was sent.</span>
+              <span role="cell">That any of it is usable stock. A slip alone creates none.</span>
+            </div>
+            <div class="ledger-row" role="row">
+              <span role="cell"><b>Accepted tally</b><i>contents</i></span>
+              <span role="cell">What the store accepted, unit by unit.</span>
+              <span role="cell">Where a carton is now.</span>
+            </div>
+            <div class="ledger-row" role="row">
+              <span role="cell"><b>Carton photo</b><i>identity and place</i></span>
+              <span role="cell">Which carton it is and which rack it sits in. Repeat sightings count once.</span>
+              <span role="cell">What is inside. A covered label adds no stock.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap" id="plan" aria-labelledby="plan-title">
+        <div class="section-head">
+          <h2 id="plan-title">Seven spreadsheets and a phone photo. <em>One pick list.</em></h2>
+        </div>
+
+        <div class="plan-grid">
+          <ol class="steps">
+            <li>
+              <b>Import the project records.</b>
+              Seven CSV files: bill of materials, delivery slip, accepted tally,
+              schedule, reservations, observations and stock events.
+            </li>
+            <li>
+              <b>Add a carton photo.</b>
+              One image showing the carton's ID and its rack or location card.
+            </li>
+            <li>
+              <b>Preview the reading.</b>
+              The tally sets what is inside. If the label is unclear, the
+              reading is held for a person instead of guessed.
+            </li>
+            <li>
+              <b>Save a new snapshot.</b>
+              Snapshots never change. Every plan can be compared with the last.
+            </li>
+            <li>
+              <b>Review and print the pick list.</b>
+              Open the exact photo, crop or record behind any line.
+            </li>
+          </ol>
+
+          <figure class="proof-shot">
+            <img
+              src="/shot-proof.jpg"
+              width="1520"
+              height="860"
+              loading="lazy"
+              alt="A source view in the app showing the observation row and its SHA-256 hash"
+            />
+            <figcaption>
+              Opening a pick shows the exact record behind it. The demo's
+              carton photos are generated scenes, not a real site.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="band band-dark" id="rules" aria-labelledby="rules-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="rules-title">When evidence is thin, <em>the answer is one check, not a guess.</em></h2>
+          </div>
+          <ul class="rules">
+            <li><b>One carton, one crew.</b> A physical unit serves at most one allocation.</li>
+            <li><b>Slips are claims.</b> A delivery slip alone never makes stock eligible.</li>
+            <li><b>Unknown stays unknown.</b> An unresolved identity, content or location never becomes free stock.</li>
+            <li><b>Reservations survive.</b> Replanning cannot quietly release one.</li>
+            <li><b>Every line has a source.</b> Each pick leads back to a row, a crop or a recorded event.</li>
+            <li><b>People decide ties.</b> A consequential priority tie goes to a person, with the next useful check named.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="wrap" id="checked" aria-labelledby="checked-title">
+        <div class="section-head">
+          <h2 id="checked-title">What is proven, <em>and what is not yet.</em></h2>
+        </div>
+        <div class="two-lists">
+          <div class="list-checked">
+            <h3>Checked</h3>
+            <ul>
+              <li>138 automated tests pass on Windows and Ubuntu.</li>
+              <li>The MCP server's three tools pass an outside stdio smoke test.</li>
+              <li>A photo becomes a plan end to end with the real label reader, on printed test cards.</li>
+              <li>The guided demo runs in the browser at phone, tablet and desktop widths without overflow or errors.</li>
+            </ul>
+          </div>
+          <div class="list-open">
+            <h3>Not yet done</h3>
+            <ul>
+              <li>Photographs of real cartons in varied light, distance and angle.</li>
+              <li>A walkthrough with a working storekeeper or superintendent.</li>
+              <li>An independent, blind evaluation set. Our 24 development scenes were written by the team and are not a blind test.</li>
+              <li>The demo photos are generated. They show the workflow, not camera accuracy.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="use" aria-labelledby="use-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="use-title">Open it in a browser, <em>or call it from an agent.</em></h2>
+          </div>
+          <div class="uses">
+            <a class="use" href="/">
+              <b>Open the demo</b>
+              <span>The sample project with the guided J17 and J18 replay.</span>
+            </a>
+            <div class="use">
+              <b>Call the MCP server</b>
+              <span>
+                <code>observe_delivery</code>, <code>assess_staging</code> and
+                <code>explain_change</code> return structured results with
+                cited sources and a human handoff.
+              </span>
+            </div>
+            <a class="use" href="/labels">
+              <b>Print sample carton labels</b>
+              <span>Large-text labels and rack cards for a physical test.</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap" id="team" aria-labelledby="team-title">
+        <div class="section-head">
+          <h2 id="team-title">Four students at IIT Madras.</h2>
+        </div>
+        <ul class="team">
+          <li>Daksh Verma</li>
+          <li>Shristi Choudhary</li>
+          <li>Yash Jindal</li>
+          <li>Kartik Chilkoti</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        KitProof helps you plan. It does not reserve stock or authorise
+        installation. Sample records and demonstration images are self-prepared
+        or generated.
+      </p>
+      <p>Kaya AI Grand Challenge · Track 02</p>
+    </footer>
+  </body>
+</html>

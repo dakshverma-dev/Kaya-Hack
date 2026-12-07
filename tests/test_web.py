@@ -38,7 +38,7 @@ class WebBoundaryTests(unittest.TestCase):
     def test_paired_pages_and_headers(self):
         state = self.pair()
         self.assertEqual(state["assessment"]["proposal"]["promised_halls"], ["B"])
-        for path in ("/", "/capture", "/print", "/labels", "/app.js", "/app.css"):
+        for path in ("/", "/capture", "/print", "/labels", "/app.js", "/app.css", "/welcome", "/welcome.css", "/welcome.js", "/studio.css", "/shot-plan.jpg", "/shot-proof.jpg", "/carton-j17.jpg", "/carton-j18.jpg", "/carton-covered.jpg"):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
