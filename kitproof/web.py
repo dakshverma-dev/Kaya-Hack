@@ -43,6 +43,23 @@ from .store import ProjectError, Store
 STATIC = Path(__file__).with_name("web_assets")
 MAX_REQUEST = 17 * 1024 * 1024
 FONTS = {p.name for p in (STATIC / "fonts").glob("*.woff2")}
+PAGE_IMAGES = (  # photographs and screens on the landing page
+    "hero-yard.webp",
+    "shot-proof.jpg",
+    "carton-j17.jpg",
+    "carton-j18.jpg",
+    "carton-covered.jpg",
+    "closing-dawn.jpg",
+    "tall-j18.jpg",
+    "tall-rack.jpg",
+    "wide-gate.jpg",
+    "wide-rack.jpg",
+    "wide-j18.jpg",
+    "wide-covered.jpg",
+    "step-start.jpg",
+    "step-reading.jpg",
+    "step-plan.jpg",
+)
 WORKSPACE = re.compile(r"g-[A-Za-z0-9_-]{22,64}\Z")  # guest workspaces; accounts use u-
 MUTATING = {"/api/capture", "/api/demo-reading", "/api/observe", "/api/replay", "/api/import", "/api/reset",
             "/api/event", "/api/checks/update", "/api/settings", "/api/field-test/start", "/api/field-trial"}
@@ -711,10 +728,11 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 "/checklist": "checklist.html", "/checklist.js": "checklist.js",
                 "/manifest.webmanifest": "manifest.webmanifest", "/sw.js": "sw.js", "/icon.svg": "icon.svg",
                 "/field-kit": "field-kit.html", "/field-kit.js": "field-kit.js",
-                "/welcome": "welcome.html", "/welcome.css": "welcome.css", "/studio.css": "studio.css", "/shot-plan.jpg": "shot-plan.jpg", "/shot-proof.jpg": "shot-proof.jpg", "/carton-j17.jpg": "carton-j17.jpg", "/carton-j18.jpg": "carton-j18.jpg", "/carton-covered.jpg": "carton-covered.jpg", "/welcome.js": "welcome.js"}[request.url.path]
+                "/welcome": "welcome.html", "/welcome.css": "welcome.css", "/welcome.js": "welcome.js",
+                "/studio.css": "studio.css", **{"/" + image: image for image in PAGE_IMAGES}}[request.url.path]
         mime = ("font/woff2" if name.endswith("woff2") else "text/css" if name.endswith("css")
                 else "text/javascript" if name.endswith("js") else "application/manifest+json" if name.endswith("webmanifest")
-                else "image/svg+xml" if name.endswith("svg") else "image/jpeg" if name.endswith("jpg") else "text/html")
+                else "image/svg+xml" if name.endswith("svg") else "image/jpeg" if name.endswith("jpg") else "image/webp" if name.endswith("webp") else "text/html")
         headers = {"Service-Worker-Allowed": "/"} if name == "sw.js" else {}
         return Response((STATIC / name).read_bytes(), media_type=mime, headers=headers)
 
@@ -737,7 +755,8 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
     routes += [Route(path, page) for path in ("/", "/capture", "/print", "/labels", "/app.css", "/field.css", "/app.js", "/print.js", "/fonts/{name}", "/login", "/login.js",
                                               "/checklist", "/checklist.js",
                                               "/manifest.webmanifest", "/sw.js", "/icon.svg",
-                                              "/field-kit", "/field-kit.js", "/welcome", "/welcome.css", "/welcome.js", "/studio.css", "/shot-plan.jpg", "/shot-proof.jpg", "/carton-j17.jpg", "/carton-j18.jpg", "/carton-covered.jpg")]
+                                              "/field-kit", "/field-kit.js", "/welcome", "/welcome.css", "/welcome.js", "/studio.css",
+                                              *("/" + image for image in PAGE_IMAGES))]
     routes += [Route("/health", lambda request: JSONResponse({"status": "ok"}))]
     # A callable MCP server for judges and agents: same tools as stdio, on a sample copy.
     mcp_state = {"app": None, "active": 0, "factory": None}
@@ -820,7 +839,7 @@ def build_app(database=".kitproof/kitproof.sqlite3", *, token=None, demo=False, 
                 except Exception:  # storage hiccup: treat as signed out rather than failing the page
                     account = None
             request.state.account = account
-            static = request.url.path.startswith("/fonts/") or request.url.path.endswith((".css", ".js"))
+            static = request.url.path.startswith("/fonts/") or request.url.path.endswith((".css", ".js", ".jpg", ".webp"))
             if account and not request.url.path.startswith("/api/auth/"):
                 request.state.workspace = account[1]["workspace"]
                 request.state.database = None if static else await asyncio.to_thread(

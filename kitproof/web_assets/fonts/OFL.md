@@ -4,6 +4,8 @@ Copyright 2017 The Playfair Display Project Authors (https://github.com/clausegg
 
 Copyright 2017 IBM Corp. All rights reserved. (ibm-plex-mono-*.woff2)
 
+Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter) (inter-variable.woff2)
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
 This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
