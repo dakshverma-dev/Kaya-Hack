@@ -24,7 +24,7 @@ class GuidedDemoTests(unittest.TestCase):
                 current = ids["photo_start"]
                 for name, expected in (("j17-g1", ["B"]), ("j17-r1", ["B"]),
                                        ("j18-r2", ["A"]), ("unreadable-r2", ["A"])):
-                    capture = flow.capture("two-halls", current, (PHOTOS / (name + ".png")).read_bytes(),
+                    capture = flow.capture("two-halls", current, (PHOTOS / (name + ".jpg")).read_bytes(),
                                            reviewed_scene=name)
                     self.assertEqual(capture["mode"], "reviewed_demo")
                     self.assertIsNone(capture["ocr_elapsed_ms"])
@@ -46,7 +46,7 @@ class GuidedDemoTests(unittest.TestCase):
             db = Path(tmp) / "test.sqlite3"
             snap = seed(db)["snapshots"]["photo_start"]
             with Store(db) as store, patch("kitproof.photos.read_words", return_value=([], {"engine": "test"})) as reader:
-                capture = PhotoFlow(store).capture("two-halls", snap, (PHOTOS / "j18-r2.png").read_bytes())
+                capture = PhotoFlow(store).capture("two-halls", snap, (PHOTOS / "j18-r2.jpg").read_bytes())
                 reader.assert_called_once()
                 self.assertIsNone(capture["classification"]["unit_id"])
                 self.assertEqual(capture["provenance"]["reading_method"], "local_ocr")
@@ -59,7 +59,7 @@ class GuidedDemoTests(unittest.TestCase):
             with Store(db) as store:
                 flow = PhotoFlow(store)
                 for name, content in (("../../secret", b"bad"),
-                                      ("j18-r2", (PHOTOS / "j17-r1.png").read_bytes())):
+                                      ("j18-r2", (PHOTOS / "j17-r1.jpg").read_bytes())):
                     with self.assertRaises(ValueError):
                         flow.capture("two-halls", snap, content, reviewed_scene=name)
 
@@ -77,4 +77,7 @@ class GuidedDemoTests(unittest.TestCase):
                 self.assertEqual(client.post("/api/demo-reading", headers={"origin": "http://testserver"},
                                              json=dict(data, name="../secret")).status_code, 400)
                 self.assertEqual(client.get("/field.css").status_code, 200)
-                self.assertEqual(client.get("/api/sample-photo?name=scene-j18-r2").status_code, 200)
+                for name in ("j17-g1", "j17-r1", "j18-r2", "unreadable-r2"):
+                    scene = client.get("/api/sample-photo?name=scene-" + name)
+                    self.assertEqual((scene.status_code, scene.headers["content-type"]), (200, "image/jpeg"))
+                    self.assertLess(len(scene.content), 500_000, name)

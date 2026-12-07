@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <a href="https://kitproof.vercel.app"><img src="https://img.shields.io/badge/Live_App-kitproof.vercel.app-2d5a3d?style=for-the-badge" alt="Open the live app"></a>
-  <a href="https://kitproof.vercel.app/field-kit"><img src="https://img.shields.io/badge/Field_Kit-Printable_Labels_%26_QR-8f6f32?style=for-the-badge" alt="Field test kit"></a>
+  <a href="https://kitproof-field.vercel.app"><img src="https://img.shields.io/badge/Live_App-kitproof--field.vercel.app-2d5a3d?style=for-the-badge" alt="Open the live app"></a>
+  <a href="https://kitproof-field.vercel.app/field-kit"><img src="https://img.shields.io/badge/Field_Kit-Printable_Labels_%26_QR-8f6f32?style=for-the-badge" alt="Field test kit"></a>
   <a href="#remote-mcp-in-one-line"><img src="https://img.shields.io/badge/Remote_MCP-7_Tools_Live-1c2230?style=for-the-badge" alt="Remote MCP"></a>
   <a href="#results-we-measured"><img src="https://img.shields.io/badge/Dev_Scenes-24%2F24_Exact_%C2%B7_0_False_Ready-2d5a3d?style=for-the-badge" alt="24 of 24 development scenes"></a>
   <a href="#results-we-measured"><img src="https://img.shields.io/badge/Real_Photos-907_Tested_%C2%B7_91.7%25_Prec.-8f6f32?style=for-the-badge" alt="907 real photos tested"></a>
@@ -141,7 +141,7 @@ Any MCP client can ask the same decision core the web app uses:
 <p align="center"><img src="assets/readme/mcp-terminal.svg" alt="Animated remote MCP tool call trace" width="100%"></p>
 
 ```text
-https://kitproof.vercel.app/mcp
+https://kitproof-field.vercel.app/mcp
 ```
 
 Tools: `assess_staging`, `observe_delivery`, `explain_change`, `reconcile_delivery`, `list_checks`, `simulate_check`, `resolve_source`. The stdio server (`python -m kitproof.mcp_server`) exposes the same Store.
@@ -540,8 +540,8 @@ The interface uses a locally bundled Source Sans 3 font under its [SIL Open Font
 
 <p align="center">
   <a href="#top"><b>↑ Back to top</b></a> &nbsp;·&nbsp;
-  <a href="https://kitproof.vercel.app"><b>Live App</b></a> &nbsp;·&nbsp;
-  <a href="https://kitproof.vercel.app/field-kit"><b>Field Test Kit</b></a> &nbsp;·&nbsp;
+  <a href="https://kitproof-field.vercel.app"><b>Live App</b></a> &nbsp;·&nbsp;
+  <a href="https://kitproof-field.vercel.app/field-kit"><b>Field Test Kit</b></a> &nbsp;·&nbsp;
   <a href="#remote-mcp-in-one-line"><b>Remote MCP</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/dakshverma-dev/Kaya-Hack/tree/prompts-and-docs"><b>Specs &amp; Team Log</b></a> &nbsp;·&nbsp;
   <a href="AGENTS.md"><b>Contributing</b></a> &nbsp;·&nbsp;
