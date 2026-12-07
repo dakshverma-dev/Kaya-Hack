@@ -1,7 +1,7 @@
 // KitProof offline shell. Pages and assets are network-first with a cached fallback.
 // API responses are never cached: a plan must come from the server or not at all.
-const CACHE = "kitproof-shell-v1";
-const SHELL = ["/", "/app.css", "/app.js", "/icon.svg", "/manifest.webmanifest",
+const CACHE = "kitproof-shell-v2";
+const SHELL = ["/", "/app.css", "/field.css", "/studio.css", "/app.js", "/icon.svg", "/manifest.webmanifest",
   "/fonts/source-sans-3.woff2", "/fonts/playfair-display-latin-600-normal.woff2",
   "/fonts/ibm-plex-mono-latin-400-normal.woff2"];
 self.addEventListener("install", (event) => {
