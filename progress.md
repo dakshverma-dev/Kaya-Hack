@@ -354,3 +354,11 @@ Open or blocked (as of 29 Nov): team roster/division, practitioner access, OCR/v
 - Measured cause of slow images: landing files were sent `no-store` with a cookie, so each one came from the function in the US East region on every visit.
 - Fix in [PR #24](https://github.com/dakshverma-dev/Kaya-Hack/pull/24): landing files can be cached and set no cookie, images are WebP, hero is fetched first. `python -m unittest discover -s tests`: 139 run, 2 skipped, OK. Local headless browser, desktop and phone: no broken images or console errors.
 - Next: merge PR #24, deploy with `vercel deploy --prod --yes`, then check that a second request to a landing image shows `X-Vercel-Cache: HIT`. The live site still has the slow behaviour until then.
+
+### 2026-12-07 · Faster landing page is live (Daksh)
+
+- Merged [PR #24](https://github.com/dakshverma-dev/Kaya-Hack/pull/24) as `7dfe05d` after all four checks passed, and deployed the same code to https://kitproof-field.vercel.app. This closes the "not yet live" entry above.
+- Live, second request for every landing file: `X-Vercel-Cache: HIT`, no cookie, 0.07–0.09 s to first byte except the hero once at 0.57 s (before: 0.25–0.9 s on every visit). Files total 1344 KB including the font (before: about 2070 KB).
+- The first request for a file after a deployment still goes to the function (0.3–0.6 s to first byte).
+- Headless browser on the live page: desktop 3.7 s on the first load and 0.4 s on a later one; phone width 0.5 s. One phone run had six lazy images not yet drawn after 2 s; three repeat runs drew all of them.
+- Still seen from this PC: two downloads stalled until timeout during timing and succeeded or were skipped on retry. The cause is not proven.
