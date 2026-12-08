@@ -1,9 +1,10 @@
 # Progress
-_Last updated: 2026-12-07 IST, by Daksh_
+_Last updated: 2026-12-08 IST, by Daksh_
 
 > This is KitProof's **single team log**, kept on the `prompts-and-docs` branch. Product code lives on `main`. Update this log after any meaningful work, decision, failed experiment or handoff. Docs work goes in the same commit. Product work gets a log commit here, in the same session, that links the product commit or PR. Bar: a newcomer understands what's done, what changed and what to do next within 2 minutes.
 
 ## Snapshot
+- **Demo video and pitch deck · 8 Dec (Daksh):** a silent 4:29 demo video, a matching voiceover script and a 10-slide pitch deck exist outside the repo. Daksh asked for them directly, which replaces the earlier note that the friend handles them. The final submission is still not recorded and the published deadline has passed.
 - **Live · 7 Dec (Daksh):** [PR #22](https://github.com/dakshverma-dev/Kaya-Hack/pull/22) is merged (`dae02aa`) and https://kitproof-field.vercel.app (landing page at `/welcome`) runs the same files. The README links there. `kitproof.vercel.app` still serves the older build.
 - **New design and landing page · 7 Dec (Daksh):** [PR #21](https://github.com/dakshverma-dev/Kaya-Hack/pull/21) is open into `main`, not merged. It restyles the app (stone with a tangerine accent) and adds an animated landing page at `/welcome`. 138 tests pass locally (2 optional skips). README screenshots still show the previous design. The published deadline (6 Dec, 23:45 IST) has passed; the reported extension is still unconfirmed.
 - **Merged demo checkpoint · 6 Dec:** [PR #19](https://github.com/dakshverma-dev/Kaya-Hack/pull/19) merged to `main` at `68d8db17f7140ee3a872484d7b0e3fc5d25ffc48`; its tree exactly matches tested/deployed source `4234b86`. [PR #20](https://github.com/dakshverma-dev/Kaya-Hack/pull/20) merged to `prompts-and-docs` at `08b6af1`. Both local checkouts are clean and synced. The local backup was restarted on merged code and verified. The final new Vercel preview is Ready but sign-in protected; the public-access request is still pending.
@@ -363,3 +364,11 @@ Open or blocked (as of 29 Nov): team roster/division, practitioner access, OCR/v
 - Headless browser on the live page: desktop 3.7 s on the first load and 0.4 s on a later one; phone width 0.5 s. One phone run had six lazy images not yet drawn after 2 s; three repeat runs drew all of them.
 - Still seen from this PC: two downloads stalled until timeout during timing and succeeded or were skipped on retry. The cause is not proven.
 - Correction, 2026-12-07: of the two stalled downloads, one ended the first timing run and the other succeeded on retry. None was skipped.
+
+### 2026-12-08 · Demo video, voiceover and pitch deck (Daksh)
+
+- Recorded a silent walkthrough of the product (1080p, 4:29) from a local copy of the public app running the same code as `main` (`7dfe05d`). Photo reading on camera uses the drawn test images in `fixtures/photos/`; the phone part uses the prepared sample readings. The real label reader could not read the realistic generated carton image `fixtures/photos/generated/j17-r1.jpg`.
+- Adjusted the supplied voiceover script to the video (22 shots with start times).
+- Built a 10-slide deck: https://claude.ai/artifact/RWLjjEdV5AXTnW2bXuEWoC (private until Daksh shares it), with a PDF copy. Figures come from `kitproof/real_photo_results.json` and the development results; the app screenshot and MCP excerpt are from a local run. Generated images are labelled as generated.
+- Found: the field kit page cannot draw QR codes on the live site (`requirements-vercel.txt` has no OpenCV). Not fixed.
+- Open: team review of the deck's wording, especially the "Test with Kaya" ask and the business hypothesis; real carton photos, storekeeper walkthrough and blind run; confirm whether the deadline was extended and record the submission.
